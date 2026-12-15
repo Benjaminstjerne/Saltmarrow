@@ -146,8 +146,11 @@ function render(){
   const span=Math.ceil(Math.max(W,H)/16)+6, cxT=Math.round((cam.y/8+cam.x/16)/2), cyT=Math.round((cam.y/8-cam.x/16)/2);
   const x0=Math.max(0,cxT-span),x1=Math.min(M.w-1,cxT+span),y0=Math.max(0,cyT-span),y1=Math.min(M.h-1,cyT+span);
   const wframe=Math.floor(T*2.5)%4;
-  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const t=M.t[y*M.w+x];if(t.void||!seen(x,y))continue;
+  cx.fillStyle='#000';
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const t=M.t[y*M.w+x];if(t.void)continue;
     const [wx,wy]=wpos(x,y),sx=wx+ox0-16,sy=wy+oy0;if(sx<-34||sy<-20||sx>W+2||sy>H+2)continue;
+    // unexplored ground stays pitch dark (the sky must not show through it)
+    if(!seen(x,y)){const h=t.w?WH:0;cx.beginPath();cx.moveTo(sx+16,sy-h-1);cx.lineTo(sx+33,sy+8-h);cx.lineTo(sx+33,sy+8);cx.lineTo(sx+16,sy+17);cx.lineTo(sx-1,sy+8);cx.lineTo(sx-1,sy+8-h);cx.closePath();cx.fill();continue}
     if(t.f){const an=t.f==='water'||t.f==='shallow'||t.f==='ink';cx.drawImage(ART.floor(t.f,t.var,an?(wframe+t.var)%4:0),sx,sy);
       if((t.f==='ash'||t.f==='grass'||t.f==='marsh')&&t.var<2){cx.fillStyle=gr(t.f==='grass'?120:96);for(let k=0;k<3;k++){const bx=sx+10+k*5+t.var*2,by=sy+6+((k*5+t.var)%5),sw=Math.round(Math.sin(T*2.4+x+k)*wind*1.3+wind);cx.fillRect(bx+sw,by-3,1,2);cx.fillRect(bx,by-1,1,2)}}}
     const v=vis(x,y);vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff';vx.beginPath();vx.moveTo(sx+16,sy);vx.lineTo(sx+32,sy+8);vx.lineTo(sx+16,sy+16);vx.lineTo(sx,sy+8);vx.fill()}
@@ -155,10 +158,11 @@ function render(){
   if(!title)for(const e of M.ents){if(e.kind!=='portal'||e.hidden||!isSeen(e.x,e.y))continue;const [wx,wy]=wpos(e.x,e.y),sx=wx+ox0,sy=wy+oy0;const a=0.25+0.2*Math.sin(T*3);
     cx.strokeStyle=`rgba(255,255,255,${a})`;cx.beginPath();cx.moveTo(sx,sy-1);cx.lineTo(sx+18,sy+8);cx.lineTo(sx,sy+17);cx.lineTo(sx-18,sy+8);cx.closePath();cx.stroke()}
   const D=[];const px=PL?PL.x:-99,py=PL?PL.y:-99;
-  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const t=M.t[y*M.w+x];if(t.void||!seen(x,y))continue;
+  const off=(x,y)=>{const [wx,wy]=wpos(x,y),sx=wx+ox0,sy=wy+oy0;return sx<-44||sx>W+44||sy<-24||sy>H+84};
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const t=M.t[y*M.w+x];if(t.void||!seen(x,y)||(!t.w&&!t.prop)||off(x,y))continue;
     if(t.w){const cut=!title&&x>=px&&y>=py&&(x-px)+(y-py)<=3&&(x-px)+(y-py)>0;D.push({d:x+y,k:0,f:()=>drawWall(t,x,y,ox0,oy0,cut,vis(x,y))})}
     else if(t.prop)D.push({d:x+y+0.4,k:1,f:()=>drawProp(t,x,y,ox0,oy0,vis(x,y))})}
-  for(const e of M.ents){if(e.dead||e.hidden)continue;if(!title&&!vis(e.x,e.y)&&!(e.kind!=='foe'&&e.kind!=='npc'&&seen(e.x,e.y)))continue;
+  for(const e of M.ents){if(e.dead||e.hidden||off(e.rx,e.ry))continue;if(!title&&!vis(e.x,e.y)&&!(e.kind!=='foe'&&e.kind!=='npc'&&seen(e.x,e.y)))continue;
     D.push({d:e.rx+e.ry+0.5,k:2,f:()=>drawEnt(e,ox0,oy0,vis(e.x,e.y))})}
   if(PL&&!title)D.push({d:PL.rx+PL.ry+0.5,k:3,f:()=>drawPlayer(ox0,oy0)});
   D.sort((a,b)=>a.d-b.d||a.k-b.k);
@@ -218,7 +222,7 @@ function ribSprite(sc,bright,seed){
       if(crack&&Math.abs(u)<0.55&&Math.abs(((t*70)%1)-0.5)<0.03)v*=0.45;
       if(hash(px>>1,py>>1,seed+7)>0.975)v*=0.55;// pits
       if(hash(Math.floor(t*40),Math.floor(u*3),seed+2)>0.93&&u<0)v+=bright*30;// salt crust
-      const fog=Math.min(1,Math.max(0,(py/Hd-0.55)/0.45));v*=1-fog*0.85;
+      const fog=Math.min(1,Math.max(0,(py/Hd-0.6)/0.4));v*=1-fog*0.5;
       const k=(py*Wd+px)*4;d[k]=d[k+1]=d[k+2]=Math.max(0,Math.min(255,v));d[k+3]=255}}
   g.putImageData(id,0,0);return c}
 function spineSprite(sc,bright){const Wd=Math.round(60*sc),Hd=Math.round(44*sc),c=mkC(Wd,Hd),g=c.getContext('2d');
@@ -238,9 +242,6 @@ function drawRibs(){const key=W+'x'+H;
     const vw=spn.width,m=Math.ceil(W/vw)+2;for(let i=0;i<m;i++){const x=((i*vw-cam.x*par)%(m*vw)+m*vw)%(m*vw)-vw;g.drawImage(spn,Math.round(x),Math.round(sy))}};
   const py=-cam.y*0.04;
   row(R_.far,Math.round(H*0.2),0.08,H*0.1+py*0.5,R_.spF,H*0.1+py*0.5-R_.spF.height*0.45);
-  const fog=g.createLinearGradient(0,0,0,H);fog.addColorStop(0,'rgba(0,0,0,0.15)');fog.addColorStop(0.6,'rgba(8,8,8,0.55)');fog.addColorStop(1,'rgba(0,0,0,0.9)');g.fillStyle=fog;g.fillRect(0,0,W,H);
-  // drifting mist between the layers
-  g.globalAlpha=0.08;g.fillStyle='#bbb';for(let i=0;i<4;i++){const mx=((i*170+T*6-cam.x*0.15)%(W+200)+W+200)%(W+200)-100,my=H*(0.35+i*0.12)+py;g.beginPath();g.ellipse(mx,my,90,10+i*3,0,0,7);g.fill()}g.globalAlpha=1;
   row(R_.near,Math.round(H*0.36),0.2,py,R_.spN,py-R_.spN.height*0.5);
   cx.drawImage(R_.bg,0,0)}
 function drawBG(){
@@ -890,7 +891,10 @@ function update(dt){T+=dt;
   stepParts(dt)}
 function folkTalkAmbient(e){const pool=(fl('act4')&&R()<0.5&&e.def.fk!=='drowned'&&e.def.fk!=='forgotten')?FOLKBARK.act4:FOLKBARK[e.def.fk]||FOLKBARK.market;bubble(e,pool[ri(pool.length)],4.5)}
 function afterMove(){if(!S.combat)return;cbar();if(S.combat.acted&&S.combat.moveLeft<=0)setTimeout(()=>{if(S.combat&&S.combat.turn==='player'&&!PL.moving)endPlayerTurn()},350)}
-function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;if(ART.flushReq)flushArt(true);try{update(dt);render()}catch(e){console.error(e)}requestAnimationFrame(frame)}
+// on slow phones: if a frame takes too long to draw, draw every other frame (the game still updates every frame)
+let rEMA=0,rSkip=0;
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;if(ART.flushReq)flushArt(true);
+  try{update(dt);if(rEMA>13&&(rSkip^=1)&&MODE!=='title'){}else{const t0=performance.now();render();rEMA=rEMA*0.92+(performance.now()-t0)*0.08}}catch(e){console.error(e)}requestAnimationFrame(frame)}
 
 // ---------- input wiring ----------
 const ptrs=new Map();let pinch=null,downInfo=null,longTimer=null;

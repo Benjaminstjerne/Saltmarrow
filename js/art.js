@@ -18,7 +18,7 @@ const ART={cache:{},n:0,flushReq:false};
 // Mobile browsers cap total canvas memory; past it new canvases silently come out blank
 // (map pieces vanish). Keep the sprite cache bounded and rebuild it when needed.
 ART.put=(k,c)=>{ART.cache[k]=c;if(++ART.n>1400)ART.flushReq=true;return c};
-ART.clearCache=function(){for(const k in ART.cache){const c=ART.cache[k];if(c&&c.width!=null){c.width=0;c.height=0}}ART.cache={};ART.n=0;ART.flushReq=false;for(const k in TREES)delete TREES[k]};
+ART.clearCache=function(){ART.propStatic={};ART.propBox={};for(const k in ART.cache){const c=ART.cache[k];if(c&&c.width!=null){c.width=0;c.height=0}}ART.cache={};ART.n=0;ART.flushReq=false;for(const k in TREES)delete TREES[k]};
 ART.floor=function(type,variant,frame){
   const key='f'+type+variant+'_'+(frame||0);if(ART.cache[key])return ART.cache[key];
   const c=mkC(TW,TH),g=c.getContext('2d'),id=g.createImageData(TW,TH),d=id.data;
@@ -460,13 +460,34 @@ ART.moth=function(g,x,y,t,v){const f=Math.sin(t*22)>0;g.fillStyle=gr(v||210);
 // ---------- props (drawn live, sway with wind) ----------
 const PSC=mkC(112,96),PSG=PSC.getContext('2d'),PSK=mkC(112,96),PSKG=PSK.getContext('2d');
 // draws a prop with a dark outline and a little extra brightness so it reads against the floor
+ART.propStatic={};
+ART.propBox={};const FULLBOX={x:0,y:0,w:112,h:96};
+function propBake(type,seed,lit,t,wind,B){// prop into PSC, its dark silhouette into PSK (only inside box B)
+  B=B||FULLBOX;PSG.clearRect(B.x,B.y,B.w,B.h);ART.prop(PSG,type,56,88,t,wind,seed,lit);
+  PSKG.clearRect(B.x,B.y,B.w,B.h);PSKG.drawImage(PSC,B.x,B.y,B.w,B.h,B.x,B.y,B.w,B.h);PSKG.globalCompositeOperation='source-in';PSKG.fillStyle='#040404';PSKG.fillRect(B.x,B.y,B.w,B.h);PSKG.globalCompositeOperation='source-over'}
+function isStaticProp(type){if(type in ART.propStatic)return ART.propStatic[type];
+  PSG.clearRect(0,0,112,96);ART.prop(PSG,type,56,88,0,0,5,false);const a=PSG.getImageData(0,0,112,96).data;
+  PSG.clearRect(0,0,112,96);ART.prop(PSG,type,56,88,2.37,1.4,5,true);const b=PSG.getImageData(0,0,112,96).data;
+  let same=true,x0=112,y0=96,x1=-1,y1=-1;for(let i=0;i<a.length;i+=4){if(a[i]!==b[i]||a[i+3]!==b[i+3])same=false;if(a[i+3]||b[i+3]){const p=i>>2,x=p%112,y=(p/112)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+  if(x1<0)ART.propBox[type]=FULLBOX;else{const m=8,bx=Math.max(0,x0-m),by=Math.max(0,y0-m);ART.propBox[type]={x:bx,y:by,w:Math.min(112,x1+m+1)-bx,h:Math.min(96,y1+m+1)-by}}
+  PSG.clearRect(0,0,112,96);return ART.propStatic[type]=same}
+function composeProp(g,x,y,B){B=B||FULLBOX;const d=(c,dx,dy)=>g.drawImage(c,B.x,B.y,B.w,B.h,x+B.x+dx,y+B.y+dy,B.w,B.h);
+  d(PSK,-1,0);d(PSK,1,0);d(PSK,0,-1);d(PSK,0,1);d(PSC,0,0);
+  const a=g.globalAlpha;g.globalCompositeOperation='lighter';g.globalAlpha=a*0.3;d(PSC,0,0);g.globalAlpha=a;g.globalCompositeOperation='source-over'}
+// draws a prop with a dark outline and a little extra brightness so it reads against the floor.
+// Props that never move are baked once into a small trimmed canvas.
 ART.propO=function(g,type,cx,cy,t,wind,seed,lit){
-  if(type==='tree'||type==='deadtree'||ART.propPass[type]){ART.prop(g,type,cx,cy,t,wind,seed,lit);return}
-  PSG.clearRect(0,0,112,96);ART.prop(PSG,type,56,88,t,wind,seed,lit);
-  PSKG.globalCompositeOperation='copy';PSKG.drawImage(PSC,0,0);PSKG.globalCompositeOperation='source-in';PSKG.fillStyle='#040404';PSKG.fillRect(0,0,112,96);PSKG.globalCompositeOperation='source-over';
-  const x=Math.round(cx)-56,y=Math.round(cy)-88;
-  g.drawImage(PSK,x-1,y);g.drawImage(PSK,x+1,y);g.drawImage(PSK,x,y-1);g.drawImage(PSK,x,y+1);g.drawImage(PSC,x,y);
-  const a=g.globalAlpha;g.globalCompositeOperation='lighter';g.globalAlpha=a*0.3;g.drawImage(PSC,x,y);g.globalAlpha=a;g.globalCompositeOperation='source-over'};
+  if(type==='tree'||type==='deadtree'){// trees: baked once per seed, wind applied as a gentle skew
+    const k='T'+type+'_'+seed;let c=ART.cache[k];if(!c){c=mkC(96,80);ART.prop(c.getContext('2d'),type,48,72,0,0,seed,lit);ART.put(k,c)}
+    const sk=Math.sin(t*1.7+seed+2)*wind*0.06;g.save();g.translate(Math.round(cx),Math.round(cy));g.transform(1,0,-sk,1,0,0);g.drawImage(c,-48,-72);g.restore();return}
+  if(ART.propPass[type]){ART.prop(g,type,cx,cy,t,wind,seed,lit);return}
+  const X=Math.round(cx),Y=Math.round(cy);
+  if(isStaticProp(type)){const k='P'+type+'_'+seed;let c=ART.cache[k];
+    if(!c){propBake(type,seed,lit,0,0);const tmp=mkC(112,96),tg=tmp.getContext('2d');composeProp(tg,0,0);
+      const d=tg.getImageData(0,0,112,96).data;let x0=112,y0=96,x1=-1,y1=-1;for(let y=0;y<96;y++)for(let x=0;x<112;x++)if(d[(y*112+x)*4+3]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+      if(x1<0){x0=y0=0;x1=y1=0}c=mkC(x1-x0+1,y1-y0+1);c.getContext('2d').drawImage(tmp,-x0,-y0);c._ox=x0-56;c._oy=y0-88;tmp.width=0;ART.put(k,c)}
+    g.drawImage(c,X+c._ox,Y+c._oy);return}
+  const B=ART.propBox[type];propBake(type,seed,lit,t,wind,B);composeProp(g,X-56,Y-88,B)};
 const TREES={};
 function treeShape(seed,dead){const k=seed+(dead?'d':'');if(TREES[k])return TREES[k];const r=rnd(seed),br=[];
   (function grow(x,y,a,len,w,d){const x2=x+Math.cos(a)*len,y2=y+Math.sin(a)*len;br.push([x,y,x2,y2,w,d]);
