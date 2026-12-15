@@ -327,7 +327,7 @@ function buildShore(){
   for(const [x,y] of [[46,30],[50,24],[44,33],[56,25]])b.foe(x,y,'bonecrab');
   for(const [x,y] of [[22,20],[48,14]])b.foe(x,y,'paleeye');
   E(46,38,{id:'ottilie2',kind:'npc',n:'Saint Ottilie',spr:'ottilie',talk:'ottilie2',beh:'still',when:()=>qs('saint')>=20});
-  E(26,4,{id:'browdoor',kind:'thing',n:"The God's Brow",spr:'door',talk:'browdoor'});
+  E(26,4,{id:'browdoor',kind:'thing',n:"The God's Brow",spr:'door',hidden:1,talk:'browdoor'});// the doorway is carved into the Brow itself; no free-standing door
   E(30,19,{id:'watcher',kind:'foe',foe:'watcher',when:()=>!!fl('watcher_up')});
   E(20,30,{id:'note_shore',kind:'thing',n:'A Bottle on the Sand',spr:'note',talk:'note_shore'});
   return b;

@@ -306,7 +306,7 @@ function drawEnt(e,ox0,oy0,v){const [wx,wy]=wpos(e.rx,e.ry);let sx=Math.round(wx
       cx.restore();cx.globalAlpha=1;hgt=img.height-6;
       if(e.st&&e.st.stun){cx.fillStyle=gr(230);for(let i=0;i<3;i++)cx.fillRect(sx-5+i*4+Math.round(Math.sin(T*4+i)*2),sy-hgt-2,1,1)}
       if(e.st&&e.st.burn&&ri(3)===0){cx.fillStyle=gr(255);cx.fillRect(sx-4+ri(8),sy-hgt*0.6+ri(8),1,1)}}
-    else{ART.thing(cx,e.spr,sx,sy,T,e.ph*10|0);hgt={heart:40,rib:46,tower:48,way:38,rift:36,cabinet:22,gate:28}[e.spr]||30}}
+    else{if(!e.def.hidden)ART.thing(cx,e.spr,sx,sy,T,e.ph*10|0);hgt={heart:40,rib:46,tower:48,way:38,rift:36,cabinet:22,gate:28}[e.spr]||30}}
   vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff';vx.fillRect(sx-14,sy-hgt-6,28,hgt+8)}
 function drawPlayer(ox0,oy0){const [wx,wy]=wpos(PL.rx,PL.ry);let sx=Math.round(wx+ox0),sy=Math.round(wy+oy0+8);
   const sp=PL.spec,fr=frameOf(PL),flt=sp.cloak||sp.scarf?Math.floor(T*(3+wind*5))%4:0;
