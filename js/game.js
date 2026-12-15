@@ -248,12 +248,23 @@ function ribSprite(sc,bright,seed){
       const k=(py*Wd+px)*4;d[k]=d[k+1]=d[k+2]=Math.max(0,Math.min(255,v));d[k+3]=255}}
   g.putImageData(id,0,0);return c}
 function spineSprite(sc,bright){const Wd=Math.round(60*sc),Hd=Math.round(44*sc),c=mkC(Wd,Hd),g=c.getContext('2d');
-  const gv=(a,b)=>{const q=g.createLinearGradient(0,a,0,b);q.addColorStop(0,gr(bright*160));q.addColorStop(0.45,gr(bright*95));q.addColorStop(1,gr(bright*22));return q};
-  g.fillStyle=gr(4);g.beginPath();g.ellipse(Wd/2,Hd*0.42,Wd*0.47,Hd*0.32,0,0,7);g.fill();
-  g.fillStyle=gv(Hd*0.12,Hd*0.74);g.beginPath();g.ellipse(Wd/2,Hd*0.42,Wd*0.44,Hd*0.29,0,0,7);g.fill();
-  g.fillStyle=gv(Hd*0.6,Hd);g.beginPath();g.moveTo(Wd*0.38,Hd*0.6);g.lineTo(Wd*0.62,Hd*0.6);g.lineTo(Wd*0.52,Hd);g.lineTo(Wd*0.47,Hd);g.closePath();g.fill();
-  g.fillStyle=gr(bright*14);g.fillRect(Wd*0.47,Hd*0.18,Math.max(1,Wd*0.06),Hd*0.46);
-  g.fillStyle=gr(bright*210);g.fillRect(Wd*0.2,Hd*0.2,Wd*0.2,Math.max(1,sc));return c}
+  // one vertebra of the god's backbone, seen from below; tiled edge to edge into one continuous column
+  const cy=Hd*0.4,hh=Hd*0.2;
+  const gv=(a,b)=>{const q=g.createLinearGradient(0,a,0,b);q.addColorStop(0,gr(bright*150));q.addColorStop(0.35,gr(bright*110));q.addColorStop(1,gr(bright*24));return q};
+  // the body: a spool, flared at both ends where it meets its neighbours, pinched at the waist
+  const body=(grow)=>{g.beginPath();g.moveTo(0,cy-hh-grow);g.quadraticCurveTo(Wd*0.5,cy-hh*0.72-grow,Wd,cy-hh-grow);g.lineTo(Wd,cy+hh+grow);g.quadraticCurveTo(Wd*0.5,cy+hh*0.74+grow,0,cy+hh+grow);g.closePath()};
+  // spinous process hanging toward the viewer, and the stubs of the transverse processes
+  g.fillStyle=gv(cy,Hd);g.beginPath();g.moveTo(Wd*0.36,cy+hh*0.6);g.quadraticCurveTo(Wd*0.5,cy+hh*0.9,Wd*0.66,cy+hh*0.6);g.lineTo(Wd*0.58,Hd*0.97);g.lineTo(Wd*0.5,Hd);g.closePath();g.fill();
+  g.fillStyle=gr(bright*14);g.fillRect(Wd*0.53,cy+hh,Math.max(1,sc*0.8),Hd*0.97-cy-hh);
+  for(const s of [-1,1]){g.fillStyle=gv(cy-hh,cy+hh);g.beginPath();g.moveTo(Wd*0.5+s*Wd*0.2,cy-hh*0.4);g.lineTo(Wd*0.5+s*Wd*0.32,cy-hh*1.7);g.lineTo(Wd*0.5+s*Wd*0.38,cy-hh*1.6);g.lineTo(Wd*0.5+s*Wd*0.3,cy);g.closePath();g.fill()}
+  g.fillStyle=gr(4);body(sc*1.2);g.fill();
+  g.fillStyle=gv(cy-hh,cy+hh);body(0);g.fill();
+  // the discs between bodies: a dark seam at each end, a pale lip either side of it
+  g.fillStyle=gr(bright*10);g.fillRect(0,cy-hh,Math.max(1,sc),hh*2);
+  g.fillStyle=gr(bright*170);g.fillRect(Math.max(1,sc),cy-hh,Math.max(1,sc*0.8),hh*1.1);g.fillRect(Wd-Math.max(1,sc)*1.8,cy-hh,Math.max(1,sc*0.8),hh*1.1);
+  // pitting and old cracks, so no two read as the same shape
+  for(let i=0;i<14;i++){const x=Wd*(0.12+hash(i,1,Wd)*0.76),y=cy-hh*0.8+hash(i,2,Wd)*hh*1.5;g.fillStyle=gr(bright*(hash(i,3,Wd)>0.5?40:180));g.fillRect(Math.round(x),Math.round(y),1,1)}
+  return c}
 function drawRibs(){const key=W+'x'+H;
   if(!RIBC||RIBC.key!==key){const sn=H/340,sf=H*0.72/340;
     RIBC={key,bg:mkC(W,H),near:[ribSprite(sn,0.82,3),ribSprite(sn,0.72,11)],far:[ribSprite(sf,0.4,5),ribSprite(sf,0.34,17)],spN:spineSprite(sn,0.8),spF:spineSprite(sf,0.4)}}
