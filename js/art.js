@@ -14,7 +14,11 @@ function ditherData(d,w,h,levels){
 const RAMP=[4,24,52,86,124,166,208,238];
 
 // ---------- floor tiles ----------
-const ART={cache:{}};
+const ART={cache:{},n:0,flushReq:false};
+// Mobile browsers cap total canvas memory; past it new canvases silently come out blank
+// (map pieces vanish). Keep the sprite cache bounded and rebuild it when needed.
+ART.put=(k,c)=>{ART.cache[k]=c;if(++ART.n>1400)ART.flushReq=true;return c};
+ART.clearCache=function(){for(const k in ART.cache){const c=ART.cache[k];if(c&&c.width!=null){c.width=0;c.height=0}}ART.cache={};ART.n=0;ART.flushReq=false;for(const k in TREES)delete TREES[k]};
 ART.floor=function(type,variant,frame){
   const key='f'+type+variant+'_'+(frame||0);if(ART.cache[key])return ART.cache[key];
   const c=mkC(TW,TH),g=c.getContext('2d'),id=g.createImageData(TW,TH),d=id.data;
@@ -45,7 +49,7 @@ ART.floor=function(type,variant,frame){
       }
       const edge=Math.min(a,b,1-a,1-b);if(edge<0.05&&type!=='water'&&type!=='shallow')v*=0.82;
       const i=(py*TW+px)*4;d[i]=d[i+1]=d[i+2]=Math.max(0,Math.min(255,v));d[i+3]=255}}
-  g.putImageData(id,0,0);ART.cache[key]=c;return c;
+  g.putImageData(id,0,0);ART.put(key,c);return c;
 };
 // ---------- walls ----------
 ART.wall=function(type,variant){
@@ -97,7 +101,7 @@ ART.wall=function(type,variant){
     if(face>0){if((face===1&&x===15)||(face===2&&x===16))val*=face===1?1.08:0.7;if(v<0.04)val*=1.2}
     const i=(y*TW+x)*4;d[i]=d[i+1]=d[i+2]=Math.max(0,Math.min(255,val));d[i+3]=255;
   }
-  g.putImageData(id,0,0);ART.cache[key]=c;return c;
+  g.putImageData(id,0,0);ART.put(key,c);return c;
 };
 
 // ---------- sprite outline ----------
@@ -113,7 +117,7 @@ function outline(c){
 // canvas 32x56, foot centre at (16,52). Facing right.
 // frames: 0,1 idle(breath) 2-5 walk 6 attack 7 hurt 8 sit 9 kneel
 const HUMW=32,HUMH=56;
-function drawHum(g,s,fr,fl){
+function drawHum(g,s,fr,fl,bk){
   const P=(x,y,w,h,v)=>{g.fillStyle=gr(v);g.fillRect(Math.round(x),Math.round(y),w,h)};
   const LN=(x0,y0,x1,y1,w,v)=>{g.fillStyle=gr(v);const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1)|0;for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;g.fillRect(Math.round(x-(w-1)/2),Math.round(y),w,1)}};
   const CX=16,FY=52,H=s.h||36;
@@ -132,13 +136,13 @@ function drawHum(g,s,fr,fl){
   const coat=s.coat??90,legc=s.legc??38,skin=s.skin??170,hc=s.hairc??40;
   const robe=s.len==='robe'||s.len==='dress';
   // ---- cloak behind ----
-  if(s.cloak){const cc=s.cloakc??34,fx=[0,1,2,1][fl||0];g.fillStyle=gr(cc);g.beginPath();
+  if(s.cloak&&!bk){const cc=s.cloakc??34,fx=[0,1,2,1][fl||0];g.fillStyle=gr(cc);g.beginPath();
     g.moveTo(sx-SW/2,shY);g.lineTo(sx+SW/2-1,shY);g.lineTo(sx+1,FY-3);
     for(let i=0;i<5;i++)g.lineTo(sx-i*2-fx*0.6,FY-2-((i+fl)%2?2:0)-i*0.5*fx);
     g.lineTo(sx-SW/2-2-fx*1.5,FY-4-fx);g.closePath();g.fill();
     P(sx-SW/2-1,shY+2,1,torso,cc-14)}
   // ---- hair behind (long) ----
-  if(!s.hood&&(s.hair==='long'||s.hair==='braided')){const w=[0,1,1,0][fl||0];
+  if(!bk&&!s.hood&&(s.hair==='long'||s.hair==='braided')){const w=[0,1,1,0][fl||0];
     if(s.hair==='long')for(let i=0;i<9;i++)P(hx-3-(i>5?w:0),hy+i,2,1,hc-(i%3)*6);
     else for(let i=0;i<11;i++)P(hx-3-(i>6?w:0),hy+1+i,1,1,i%2?hc:hc+30)}
   // ---- legs ----
@@ -163,16 +167,16 @@ function drawHum(g,s,fr,fl){
       const tail=(y-torso>2)?[0,1,2,1][fl||0]:0;P(sx-w/2-tail,yy,w+tail,1,v-6);P(sx+w/2-2,yy,2,1,v-32);P(sx+1,yy,1,1,v-50)}
     else{P(sx-w/2,yy,w,1,v);P(sx-w/2,yy,1,1,v+16);P(sx+w/2-2,yy,2,1,v-30)}}
   // details
-  if(s.coat2!=null&&!robe){P(sx,shY+1,1,torso-1,s.coat2);if(s.coat2>coat)P(sx+1,shY+1,1,3,s.coat2-30)}
+  if(!bk&&s.coat2!=null&&!robe){P(sx,shY+1,1,torso-1,s.coat2);if(s.coat2>coat)P(sx+1,shY+1,1,3,s.coat2-30)}
   if(s.armor==='plate'){for(let y=shY+1;y<hipY;y+=2)P(sx-SW/2,y,SW,1,coat+36);P(sx-SW/2-1,shY,3,2,coat+50);P(sx+SW/2-2,shY,3,2,coat+20)}
   if(s.armor==='lamellar'){for(let y=shY+1;y<hipY;y+=2)for(let x=sx-SW/2+((y/2)%2?1:0);x<sx+SW/2;x+=2)P(x,y,1,1,coat+40)}
-  if(s.apron){P(sx-WW/2+1,hipY-3,WW-1,legH*0.6+3,s.apron);P(sx-WW/2+1,hipY-3,WW-1,1,s.apron+20)}
+  if(s.apron&&!bk){P(sx-WW/2+1,hipY-3,WW-1,legH*0.6+3,s.apron);P(sx-WW/2+1,hipY-3,WW-1,1,s.apron+20)}
   if(s.belt!==0&&!robe)P(sx-WW/2,hipY-1,WW,1,s.belt??22),P(sx,hipY-1,1,1,190);
   if(robe&&s.belt)P(sx-WW/2,hipY-1,WW,1,s.belt);
-  if(s.buttons)for(let i=0;i<3;i++)P(sx+1,shY+2+i*2,1,1,200);
+  if(s.buttons&&!bk)for(let i=0;i<3;i++)P(sx+1,shY+2+i*2,1,1,200);
   if(s.collar)P(sx-2,shY,4,1,s.collar);
-  if(s.race==='hollowkin'){for(let i=0;i<3;i++)P(sx-1,shY+2+i*2,3,1,200);P(sx,shY+3,1,2,255)}
-  if(s.amulet)P(sx,shY+3,1,2,240);
+  if(s.race==='hollowkin'&&!bk){for(let i=0;i<3;i++)P(sx-1,shY+2+i*2,3,1,200);P(sx,shY+3,1,2,255)}
+  if(s.amulet&&!bk)P(sx,shY+3,1,2,240);
   // ---- arms ----
   const Lx=sx-Math.floor(SW/2),Rx=sx+Math.ceil(SW/2)-1,aY=shY+1,AL=Math.round(torso*0.9)+1;
   let lh=[Lx-1,aY+AL],rh=[Rx+1,aY+AL],le=[Lx-1,aY+AL/2],re=[Rx+1,aY+AL/2];
@@ -219,6 +223,44 @@ function drawHum(g,s,fr,fl){
     case 'flute':LN(hx+4,hy+5,px+2,py-1,1,190);break;
     case 'brush':P(px+1,py-5,1,6,110);P(px+1,py-6,1,1,30);break;
   }
+  if(bk){// ---- seen from behind ----
+    if(s.cloak){const cc=s.cloakc??34,fx=[0,1,2,1][fl||0],top=shY,bot=FY-3;
+      for(let y=top;y<bot;y++){const t=(y-top)/(bot-top),w=Math.round(SW+2+t*5),o=Math.round(-fx*t*1.5);P(sx-w/2+o,y,w,1,cc+(y===top?14:0));P(sx+w/2-2+o,y,2,1,cc-16);if(y>top+2&&y%5===0)P(sx-1+o,y,1,3,cc-12)}
+      for(let i=0;i<4;i++)P(sx-5+i*3-fx,bot-((i+(fl||0))%2),2,1,cc-8)}
+    P(hx-1,hy+6,3,1,skin-50);
+    const head2=(x,y,w,h)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++){if((j===0||j===h-1)&&(i===0||i===w-1))continue;let v=skin-16;if(i===w-1)v-=24;if(i===0)v+=6;P(x+i,y+j,1,1,v)}};
+    head2(hx-2,hy,5,6);P(hx-3,hy+2,1,2,skin-30);P(hx+3,hy+2,1,2,skin-40);
+    const hair=s.hood||s.helm?null:s.hair,hh=hc,w8=[0,1,1,0][fl||0];
+    switch(hair){
+      case 'cropped':P(hx-2,hy-1,5,4,hh);P(hx-1,hy-1,2,1,hh+24);break;
+      case 'short':P(hx-2,hy-1,5,5,hh);P(hx-2,hy+4,5,1,hh-10);P(hx-1,hy-1,2,1,hh+24);break;
+      case 'long':P(hx-2,hy-1,5,6,hh);for(let i=0;i<7;i++)P(hx-2-(i>3?w8:0),hy+5+i,5-(i>5?1:0),1,hh-(i%3)*6);P(hx-1,hy-1,2,1,hh+24);P(hx,hy+1,1,8,hh-14);break;
+      case 'bun':case 'bound':P(hx-2,hy-1,5,5,hh);P(hx-1,hy-3,3,3,hh);P(hx,hy-3,1,1,hh+30);break;
+      case 'wild':P(hx-3,hy-2,7,7,hh);P(hx-4,hy,1,3,hh);P(hx+3,hy-3,1,2,hh);P(hx-2,hy-3,1,1,hh);P(hx-3,hy+5,6,1,hh-12);break;
+      case 'braided':P(hx-2,hy-1,5,5,hh);for(let i=0;i<9;i++)P(hx-(i>5?w8:0),hy+4+i,1,1,i%2?hh:hh+30);break;
+      case 'shaved':P(hx-1,hy-1,3,3,hh);break;
+      case 'bald':P(hx-1,hy,2,1,skin+14);break;
+    }
+    if(s.race==='cinderling'&&!s.hood)P(hx+((fl||0)%2),hy-3,1,1,255);
+    if(s.acc==='mask')P(hx-2,hy+2,5,1,170);
+    if(s.acc==='patch')P(hx-2,hy+1,5,1,10);
+    if(s.acc==='specs')P(hx-2,hy+2,1,1,200),P(hx+2,hy+2,1,1,200);
+    if(s.acc==='scarf'||s.scarf){const sc=s.scarfc??200,w=[0,1,2,1][fl||0];P(hx-2,hy+6,5,2,sc);P(hx-1-w,hy+8,2,3,sc-20);P(hx-1-w,hy+11,2,1+((fl||0)%2),sc-30)}
+    if(s.hood){const hv=s.hoodc??coat-10;P(hx-3,hy-2,7,9,hv);P(hx-2,hy-3,5,1,hv);P(hx+2,hy-1,1,8,hv-22);P(hx-2,hy,1,6,hv+8);P(hx-2,hy+7,5,1,hv-14)}
+    if(s.helm){const hv=s.helmc??120;P(hx-3,hy-2,7,8,hv);P(hx-3,hy-2,7,1,hv+40);P(hx+2,hy-1,1,7,hv-40);P(hx,hy-1,1,6,hv+20);if(s.helm==='plume')for(let i=0;i<4;i++)P(hx-1-i-((fl||0)%2&&i>1?1:0),hy-3-i+(i>2?1:0),2,1,220)}
+    switch(s.hat){
+      case 'tricorne':P(hx-4,hy-1,9,2,30);P(hx-2,hy-3,5,2,36);break;
+      case 'wide':P(hx-5,hy-1,11,1,26);P(hx-2,hy-4,5,3,34);break;
+      case 'top':P(hx-3,hy-1,7,1,20);P(hx-2,hy-8,5,7,26);P(hx-2,hy-3,5,1,150);break;
+      case 'cap':P(hx-2,hy-2,5,3,60);break;
+      case 'bandana':P(hx-2,hy-1,5,3,s.hatc??170);P(hx-1-((fl||0)%2),hy+2,2,3,(s.hatc??170)-20);break;
+      case 'veil':P(hx-3,hy-2,7,11,205);for(let i=0;i<9;i+=2)P(hx-3,hy+i,7,1,190);break;
+      case 'candles':for(let i=0;i<4;i++){P(hx-3+i*2,hy-4,1,3,230);P(hx-3+i*2,hy-6+(i%2),1,2,255)}break;
+      case 'mitre':P(hx-2,hy-6,5,5,200);P(hx,hy-7,1,1,200);P(hx-2,hy-2,5,1,160);break;
+      case 'cowl':P(hx-3,hy-2,7,7,s.hatc??60);break;
+      case 'crown':for(let i=0;i<5;i++)P(hx-2+i,hy-2-(i%2),1,2,230);break;
+    }
+    return}
   // ---- neck & head ----
   P(hx-1,hy+6,2,1,skin-44);
   const head=(x,y,w,h)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++){if((j===0||j===h-1)&&(i===0||i===w-1))continue;let v=skin;if(i===w-1)v-=30;if(j===h-1)v-=34;if(i===0&&j>0&&j<h-1)v+=10;
@@ -354,16 +396,16 @@ ART.playerSpec=function(pc){
     armor:pc.cls==='priest'?'lamellar':null,
     prop:{sellsword:'cleaver',weaver:'staff',gloam:'knife',priest:'mace',witness:'quill'}[pc.cls]};
 };
-ART.humFrame=function(key,spec,fr,fl){
-  const k='h'+key+'_'+fr+'_'+fl;if(ART.cache[k])return ART.cache[k];
-  const c=mkC(HUMW,HUMH);drawHum(c.getContext('2d'),spec,fr,fl);
+ART.humFrame=function(key,spec,fr,fl,bk){bk=bk&&fr<8?1:0;
+  const k='h'+key+'_'+fr+'_'+fl+(bk?'b':'');if(ART.cache[k])return ART.cache[k];
+  const c=mkC(HUMW,HUMH);drawHum(c.getContext('2d'),spec,fr,fl,bk);
   if(spec.unravel){const g=c.getContext('2d'),r=rnd(fr*13+fl*7+3);for(let i=0;i<26;i++){g.clearRect(Math.floor(8+r()*16),Math.floor(10+r()*40),1+Math.floor(r()*2),1)}}
-  outline(c);ART.cache[k]=c;return c;
+  outline(c);ART.put(k,c);return c;
 };
 // lying body (dead / sleeping) from a standing frame
 ART.lying=function(key,spec){const k='ly'+key;if(ART.cache[k])return ART.cache[k];
   const src=mkC(HUMW,HUMH);drawHum(src.getContext('2d'),spec,0,0);const c=mkC(HUMH,20),g=c.getContext('2d');
-  g.save();g.translate(4,18);g.rotate(-Math.PI/2);g.scale(1,0.8);g.drawImage(src,-0,-HUMW/2-2);g.restore();outline(c);ART.cache[k]=c;return c};
+  g.save();g.translate(4,18);g.rotate(-Math.PI/2);g.scale(1,0.8);g.drawImage(src,-0,-HUMW/2-2);g.restore();outline(c);ART.put(k,c);return c};
 
 // ---------- foes ----------
 const FOEHUM={
@@ -408,7 +450,7 @@ ART.foeFrame=function(type,fr){
     default:{const sp=FOEHUM[type];if(sp){c.width=HUMW;c.height=HUMH;drawHum(c.getContext('2d'),sp,fr,fr%4);
       if(sp.unravel){const r=rnd(fr*13+3);for(let i=0;i<26;i++)c.getContext('2d').clearRect(Math.floor(8+r()*16),Math.floor(10+r()*40),1+Math.floor(r()*2),1)}}}
   }
-  outline(c);ART.cache[k]=c;return c;
+  outline(c);ART.put(k,c);return c;
 };
 ART.isHumFoe=t=>!!FOEHUM[t];
 // moth (Hesper) small sprite drawn live
@@ -416,6 +458,15 @@ ART.moth=function(g,x,y,t,v){const f=Math.sin(t*22)>0;g.fillStyle=gr(v||210);
   if(f){g.fillRect(x-3,y-1,3,2);g.fillRect(x+1,y-1,3,2)}else{g.fillRect(x-2,y-2,2,3);g.fillRect(x+1,y-2,2,3)}g.fillStyle=gr(90);g.fillRect(x,y-1,1,3)};
 
 // ---------- props (drawn live, sway with wind) ----------
+const PSC=mkC(112,96),PSG=PSC.getContext('2d'),PSK=mkC(112,96),PSKG=PSK.getContext('2d');
+// draws a prop with a dark outline and a little extra brightness so it reads against the floor
+ART.propO=function(g,type,cx,cy,t,wind,seed,lit){
+  if(type==='tree'||type==='deadtree'||ART.propPass[type]){ART.prop(g,type,cx,cy,t,wind,seed,lit);return}
+  PSG.clearRect(0,0,112,96);ART.prop(PSG,type,56,88,t,wind,seed,lit);
+  PSKG.globalCompositeOperation='copy';PSKG.drawImage(PSC,0,0);PSKG.globalCompositeOperation='source-in';PSKG.fillStyle='#040404';PSKG.fillRect(0,0,112,96);PSKG.globalCompositeOperation='source-over';
+  const x=Math.round(cx)-56,y=Math.round(cy)-88;
+  g.drawImage(PSK,x-1,y);g.drawImage(PSK,x+1,y);g.drawImage(PSK,x,y-1);g.drawImage(PSK,x,y+1);g.drawImage(PSC,x,y);
+  const a=g.globalAlpha;g.globalCompositeOperation='lighter';g.globalAlpha=a*0.3;g.drawImage(PSC,x,y);g.globalAlpha=a;g.globalCompositeOperation='source-over'};
 const TREES={};
 function treeShape(seed,dead){const k=seed+(dead?'d':'');if(TREES[k])return TREES[k];const r=rnd(seed),br=[];
   (function grow(x,y,a,len,w,d){const x2=x+Math.cos(a)*len,y2=y+Math.sin(a)*len;br.push([x,y,x2,y2,w,d]);
@@ -425,10 +476,17 @@ ART.prop=function(g,type,cx,cy,t,wind,seed,lit){
   const P=(x,y,w,h,v)=>{g.fillStyle=gr(v);g.fillRect(Math.round(x),Math.round(y),w,h)};
   const sw=(k,d)=>Math.sin(t*1.7+seed+(d||0))*wind*k;
   switch(type){
-    case 'tree':case 'deadtree':{const br=treeShape(seed,type==='deadtree');for(const [x1,y1,x2,y2,w,d] of br){const s1=sw(d*0.9,d),s2=sw((d+1)*0.9,d+1);
-        g.strokeStyle=gr(36+d*6);g.lineWidth=w;g.beginPath();g.moveTo(cx+x1+s1,cy+y1);g.lineTo(cx+x2+s2,cy+y2);g.stroke();
-        if(type==='tree'&&d>=3){P(cx+x2+s2-1,cy+y2-1,3,2,70+(seed+d)%3*20)}}
-      P(cx-2,cy-1,5,2,20);break}
+    case 'tree':case 'deadtree':{const dead=type==='deadtree',br=treeShape(seed,dead);g.lineCap='round';
+      const seg=(x1,y1,x2,y2,d,dx)=>{const s1=sw(d*0.9,d),s2=sw((d+1)*0.9,d+1);g.beginPath();g.moveTo(cx+x1+s1+dx,cy+y1);g.lineTo(cx+x2+s2+dx,cy+y2);g.stroke()};
+      g.strokeStyle=gr(4);for(const [x1,y1,x2,y2,w,d] of br){g.lineWidth=w+2;seg(x1,y1,x2,y2,d,0)}
+      for(const [x1,y1,x2,y2,w,d] of br){g.strokeStyle=gr(dead?168-d*14:92-d*8);g.lineWidth=w;seg(x1,y1,x2,y2,d,0);
+        if(w>1){g.strokeStyle=gr(dead?228:150);g.lineWidth=1;seg(x1,y1,x2,y2,d,w>2?-1:0)}}
+      g.lineCap='butt';
+      if(!dead){const cl=[];for(const [x1,y1,x2,y2,w,d] of br)if(d>=2)cl.push([cx+x2+sw((d+1)*0.9,d+1),cy+y2,d]);
+        for(const [x,y,d] of cl){g.fillStyle=gr(4);g.beginPath();g.ellipse(x,y,d>=4?4:5,d>=4?3:4,0,0,7);g.fill()}
+        for(const [x,y,d] of cl){const v=78+(seed*3+d*7)%40;g.fillStyle=gr(v);g.beginPath();g.ellipse(x,y,d>=4?3:4,d>=4?2:3,0,0,7);g.fill();
+          P(x-2,y-2,2,1,v+70);P(x+1,y+1,2,1,v-40)}}
+      P(cx-4,cy-1,9,2,6);P(cx-3,cy-2,2,1,dead?190:120);P(cx+3,cy,3,1,40);break}
     case 'lamp':{const fl=0.85+0.15*Math.sin(t*9+seed)*Math.sin(t*3.3);P(cx-1,cy-26,2,26,44);P(cx-3,cy-1,6,2,30);P(cx-1,cy-27,6,1,50);
       P(cx+3,cy-26,1,2,60);P(cx+1,cy-24,5,6,60);P(cx+2,cy-23,3,4,180+70*fl);break}
     case 'grave':{P(cx-5,cy-12,10,12,118);P(cx-4,cy-13,8,1,118);P(cx+3,cy-12,2,12,82);P(cx-1,cy-10,2,6,70);P(cx-3,cy-8,6,2,70);P(cx-6,cy-1,12,2,60);break}

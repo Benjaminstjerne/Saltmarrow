@@ -128,14 +128,18 @@ function resize(){
   ov.width=Math.round(w*DPR);ov.height=Math.round(h*DPR);
 }
 addEventListener('resize',resize);
+// throw away every cached sprite and rebuild on demand (after the tab was backgrounded, the GPU context was lost, or the cache got too big)
+function flushArt(keepSize){try{ART.clearCache()}catch(e){}WHITE=new WeakMap();if(RIBC){RIBC.bg.width=0;RIBC=null}if(!keepSize)resize()}
+cv.addEventListener('contextlost',e=>{e.preventDefault()});cv.addEventListener('contextrestored',flushArt);
 const wpos=(x,y)=>[(x-y)*16,(x+y)*8];
-const WHITE=new WeakMap();
+let WHITE=new WeakMap();
 function whiteOf(img){let c=WHITE.get(img);if(c)return c;c=mkC(img.width,img.height);const g=c.getContext('2d');g.drawImage(img,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);WHITE.set(img,c);return c}
 
 function render(){
   const ox0=Math.round(W/2-cam.x),oy0=Math.round(H/2-cam.y);
-  cx.globalCompositeOperation='source-over';cx.clearRect(0,0,W,H);
-  vx.globalCompositeOperation='source-over';vx.clearRect(0,0,W,H);
+  // reset all context state: a single bad frame must never leave a stray transform/alpha behind
+  for(const g of [cx,vx,gx,lx]){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.lineCap='butt'}
+  cx.clearRect(0,0,W,H);vx.clearRect(0,0,W,H);
   if(!M)return;
   const title=MODE==='title';
   const vis=(x,y)=>title||isVis(x,y), seen=(x,y)=>title||isSeen(x,y);
@@ -191,15 +195,57 @@ function render(){
       cx.fillStyle='#000';cx.fillRect(sx-8,sy,16,3);cx.fillStyle='#ddd';cx.fillRect(sx-7,sy+1,Math.max(1,Math.round(14*e.hp/e.maxhp)),1);
       if(S.combat&&S.combat.target===e){cx.fillStyle='#fff';cx.fillRect(sx-1,sy-4,2,2)}}
     drawFX(ox0,oy0);
-    const g=goalEnt();if(g&&!g.hidden&&!g.dead){const [wx,wy]=wpos(g.rx,g.ry),sx=Math.round(wx+ox0),sy=Math.round(wy+oy0)-40+Math.round(Math.sin(T*4)*2);
+    const g=OPT.guide!==false?goalEnt():null;if(g&&!g.hidden&&!g.dead){const [wx,wy]=wpos(g.rx,g.ry),sx=Math.round(wx+ox0),sy=Math.round(wy+oy0)-40+Math.round(Math.sin(T*4)*2);
       if(sx>0&&sy>0&&sx<W&&sy<H){cx.fillStyle='#000';cx.fillRect(sx-3,sy-1,7,5);cx.fillStyle='#fff';cx.fillRect(sx-2,sy,5,1);cx.fillRect(sx-1,sy+1,3,1);cx.fillRect(sx,sy+2,1,1)}}
     if(PL&&fl('hesper')){const hx=Math.round(hes.x+ox0),hy=Math.round(hes.y+oy0);ART.moth(cx,hx,hy,T,235)}}
   drawOverlay(ox0,oy0);
 }
+// ---------- the Rib Quarter sky: the inside of a dead god's ribcage ----------
+let RIBC=null;
+function ribSprite(sc,bright,seed){
+  const Wd=Math.max(8,Math.round(150*sc)),Hd=Math.max(8,Math.round(340*sc)),c=mkC(Wd,Hd),g=c.getContext('2d'),id=g.createImageData(Wd,Hd),d=id.data;
+  const P0=[0.08*Wd,Hd+4],P1=[0.0*Wd,0.22*Hd],P2=[0.97*Wd,0.03*Hd];
+  const Lx=-0.55,Ly=-0.55,Lz=0.63;
+  for(let i=0;i<=1600;i++){const t=i/1600,mt=1-t;
+    const x=mt*mt*P0[0]+2*mt*t*P1[0]+t*t*P2[0],y=mt*mt*P0[1]+2*mt*t*P1[1]+t*t*P2[1];
+    const dx=2*mt*(P1[0]-P0[0])+2*t*(P2[0]-P1[0]),dy=2*mt*(P1[1]-P0[1])+2*t*(P2[1]-P1[1]),L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
+    const knob=t>0.9?Math.sin((t-0.9)/0.1*Math.PI)*10:0,w=(46-24*t+knob)*sc,crack=hash(Math.floor(t*70),3,seed)>0.86;
+    for(let s=-w/2;s<=w/2;s+=0.4){const px=Math.round(x+nx*s),py=Math.round(y+ny*s);if(px<0||py<0||px>=Wd||py>=Hd)continue;
+      const u=s/(w/2),vz=Math.sqrt(Math.max(0,1-u*u));
+      let sh=Math.max(0,nx*u*Lx+ny*u*Ly+vz*Lz);sh=0.16+0.84*sh*sh;
+      let v=bright*(34+170*sh)+(hash(px,py,seed)-0.5)*16;
+      if(Math.abs(u)>0.9)v*=0.35;
+      if(crack&&Math.abs(u)<0.55&&Math.abs(((t*70)%1)-0.5)<0.03)v*=0.45;
+      if(hash(px>>1,py>>1,seed+7)>0.975)v*=0.55;// pits
+      if(hash(Math.floor(t*40),Math.floor(u*3),seed+2)>0.93&&u<0)v+=bright*30;// salt crust
+      const fog=Math.min(1,Math.max(0,(py/Hd-0.55)/0.45));v*=1-fog*0.85;
+      const k=(py*Wd+px)*4;d[k]=d[k+1]=d[k+2]=Math.max(0,Math.min(255,v));d[k+3]=255}}
+  g.putImageData(id,0,0);return c}
+function spineSprite(sc,bright){const Wd=Math.round(60*sc),Hd=Math.round(44*sc),c=mkC(Wd,Hd),g=c.getContext('2d');
+  const gv=(a,b)=>{const q=g.createLinearGradient(0,a,0,b);q.addColorStop(0,gr(bright*160));q.addColorStop(0.45,gr(bright*95));q.addColorStop(1,gr(bright*22));return q};
+  g.fillStyle=gr(4);g.beginPath();g.ellipse(Wd/2,Hd*0.42,Wd*0.47,Hd*0.32,0,0,7);g.fill();
+  g.fillStyle=gv(Hd*0.12,Hd*0.74);g.beginPath();g.ellipse(Wd/2,Hd*0.42,Wd*0.44,Hd*0.29,0,0,7);g.fill();
+  g.fillStyle=gv(Hd*0.6,Hd);g.beginPath();g.moveTo(Wd*0.38,Hd*0.6);g.lineTo(Wd*0.62,Hd*0.6);g.lineTo(Wd*0.52,Hd);g.lineTo(Wd*0.47,Hd);g.closePath();g.fill();
+  g.fillStyle=gr(bright*14);g.fillRect(Wd*0.47,Hd*0.18,Math.max(1,Wd*0.06),Hd*0.46);
+  g.fillStyle=gr(bright*210);g.fillRect(Wd*0.2,Hd*0.2,Wd*0.2,Math.max(1,sc));return c}
+function drawRibs(){const key=W+'x'+H;
+  if(!RIBC||RIBC.key!==key){const sn=H/340,sf=H*0.72/340;
+    RIBC={key,bg:mkC(W,H),near:[ribSprite(sn,0.82,3),ribSprite(sn,0.72,11)],far:[ribSprite(sf,0.4,5),ribSprite(sf,0.34,17)],spN:spineSprite(sn,0.8),spF:spineSprite(sf,0.4)}}
+  const R_=RIBC,g=R_.bg.getContext('2d');g.globalCompositeOperation='source-over';g.globalAlpha=1;
+  const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#0c0c0c');sky.addColorStop(0.5,'#050505');sky.addColorStop(1,'#000');g.fillStyle=sky;g.fillRect(0,0,W,H);
+  const row=(arr,sp,par,top,spn,sy)=>{const sw_=arr[0].width,n=Math.ceil((W+sw_)/sp)+1,span=n*sp;
+    for(let i=0;i<n;i++){const x=((i*sp-cam.x*par)%span+span)%span-sw_;const img=arr[i%2];g.drawImage(img,Math.round(x),Math.round(top))}
+    const vw=spn.width,m=Math.ceil(W/vw)+2;for(let i=0;i<m;i++){const x=((i*vw-cam.x*par)%(m*vw)+m*vw)%(m*vw)-vw;g.drawImage(spn,Math.round(x),Math.round(sy))}};
+  const py=-cam.y*0.04;
+  row(R_.far,Math.round(H*0.2),0.08,H*0.1+py*0.5,R_.spF,H*0.1+py*0.5-R_.spF.height*0.45);
+  const fog=g.createLinearGradient(0,0,0,H);fog.addColorStop(0,'rgba(0,0,0,0.15)');fog.addColorStop(0.6,'rgba(8,8,8,0.55)');fog.addColorStop(1,'rgba(0,0,0,0.9)');g.fillStyle=fog;g.fillRect(0,0,W,H);
+  // drifting mist between the layers
+  g.globalAlpha=0.08;g.fillStyle='#bbb';for(let i=0;i<4;i++){const mx=((i*170+T*6-cam.x*0.15)%(W+200)+W+200)%(W+200)-100,my=H*(0.35+i*0.12)+py;g.beginPath();g.ellipse(mx,my,90,10+i*3,0,0,7);g.fill()}g.globalAlpha=1;
+  row(R_.near,Math.round(H*0.36),0.2,py,R_.spN,py-R_.spN.height*0.5);
+  cx.drawImage(R_.bg,0,0)}
 function drawBG(){
   cx.fillStyle='#000';
-  if(M.def.bg==='ribs'){for(let i=0;i<6;i++){const bx=((i*130-cam.x*0.25)%(W+260)+W+260)%(W+260)-130,by=-cam.y*0.15+H*0.55;
-      cx.strokeStyle=gr(26+i%2*8);cx.lineWidth=7-i%3;cx.beginPath();cx.ellipse(bx,by+40,90,170,0.15,Math.PI*1.05,Math.PI*1.9);cx.stroke()}}
+  if(M.def.bg==='ribs'){drawRibs();return}
   if(M.def.bg==='skull'){const bx=W*0.5-cam.x*0.12,by=H*0.15-cam.y*0.1;cx.fillStyle=gr(22);cx.beginPath();cx.ellipse(bx,by,220,120,0,0,7);cx.fill();cx.fillStyle='#000';cx.beginPath();cx.ellipse(bx-80,by+40,40,30,0,0,7);cx.fill();cx.beginPath();cx.ellipse(bx+80,by+40,40,30,0,0,7);cx.fill();
     if(fl('watcher_up')&&!fl('watcher_dead')){cx.fillStyle=gr(60);cx.beginPath();cx.ellipse(bx,by-60,50,22,0,0,7);cx.fill();cx.fillStyle='#000';cx.beginPath();cx.arc(bx+Math.sin(T*0.5)*10,by-60,12,0,7);cx.fill()}cx.fillStyle='#000'}
   if(M.def.bg==='deep'){for(let i=0;i<5;i++){cx.strokeStyle=gr(18);cx.lineWidth=2;cx.beginPath();cx.arc(W/2-cam.x*0.1,H*1.2-cam.y*0.1,120+i*40,Math.PI*1.1,Math.PI*1.9);cx.stroke()}}
@@ -212,14 +258,14 @@ function drawWall(t,x,y,ox0,oy0,cut,v){const [wx,wy]=wpos(x,y),sx=wx+ox0-16,sy=w
   vx.moveTo(sx+16,sy+WH-h);vx.lineTo(sx+32,sy+WH-h+8);vx.lineTo(sx+32,sy+WH+8);vx.lineTo(sx+16,sy+WH+16);vx.lineTo(sx,sy+WH+8);vx.lineTo(sx,sy+WH-h+8);vx.closePath();vx.fill()}
 function drawProp(t,x,y,ox0,oy0,v){const [wx,wy]=wpos(x,y),sx=wx+ox0,sy=wy+oy0+8;
   const near=PL&&x>=PL.x&&y>=PL.y&&(x-PL.x)+(y-PL.y)<=2&&(x-PL.x)+(y-PL.y)>0&&(ART.propH[t.prop]||0)>20;if(near)cx.globalAlpha=0.45;
-  ART.prop(cx,t.prop,sx,sy,T,wind,x*7+y*13,v);cx.globalAlpha=1;
+  ART.propO(cx,t.prop,sx,sy,T,wind,x*7+y*13,v);cx.globalAlpha=1;
   const h=ART.propH[t.prop]||20;vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff';vx.fillRect(sx-14,sy-h-2,28,h+4)}
 function humSpec(e){if(e.folk)return e.spec;if(HUM[e.spr])return HUM[e.spr];if(FOEHUM[e.spr])return FOEHUM[e.spr];if(e.kind==='foe'&&FOEHUM[e.fd.spr])return FOEHUM[e.fd.spr];return null}
 function frameOf(u,beh){if(u.anim){const k=u.anim.k;return k==='atk'?6:k==='hurt'?7:0}if(u.moving)return 2+(Math.floor(T*8+u.ph)%4);if(beh==='sit')return 8;if(beh==='kneel')return 9;return Math.floor(T*1.2+u.ph)%2}
 function spriteFor(e){const sp=humSpec(e);
   if(sp){const key=e.folk?'folk'+e.def.seed:(HUM[e.spr]?e.spr:'F'+(FOEHUM[e.spr]?e.spr:e.fd.spr));
     if(e.def.beh==='lie'&&!e.moving&&e.kind!=='foe')return ART.lying(key,sp);
-    const flt=sp.cloak||sp.scarf||sp.hair==='long'?Math.floor(T*(3+wind*5)+e.ph)%4:0;return ART.humFrame(key,sp,frameOf(e,e.kind==='foe'?null:e.def.beh),flt)}
+    const flt=sp.cloak||sp.scarf||sp.hair==='long'?Math.floor(T*(3+wind*5)+e.ph)%4:0;return ART.humFrame(key,sp,frameOf(e,e.kind==='foe'?null:e.def.beh),flt,e.back)}
   const spr=e.kind==='foe'?e.fd.spr:(e.def.foe?FOES[e.def.foe].spr:null);if(!spr)return null;
   const fr=e.moving?2+(Math.floor(T*7+e.ph)%2):Math.floor(T*1.6+e.ph)%2;return ART.foeFrame(spr,fr)}
 function drawEnt(e,ox0,oy0,v){const [wx,wy]=wpos(e.rx,e.ry);let sx=Math.round(wx+ox0),sy=Math.round(wy+oy0+8);
@@ -241,7 +287,7 @@ function drawEnt(e,ox0,oy0,v){const [wx,wy]=wpos(e.rx,e.ry);let sx=Math.round(wx
   vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff';vx.fillRect(sx-14,sy-hgt-6,28,hgt+8)}
 function drawPlayer(ox0,oy0){const [wx,wy]=wpos(PL.rx,PL.ry);let sx=Math.round(wx+ox0),sy=Math.round(wy+oy0+8);
   const sp=PL.spec,fr=frameOf(PL),flt=sp.cloak||sp.scarf?Math.floor(T*(3+wind*5))%4:0;
-  const img=ART.humFrame('pc'+S.pc.look.v,sp,fr,flt);
+  const img=ART.humFrame('pc'+S.pc.look.v,sp,fr,flt,PL.back);
   if(PL.anim&&PL.anim.k==='atk'&&PL.anim.to){const p=Math.sin(Math.min(1,PL.anim.t/PL.anim.d)*Math.PI);const [tx,ty]=wpos(PL.anim.to.rx,PL.anim.to.ry);const d=Math.hypot(tx-wx,ty-wy)||1;sx+=Math.round((tx-wx)/d*4*p);sy+=Math.round((ty-wy)/d*2*p)}
   cx.fillStyle='rgba(0,0,0,0.5)';cx.beginPath();cx.ellipse(sx,sy,6,2.5,0,0,7);cx.fill();
   if(PL.st.vanish)cx.globalAlpha=0.4;
@@ -294,7 +340,7 @@ function drawOverlay(ox0,oy0){const w=ov.width,h=ov.height;ox.clearRect(0,0,w,h)
     ox.lineWidth=3*DPR;ox.strokeStyle='#000';ox.strokeText(f.txt,sx,sy);ox.fillStyle=f.kind===1?'#bbb':'#fff';ox.fillText(f.txt,sx,sy)}
   ox.globalAlpha=1;
   // off-screen goal arrow
-  const tgt=goalPoint();if(tgt&&PL){const [wx,wy]=wpos(tgt.x,tgt.y);let sx=(wx+ox0)*sc,sy=(wy+oy0-10)*sc;const m=34*DPR;
+  const tgt=OPT.guide!==false?goalPoint():null;if(tgt&&PL){const [wx,wy]=wpos(tgt.x,tgt.y);let sx=(wx+ox0)*sc,sy=(wy+oy0-10)*sc;const m=34*DPR;
     if(sx<m||sy<m*2||sx>w-m||sy>h-m*2.2){const cxp=w/2,cyp=h/2,a=Math.atan2(sy-cyp,sx-cxp);const k=Math.min((w/2-m)/Math.abs(Math.cos(a)||1e-6),(h/2-m*2.2)/Math.abs(Math.sin(a)||1e-6));
       const ax=cxp+Math.cos(a)*k,ay=cyp+Math.sin(a)*k,s=9*DPR*(1+0.1*Math.sin(T*5));ox.save();ox.translate(ax,ay);ox.rotate(a);ox.fillStyle='rgba(0,0,0,.7)';ox.beginPath();ox.arc(0,0,s*1.6,0,7);ox.fill();
       ox.fillStyle='#fff';ox.beginPath();ox.moveTo(s,0);ox.lineTo(-s*0.7,-s*0.7);ox.lineTo(-s*0.3,0);ox.lineTo(-s*0.7,s*0.7);ox.closePath();ox.fill();ox.restore();
@@ -323,7 +369,7 @@ function drawMini(){if(!M||!PL||!OPT.mini||MODE==='title'){MINI.hidden=true;retu
     mg.fillStyle=t.w?'#8a8a8a':t.f==='water'?'#0a0a0a':t.prop&&t.block?'#555':isVis(x,y)?'#3e3e3e':'#262626';mg.fillRect(sx-1.2,sy-0.6,2.6,1.4)}
   for(const e of M.ents){if(e.dead||e.hidden||!isSeen(e.x,e.y))continue;if(e.kind==='foe'&&!isVis(e.x,e.y))continue;const [sx,sy]=pt(e.rx,e.ry);
     mg.fillStyle=e.kind==='portal'?'#fff':e.kind==='foe'?'#999':e.folk?'#555':'#c8c8c8';const s=e.kind==='portal'?3:2;mg.fillRect(sx-s/2,sy-s/2,s,s)}
-  const gp=goalPoint();if(gp){let [sx,sy]=pt(gp.x,gp.y);sx=Math.max(3,Math.min(w-3,sx));sy=Math.max(3,Math.min(h-3,sy));if(Math.sin(T*6)>-0.3){mg.strokeStyle='#fff';mg.strokeRect(sx-2.5,sy-2.5,5,5)}}
+  const gp=OPT.miniGuide!==false?goalPoint():null;if(gp){let [sx,sy]=pt(gp.x,gp.y);sx=Math.max(3,Math.min(w-3,sx));sy=Math.max(3,Math.min(h-3,sy));if(Math.sin(T*6)>-0.3){mg.strokeStyle='#fff';mg.strokeRect(sx-2.5,sy-2.5,5,5)}}
   mg.fillStyle='#fff';mg.beginPath();mg.arc(cxp,cyp,2,0,7);mg.fill()}
 
 // ---------- pathfinding (A*, binary heap) ----------
@@ -350,7 +396,7 @@ function placePlayer(x,y){PL={isPlayer:1,x,y,rx:x,ry:y,path:[],face:1,st:PL?PL.s
 function stepMover(e,dt,speed){
   if(e._from==null){if(!e.path||!e.path.length){e.moving=0;return false}
     const [nx,ny]=e.path.shift();if(blocked(nx,ny,e)){e.path=[];e.moving=0;return false}
-    e._from=[e.x,e.y];e._t=0;e.x=nx;e.y=ny;const sdx=(nx-e._from[0])-(ny-e._from[1]);if(sdx)e.face=sdx>0?1:-1;if(e.isPlayer)onPlayerTile()}
+    e._from=[e.x,e.y];e._t=0;e.x=nx;e.y=ny;const sdx=(nx-e._from[0])-(ny-e._from[1]);if(sdx)e.face=sdx>0?1:-1;e.back=(nx-e._from[0])+(ny-e._from[1])<0;if(e.isPlayer)onPlayerTile()}
   e.moving=1;e._t+=dt*speed;const k=Math.min(1,e._t);e.rx=e._from[0]+(e.x-e._from[0])*k;e.ry=e._from[1]+(e.y-e._from[1])*k;
   if(k>=1){e._from=null;e.rx=e.x;e.ry=e.y;if(!e.path||!e.path.length){e.moving=0;return 'done'}}return true}
 function onPlayerTile(){S.px=PL.x;S.py=PL.y;computeFOV();_reachCache=null;const t=T_(PL.x,PL.y);if(t)sfx('step',t.f);
@@ -374,8 +420,8 @@ function tapWorld(clientX,clientY,long){
   const sx=PL._from?PL.x:PL.x,sy=PL.y;let p=path(sx,sy,tx,ty,PL,false);if(p===null&&t.block)p=path(sx,sy,tx,ty,PL,true);if(!p)return;
   PL.path=p;pending=null;tapMark={x:tx,y:ty,t:1}}
 function doInteract(e){pending=null;if(e.dead||e.hidden)return;
-  const dx=(e.x-PL.x)-(e.y-PL.y);if(dx)PL.face=dx>0?1:-1;
-  if(e.kind==='npc'||e.kind==='thing'){if(e.kind==='npc'&&e.def.beh!=='lie'){const d2=(PL.x-e.x)-(PL.y-e.y);if(d2&&!e.def.fixface)e.face=d2>0?1:-1}}
+  const dx=(e.x-PL.x)-(e.y-PL.y);if(dx)PL.face=dx>0?1:-1;PL.back=(e.x-PL.x)+(e.y-PL.y)<0;
+  if(e.kind==='npc'||e.kind==='thing'){if(e.kind==='npc'&&e.def.beh!=='lie'){const d2=(PL.x-e.x)-(PL.y-e.y);if(d2&&!e.def.fixface)e.face=d2>0?1:-1;if(!e.def.fixface)e.back=(PL.x-e.x)+(PL.y-e.y)<0}}
   switch(e.kind){
     case 'npc':case 'thing':if(e.talk&&DLG[e.talk])openDlg(e.talk,e);else if(e.folk)folkTalk(e);break;
     case 'foe':startCombat();break;
@@ -423,7 +469,7 @@ const FOLKBARK={
   drowned:["…sleep…","…the sea is over you…","…the dark is kind…","…don't wake…"],
   act4:["Did you see the eye? Over the Brow. It doesn't blink.","The Ledger's taxing prayers now. The Choir's drowning volunteers. And the Unwritten are cheering.","My daughter's tears came out as salt this morning.","They say someone's going into the god. Someone who was never born."]};
 function folkTalk(e){const pool=(fl('act4')&&R()<0.4&&e.def.fk!=='drowned'&&e.def.fk!=='forgotten')?FOLKBARK.act4:FOLKBARK[e.def.fk]||FOLKBARK.market;const t=pool[ri(pool.length)];bubble(e,t,5);sfx('bark');
-  const d2=(PL.x-e.x)-(PL.y-e.y);if(d2)e.face=d2>0?1:-1}
+  const d2=(PL.x-e.x)-(PL.y-e.y);if(d2)e.face=d2>0?1:-1;e.back=(PL.x-e.x)+(PL.y-e.y)<0}
 
 // ---------- aggro / combat ----------
 function checkAggro(){let any=false;for(const e of M.ents){if(e.kind!=='foe'||e.dead||e.hidden)continue;
@@ -474,7 +520,7 @@ function foeTurn(f,done){tickStatus(f);if(f.dead){done();return}
 function unitAC(u){return u.isPlayer?pcAC():u.fd.ac+stMod(u,'ac')}
 function unitAtk(u){return u.isPlayer?pcAtk():u.fd.atk+DF().atk+stMod(u,'atk')-(S.pc.marks.includes('dread')?1:0)}
 function anim(u,k,to){u.anim={k,t:0,d:k==='atk'?0.32:0.3,to}}
-function attackU(a,t,o={}){const r=1+ri(20),tot=r+unitAtk(a)+(o.atk||0),ac=unitAC(t);anim(a,'atk',t);const dx=(t.x-a.x)-(t.y-a.y);if(dx)a.face=dx>0?1:-1;
+function attackU(a,t,o={}){const r=1+ri(20),tot=r+unitAtk(a)+(o.atk||0),ac=unitAC(t);anim(a,'atk',t);const dx=(t.x-a.x)-(t.y-a.y);if(dx)a.face=dx>0?1:-1;a.back=(t.x-a.x)+(t.y-a.y)<0;
   if(a.fd&&a.fd.rng)fx('bolt',a,t);else fx('slash',null,t);
   if(r===1||(tot<ac&&r!==20)){sfx('miss');float(t,'miss');log(`${a.isPlayer?'You miss':a.name+' misses'} ${t.isPlayer?'you':t.name}. (${r}+${tot-r} vs ${ac})`);return false}
   if(t.isPlayer&&PL.st.mirror&&R()<0.5){float(t,'mirror');log(`${a.name} strikes your reflection. It shatters, politely.`);sfx('miss');return false}
@@ -691,13 +737,13 @@ function openJournal(){const tabs=['q:Quests','f:Factions','c:Codex','b:Bestiary
   if(jTab==='b')h=S.seenFoes.map(k=>{const f=FOES[k];return `<details><summary>${esc(f.n)}</summary><p>${esc(f.d)}</p><p class="stats">HP ${Math.round(f.hp*DF().hp)} · Armour ${f.ac} · Attack +${f.atk+DF().atk} · Damage ${f.dmg[0]}d${f.dmg[1]}${f.undead?' · undead':''}${f.rng?' · ranged':''}</p></details>`}).join('')||'<p class="dim">You have met nothing hostile. Yet.</p>';
   panel('Journal',h,tabs)}
 function openMap(){const planes=(S.visited||[]).map(k=>`<div class="plane ${k===M.id?'here':''}"><b>${esc(PLANES[k].n)}</b><small>${esc(PLANES[k].p)}</small><p>${esc(PLANES[k].d)}</p></div>`).join('');
-  panel('Map',`<canvas id="mapc"></canvas><p class="dim">${esc(M.def.n)} — explored areas. The white dot is you; the blinking square is your tracked goal; white squares are ways in and out.</p><h3>Planes visited</h3>${planes}`);
+  panel('Map',`<canvas id="mapc"></canvas><p class="dim">${esc(M.def.n)} — explored areas. The white dot is you; the square is your tracked goal; white squares are ways in and out.</p><div class="row">${guideBtns()}</div><h3>Planes visited</h3>${planes}`);
   const c=$('mapc'),sc=Math.max(3,Math.min(7,Math.floor(1100/(M.w+M.h)))),w=(M.w+M.h)*sc/2+8,h=(M.w+M.h)*sc/4+8;c.width=w*2;c.height=h*2;const g=c.getContext('2d');g.scale(2,2);
   const pt=(x,y)=>[(x-y)*sc/2+M.h*sc/2+4,(x+y)*sc/4+4];
   for(let y=0;y<M.h;y++)for(let x=0;x<M.w;x++){if(!M.seen[y*M.w+x])continue;const t=M.t[y*M.w+x];if(t.void)continue;const [sx,sy]=pt(x,y);
     g.fillStyle=t.w?'#9a9a9a':t.f==='water'?'#141414':t.prop&&t.block?'#6a6a6a':'#3c3c3c';g.beginPath();g.moveTo(sx,sy);g.lineTo(sx+sc/2,sy+sc/4);g.lineTo(sx,sy+sc/2);g.lineTo(sx-sc/2,sy+sc/4);g.fill()}
   for(const e of M.ents){if(e.dead||e.hidden||!M.seen[e.y*M.w+e.x]||e.kind==='foe'||e.kind==='item'||e.folk)continue;const [sx,sy]=pt(e.x,e.y);g.fillStyle=e.kind==='portal'?'#fff':'#bbb';const s=e.kind==='portal'?4:3;g.fillRect(sx-s/2,sy+sc/4-s/2,s,s)}
-  const gp=goalPoint();if(gp){const [sx,sy]=pt(gp.x,gp.y);g.strokeStyle='#fff';g.lineWidth=1.5;g.strokeRect(sx-4,sy+sc/4-4,8,8)}
+  const gp=OPT.miniGuide!==false?goalPoint():null;if(gp){const [sx,sy]=pt(gp.x,gp.y);g.strokeStyle='#fff';g.lineWidth=1.5;g.strokeRect(sx-4,sy+sc/4-4,8,8)}
   const [px,py]=pt(PL.x,PL.y);g.fillStyle='#fff';g.beginPath();g.arc(px,py+sc/4,3.5,0,7);g.fill();g.strokeStyle='#000';g.stroke()}
 let shopWho='quillon';
 function openShop(who){shopWho=who||shopWho;const list=SHOP[shopWho]||SHOP.quillon;const buy=list.filter((v,i,a)=>a.indexOf(v)===i).map(i=>{const it=ITEMS[i];return `<button class="item" data-buy="${i}" ${S.chits<it.v?'disabled':''}><span>${esc(it.n)}</span><small>${it.v} chits</small></button>`}).join('');
@@ -707,12 +753,14 @@ function openRest(e){if(S.combat)return;MODE='panel';S.rest={map:M.id,x:PL.x,y:P
   panel(e.n||'Shrine',`<p><em>You sit by the small flame. The wind drops. For a while nothing wants anything from you.</em></p><div class="row"><button data-act="rest">Rest (restore HP & Will, clear Entropy, save)</button></div><p class="dim">If you come apart, you will be rewritten here.</p>`)}
 function doRest(){S.pc.hp=maxHP();S.pc.will=maxWill();S.ent=0;S.pc.tmp={};PL.st={};PL.sv={};saveSlot('auto');sfx('rest');closePanel();toast('You rest. Saved.');hud();
   if(fl('hesper')&&R()<0.6)banter(hesperLine())}
+function guideBtns(){return `<button data-act="guide">Goal marker &amp; arrow: ${OPT.guide!==false?'on':'off'}</button><button data-act="miniguide">Goal on minimap: ${OPT.miniGuide!==false?'on':'off'}</button>`}
 function volRow(k,n){return `<div class="slider"><span>${n}</span><input type="range" min="0" max="100" value="${Math.round(OPT.vol[k]*100)}" data-vol="${k}"><b id="vv_${k}">${Math.round(OPT.vol[k]*100)}</b></div>`}
 function settingsHTML(){return `<h3>Sound</h3>${volRow('master','Master')}${volRow('music','Music')}${volRow('sfx','Effects')}${volRow('amb','Ambience')}
   <div class="row"><button data-act="snd">Sound: ${OPT.sound!==false?'on':'off'}</button></div>
   <h3>Display</h3><div class="slider"><span>Brightness</span><input type="range" min="70" max="150" value="${Math.round((OPT.bright||1)*100)}" data-opt="bright"><b id="vv_bright">${Math.round((OPT.bright||1)*100)}</b></div>
   <div class="slider"><span>Zoom</span><input type="range" min="70" max="200" value="${Math.round(OPT.zoom*100)}" data-opt="zoom"><b id="vv_zoom">${Math.round(OPT.zoom*100)}</b></div>
   <div class="row"><button data-act="dith">Dithering: ${OPT.dither?'on':'off'}</button><button data-act="minit">Minimap: ${OPT.mini?'on':'off'}</button><button data-act="fs">Fullscreen</button></div>
+  <h3>Guidance</h3><div class="row">${guideBtns()}</div>
   <p class="dim">Tip: pinch with two fingers to zoom. Press and hold on someone to see who they are.</p>`}
 function openSettings(){panel('Settings',settingsHTML()+`<div class="row"><button data-act="${S&&S.started?'menu':'close'}">Back</button></div>`)}
 function openMenu(){const meta=saveMeta();if(!(S&&S.started)){const sl=['auto',1,2,3].map(n=>{const m=meta[n];return `<div class="slotrow"><span>${n==='auto'?'Autosave':'Slot '+n}: ${m?esc(m.name)+' · L'+m.lvl+' · '+esc(m.where)+(m.diff?' · '+DIFF[m.diff].n:''):'empty'}</span><button data-load="${n}" ${m?'':'disabled'}>Load</button></div>`}).join('');panel('Load',sl+`<div class="row"><button data-act="import">Import code</button><button data-act="close">Back</button></div>`);return}
@@ -837,7 +885,7 @@ function update(dt){T+=dt;
   stepParts(dt)}
 function folkTalkAmbient(e){const pool=(fl('act4')&&R()<0.5&&e.def.fk!=='drowned'&&e.def.fk!=='forgotten')?FOLKBARK.act4:FOLKBARK[e.def.fk]||FOLKBARK.market;bubble(e,pool[ri(pool.length)],4.5)}
 function afterMove(){if(!S.combat)return;cbar();if(S.combat.acted&&S.combat.moveLeft<=0)setTimeout(()=>{if(S.combat&&S.combat.turn==='player'&&!PL.moving)endPlayerTurn()},350)}
-function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;try{update(dt);render()}catch(e){console.error(e)}requestAnimationFrame(frame)}
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;if(ART.flushReq)flushArt(true);try{update(dt);render()}catch(e){console.error(e)}requestAnimationFrame(frame)}
 
 // ---------- input wiring ----------
 const ptrs=new Map();let pinch=null,downInfo=null,longTimer=null;
@@ -900,6 +948,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     case 'snd':OPT.sound=OPT.sound===false;saveOpt();audioInit();setVol();S&&S.started?openMenu():openSettings();break;
     case 'dith':OPT.dither=!OPT.dither;saveOpt();S&&S.started?openMenu():openSettings();break;
     case 'minit':OPT.mini=!OPT.mini;saveOpt();S&&S.started?openMenu():openSettings();break;
+    case 'guide':case 'miniguide':{const k=d.act==='guide'?'guide':'miniGuide';OPT[k]=OPT[k]===false;saveOpt();toast(k==='guide'?`Goal marker ${OPT.guide?'on':'off'}.`:`Minimap goal ${OPT.miniGuide?'on':'off'}.`);
+      if($('mapc'))openMap();else S&&S.started?openMenu():openSettings();break}
     case 'fs':goFS();break;
     case 'export':exportCode();break;case 'import':importCode();break;
     case 'copycode':{const ta=$('codeta');ta.select();(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(()=>toast('Copied.')).catch(()=>{try{document.execCommand('copy');toast('Copied.')}catch(e){toast('Select the text and copy it by hand.')}});break}
@@ -912,7 +962,8 @@ function openCItems(){const list=S.inv.map((x,k)=>{const it=ITEMS[x.id];if(it.sl
 function goFS(){const el=document.documentElement;const f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){try{const p=f.call(el);if(p&&p.catch)p.catch(()=>toast('Fullscreen is not allowed here. On iPhone, use Share → Add to Home Screen.'))}catch(e){toast('Fullscreen is not allowed here.')}}else toast('On iPhone, use Share → Add to Home Screen for fullscreen.')}
 document.addEventListener('keydown',e=>{if(MODE==='dlg'&&/^[1-9]$/.test(e.key))pickOpt(+e.key-1);if(e.key==='Escape'&&MODE==='panel')closePanel();if(MODE==='pages'&&(e.key===' '||e.key==='Enter'))$('pages').click();
   if(MODE==='play'&&S&&S.combat&&e.key==='e')$('cbar').querySelector('.end')?.click();if(MODE==='play'&&e.key==='l')lookT=4});
-addEventListener('pagehide',()=>{try{if(S&&S.started&&MODE!=='pages')autosave()}catch(e){}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)try{if(S&&S.started)autosave()}catch(e){}});
+addEventListener('pagehide',()=>{try{if(S&&S.started&&MODE!=='pages')autosave()}catch(e){}audioPause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){try{if(S&&S.started)autosave()}catch(e){}audioPause()}else{flushArt();audioResume()}});
+addEventListener('pageshow',()=>{flushArt();audioResume()});addEventListener('blur',()=>audioPause());addEventListener('focus',()=>{if(!document.hidden)audioResume()});
 
 resize();showTitle();requestAnimationFrame(frame);

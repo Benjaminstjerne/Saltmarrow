@@ -1,5 +1,5 @@
 // ===== AUDIO: generative area music, ambience and sound effects (WebAudio) =====
-const OPT={dither:true,zoom:1,bright:1,mini:true,vol:{master:0.7,music:0.35,sfx:0.6,amb:0.5},sound:true};
+const OPT={dither:true,zoom:1,bright:1,mini:true,guide:true,miniGuide:true,vol:{master:0.7,music:0.35,sfx:0.6,amb:0.5},sound:true};
 try{const o=JSON.parse(localStorage.getItem('saltmarrow.opt')||'{}');Object.assign(OPT,o);OPT.vol=Object.assign({master:0.7,music:0.35,sfx:0.6,amb:0.5},o.vol||{})}catch(e){}
 const saveOpt=()=>{try{localStorage.setItem('saltmarrow.opt',JSON.stringify(OPT))}catch(e){}};
 
@@ -20,15 +20,15 @@ const mtof=m=>440*Math.pow(2,(m-69)/12);
 function audioInit(){
   if(AUD.ctx)return;
   try{
-    const C=new (window.AudioContext||window.webkitAudioContext)();AUD.ctx=C;
+    const AC=window.AudioContext||window.webkitAudioContext;let C;try{C=new AC({latencyHint:'playback'})}catch(e){C=new AC()}AUD.ctx=C;
     const master=C.createGain();master.connect(C.destination);
     const comp=C.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;comp.connect(master);
     const mk=()=>{const g=C.createGain();g.connect(comp);return g};
     AUD.bus={master,music:mk(),sfx:mk(),amb:mk()};
-    // reverb for music
-    const len=C.sampleRate*3,imp=C.createBuffer(2,len,C.sampleRate);
-    for(let ch=0;ch<2;ch++){const d=imp.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}
-    const rv=C.createConvolver();rv.buffer=imp;const wet=C.createGain();wet.gain.value=0.55;rv.connect(wet);wet.connect(AUD.bus.music);
+    // cheap reverb for music: three damped feedback delays (a long convolver crackles on phones)
+    const rv=C.createGain(),wet=C.createGain();wet.gain.value=0.5;wet.connect(AUD.bus.music);
+    for(const [dt,fbv] of [[0.113,0.62],[0.171,0.6],[0.257,0.58]]){const d=C.createDelay(1),lp=C.createBiquadFilter(),fb=C.createGain();
+      d.delayTime.value=dt;lp.type='lowpass';lp.frequency.value=1700;fb.gain.value=fbv;rv.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(wet)}
     AUD.rev=rv;AUD.dry=C.createGain();AUD.dry.gain.value=0.6;AUD.dry.connect(AUD.bus.music);
     AUD.themeGain=C.createGain();AUD.themeGain.connect(AUD.dry);AUD.themeGain.connect(rv);
     // noise buffer
@@ -44,9 +44,9 @@ function audioInit(){
     const pg=C.createGain();pg.gain.value=0;pg.connect(AUD.bus.amb);AUD.pad={g:pg,o:[]};
     const f1=C.createBiquadFilter();f1.type='bandpass';f1.frequency.value=700;f1.Q.value=6;f1.connect(pg);
     for(const m of [43,50,55,58]){const o=C.createOscillator();o.type='sawtooth';o.frequency.value=mtof(m);o.detune.value=(Math.random()-0.5)*14;const og=C.createGain();og.gain.value=0.09;o.connect(og);og.connect(f1);o.start();AUD.pad.o.push(o)}
-    setVol();
-    AUD.next=C.currentTime+0.1;setInterval(schedule,110);
-    if(C.state==='suspended')C.resume();
+    setVol();applyAmb();
+    AUD.next=C.currentTime+0.15;setInterval(schedule,200);
+    if(document.hidden)audioPause();else if(C.state!=='running')C.resume().catch(()=>{});
   }catch(e){AUD.ctx=null}
 }
 function setVol(){if(!AUD.ctx)return;const v=OPT.vol,t=AUD.ctx.currentTime,on=OPT.sound!==false?1:0;
@@ -57,13 +57,14 @@ function applyAmb(){const C=AUD.ctx;if(!C)return;const t=C.currentTime,a=AUD.are
   AUD.hiss.g.gain.setTargetAtTime(a==='hush'?0.015:0,t,1.5);
   AUD.pad.g.gain.setTargetAtTime(a==='choir'?0.06:0,t,2)}
 // ---- sequencer ----
-function schedule(){const C=AUD.ctx;if(!C)return;
+function schedule(){const C=AUD.ctx;if(!C||AUD.paused||C.state!=='running')return;
   if(AUD.theme!==AUD.want){// crossfade
     const g=AUD.themeGain;g.gain.cancelScheduledValues(C.currentTime);g.gain.setTargetAtTime(0,C.currentTime,0.5);
     if(!AUD._sw){AUD._sw=setTimeout(()=>{AUD._sw=null;AUD.theme=AUD.want;AUD.step=0;AUD.deg=0;AUD.themeGain.gain.setTargetAtTime(1,AUD.ctx.currentTime,1.2)},1400)}return}
   const th=THEMES[AUD.theme];if(!th)return;const spb=60/th.bpm/2;
-  while(AUD.next<C.currentTime+0.5){playStep(th,AUD.step,AUD.next,spb);AUD.next+=spb;AUD.step++}
-  if(AUD.next<C.currentTime)AUD.next=C.currentTime+0.05;
+  // if the page stalled, skip ahead instead of firing every missed note at once
+  if(AUD.next<C.currentTime+0.02)AUD.next=C.currentTime+0.08;
+  let n=0;while(AUD.next<C.currentTime+1.2&&n<16){playStep(th,AUD.step,AUD.next,spb);AUD.next+=spb;AUD.step++;n++}
   // ambience drips in the deep
   if(AUD.area==='deep'&&Math.random()<0.06)blip(1200+Math.random()*1600,0.03,0.18,'sine',AUD.bus.amb);
   if(AUD.area==='shore'&&Math.random()<0.01)gull();
@@ -101,7 +102,7 @@ function noiseHit(t,dur,type,freq,v,bus,sweep){const C=AUD.ctx,s=C.createBufferS
 function tone(t,fr,to,dur,type,v,bus){const C=AUD.ctx,o=C.createOscillator(),g=C.createGain();o.type=type;o.frequency.setValueAtTime(fr,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);o.connect(g);g.connect(bus||AUD.bus.sfx);
   g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.start(t);o.stop(t+dur+0.05)}
 // ---- sound effects ----
-function sfx(k,arg){const C=AUD.ctx;if(!C||OPT.sound===false)return;const t=C.currentTime;
+function sfx(k,arg){const C=AUD.ctx;if(!C||OPT.sound===false||AUD.paused)return;const t=C.currentTime;
   if(AUD.last[k]&&t-AUD.last[k]<0.04)return;AUD.last[k]=t;
   switch(k){
     case 'click':tone(t,900,700,0.05,'square',0.03);break;
@@ -136,6 +137,11 @@ function sfx(k,arg){const C=AUD.ctx;if(!C||OPT.sound===false)return;const t=C.cu
     case 'eye':tone(t,60,30,2,'sine',0.15);tone(t,61,31,2,'sine',0.1);break;
     default:tone(t,400,null,0.05,'sine',0.03);
   }}
-function audioTick(wind){if(!AUD.ctx)return;const t=AUD.ctx.currentTime;
+// pause everything when the page is hidden / phone locked / app switched
+function audioPause(){AUD.paused=true;const C=AUD.ctx;if(C&&C.state==='running')C.suspend().catch(()=>{})}
+function audioResume(){if(document.hidden)return;AUD.paused=false;const C=AUD.ctx;if(!C)return;
+  const go=()=>{AUD.next=C.currentTime+0.15};if(C.state!=='running')C.resume().then(go).catch(()=>{});else go()}
+addEventListener('pointerdown',()=>{if(AUD.ctx&&!document.hidden&&(AUD.paused||AUD.ctx.state!=='running'))audioResume()},true);
+function audioTick(wind){if(!AUD.ctx||AUD.paused)return;const t=AUD.ctx.currentTime;if(AUD._tk&&t-AUD._tk<0.25)return;AUD._tk=t;
   AUD.wind.g.gain.setTargetAtTime(0.015+wind*0.045,t,0.3);AUD.wind.f.frequency.setTargetAtTime(300+wind*500,t,0.3);
   if(AUD.area==='shore'||AUD.area==='city'){const s=0.5+0.5*Math.sin(t*0.4);AUD.surf.f.frequency.setTargetAtTime(300+s*500,t,0.5)}}
