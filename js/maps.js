@@ -291,7 +291,7 @@ function buildShore(){
   b.fill(48,27,57,35,'d');b.big('wreck',48,27,{w:10,h:9});
   for(const [x,y,p] of [[50,29,'ropecoil'],[56,28,'barrel:2'],[49,33,'skeleton:0'],[54,34,'crate:2'],[53,28,'bones:3']])b.prop(x,y,p);
   // the god's brow above everything, and the Rift torn in front of it; a leviathan's bones on the sand
-  b.big('brow',1,1,{w:62,h:3,gap:[11,15]});b.big('rift',14,3);b.big('leviathan',5,27,{len:10});
+  b.big('brow',1,1,{w:62,h:3,gap:[11,15],door:25});b.big('rift',14,3);b.big('leviathan',5,27,{len:10});
   // wet sand along the water
   for(let y=1;y<47;y++)for(let x=1;x<63;x++){const c=b.get(x,y);if(c!=='s'&&c!=='o')continue;if([[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>b.get(x+dx,y+dy)==='u'))b.set(x,y,'!')}
   for(let y=1;y<47;y++)for(let x=1;x<63;x++){const c=b.get(x,y);if(c!=='s'&&c!=='o')continue;if(hash(x,y,61)>0.45&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>b.get(x+dx,y+dy)==='!'))b.set(x,y,'?')}
