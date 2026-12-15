@@ -18,7 +18,7 @@ const ART={cache:{},n:0,flushReq:false};
 // Mobile browsers cap total canvas memory; past it new canvases silently come out blank
 // (map pieces vanish). Keep the sprite cache bounded and rebuild it when needed.
 ART.put=(k,c)=>{ART.cache[k]=c;if(++ART.n>1400)ART.flushReq=true;return c};
-ART.clearCache=function(){ART.propStatic={};ART.propBox={};for(const k in ART.cache){const c=ART.cache[k];if(c&&c.width!=null){c.width=0;c.height=0}}ART.cache={};ART.n=0;ART.flushReq=false;for(const k in TREES)delete TREES[k]};
+ART.clearCache=function(){ART.propStatic={};for(const k in ART.cliffC){ART.cliffC[k].width=0}ART.cliffC={};ART.propBox={};for(const k in ART.cache){const c=ART.cache[k];if(c&&c.width!=null){c.width=0;c.height=0}}ART.cache={};ART.n=0;ART.flushReq=false;for(const k in TREES)delete TREES[k]};
 ART.floor=function(type,variant,frame){
   const key='f'+type+variant+'_'+(frame||0);if(ART.cache[key])return ART.cache[key];
   const c=mkC(TW,TH),g=c.getContext('2d'),id=g.createImageData(TW,TH),d=id.data;
@@ -53,25 +53,109 @@ ART.floor=function(type,variant,frame){
   g.putImageData(id,0,0);ART.put(key,c);return c;
 };
 // ---------- cliff faces where the ground ends at the abyss ----------
-ART.cliff=function(side,variant){const k='cl'+side+variant;if(ART.cache[k])return ART.cache[k];
-  const D=62,c=mkC(16,8+D),g=c.getContext('2d'),id=g.createImageData(16,8+D),d=id.data;
-  for(let x=0;x<16;x++){const top=side==='l'?x*0.5:8-x*0.5;
-    for(let y=Math.ceil(top);y<top+D&&y<8+D;y++){const v=(y-top)/D;let val=118-v*90+hash(x,y,variant)*18;
-      const st=Math.sin((y-top)*0.8+hash(x>>2,0,variant)*2+x*0.15*(side==='l'?1:-1));if(st>0.86)val-=34;else if(st<-0.9)val+=14;
-      if(side==='r')val*=0.62;
-      if(hash(x>>1,(y-top)>>1,variant+9)>0.975)val=215;// bone shards in the earth
-      if(y-top<2)val=y-top<1?150:40;
-      if(hash(x,Math.floor(y-top),variant+4)>0.94&&v<0.4)val=24;// roots
-      const keep=v<0.62||hash(x,y,variant+3)>(v-0.62)*2.6;if(!keep)continue;
-      const i=(y*16+x)*4;d[i]=d[i+1]=d[i+2]=Math.max(0,Math.min(255,val));d[i+3]=255}}
-  g.putImageData(id,0,0);
-  if(variant===2){const P=(x,y,w,h,v)=>{g.fillStyle=gr(v);g.fillRect(x,y,w,h)};P(5,22,6,5,side==='l'?200:150);P(6,23,1,2,10);P(9,23,1,2,10);P(6,27,4,1,180)}// a skull in the strata
-  return ART.put(k,c)};
+// One continuous face across tiles: strata and roots follow screen x and depth below the lip,
+// the bottom edge is ragged with hanging roots, and here and there the earth gives something up.
+const CLIFFSPR=[
+ // 0 skull, front
+ [" .###. ",".#####.","#oo#oo#","#oo#oo#","###.###"," #+#+# "," ##### "," #-#-# "],
+ // 1 skull on its side, jaw dropped
+ ["  .####. "," #######+","#oo######","#o+##.-##"," #####   ","  #-#-#  ","   ###   "],
+ // 2 a long bone
+ ["##.        .##","############  ","##.        .##"],
+ // 3 ribs in section
+ ["+#      #+"," +#    #+ ","  +#  #+  ","   +##+   ","  +#  #+  "],
+ // 4 a coffin's foot, burst, with a hand
+ [":::::::",":-----:",":-ooo-:",":-o#o-:",":-o#o-:",":--#--:",":--#--:",":::#:::","  ##  ","  # # "],
+ // 5 ammonite
+ [" .+++. ","+#+++#+","+#.-.#+","+#-#-#+","+#.-.#+","+#+++#+"," .+++. "],
+ // 6 a buried bell
+ ["   ##   ","  ####  "," ##++## "," #++++# ","##++++##","########","   oo   "],
+ // 7 a giant's jaw, teeth up
+ ["#.#.#.#.#.","##########","-########-"," -######- "],
+ // 8 a drain pipe weeping rust
+ ["--------","+######o","--------","      . ","      . ","      : "],
+ // 9 a face pressed into the earth
+ [" .---. ","-+###+-","+#o#o#+","+##-##+","+#ooo#+","-+###+-"," .---. "],
+ // 10 a cellar door, someone's
+ ["::::::::",":------:",":-+--+-:",":------:",":----#-:",":------:",":------:",":------:"],
+ // 11 a bottle
+ [" ## ","#++#","#++#","#++#"," ++ "," ## "],
+ // 12 an eye in the strata
+ ["  .....  "," .+###+. ",".+#ooo#+.","+##o#o##+",".+#ooo#+."," .+###+. ","  .....  "],
+ // 13 a hand of bone, fingers spread
+ ["# # # ","# # # #","######","####  "," ##   "],
+ // 14 a votive niche with a candle
+ ["oooooo","oo#ooo","oo#ooo","o+++oo","oooooo"],
+];
+const FLESHSPR=[
+ ["  .....  "," .+###+. ",".+#ooo#+.","+##o#o##+",".+#ooo#+."," .+###+. ","  .....  "],
+ ["  .---.  "," -+###+- ","-+o+o+o+-","-+ooooo+-"," -+#+#+- ","  .---.  "],
+ ["#.#.#.#.#","#########","-#######-"],
+ [" .---. ","-+###+-","+#o#o#+","+##-##+","+#ooo#+","-+###+-"," .---. "],
+ ["# # # ","# # # #","######","####  "," ##   "],
+ [" ++ "," ++ ","+##+","+##+"," ++ "],
+];
+const CLIFFPAL={'#':214,'+':168,'-':112,'o':10,'.':46,':':78};
+ART.cliffC={};
+ART.cliff=function(side,tx,ty,kind){const fl=kind==='flesh',k=side+tx+'_'+ty+(fl?'f':'');if(ART.cliffC[k])return ART.cliffC[k];
+  const MAXD=96,c=mkC(16,8+MAXD+24),g=c.getContext('2d'),id=g.createImageData(16,8+MAXD+24),d=id.data,dark=side==='r'?0.62:1;
+  const set=(x,y,v)=>{if(x<0||x>15||y<0||y>=8+MAXD+24)return;const i=(y*16+x)*4;d[i]=d[i+1]=d[i+2]=Math.max(0,Math.min(255,v*dark));d[i+3]=255};
+  const U0=(tx-ty)*16+(side==='l'?-16:0);
+  const depth=u=>40+28*vnoise(u/41,3.1,5)+16*vnoise(u/13,7.7,5)+(hash(Math.floor(u/4),2,9)>0.82?Math.max(0,1-Math.abs((u%4)-2)/2)*22:0);
+  for(let px=0;px<16;px++){const top=side==='l'?px*0.5:8-px*0.5,u=U0+px,D=depth(u);
+    const warp=5*Math.sin(u/23)+4*vnoise(u/9,1,3);
+    for(let y=Math.ceil(top);y<top+D;y++){const dd=y-top;let v;
+      if(fl){// meat: fibres, fat, veins, wet sheen
+        const fib=Math.sin(u*0.9+vnoise(u/9,dd/14,4)*7+dd*0.05),fat=vnoise(u/14,dd/11,6);v=66+fib*24+(fat>0.68?60+hash(u,y,3)*30:0);
+        const vein=Math.abs(dd-(16+12*Math.sin(u/17)+7*vnoise(u/6,1,2)))<1||Math.abs(dd-(38+10*Math.sin(u/11+2)))<0.8;if(vein)v=26;
+        if(dd<1)v=210;else if(dd<3)v=44;if(hash(u,0,19)>0.9&&dd<D*0.7)v+=40*(1-dd/D);// glistening runnels
+        v*=1-Math.pow(dd/D,1.4)*0.6;if(dd>D-12&&hash(u,y,7)<(dd-(D-12))/12)continue;set(px,y,v);continue}
+      if(dd<1)v=180;else if(dd<3)v=30;
+      else if(dd<10+3*vnoise(u/7,2,4)){v=84+hash(u,y,1)*18;if(hash(u>>1,y>>1,6)>0.88)v=130}// topsoil
+      else{const s=dd+warp,band=Math.floor(s/(5+4*hash(Math.floor(s/11),0,8))),bv=hash(band,0,11),kind=Math.floor(hash(band,1,12)*4);
+        v=58+bv*80+hash(u,y,2)*12-6;
+        if(kind===0&&hash(u>>1,y>>1,5)>0.7)v+=34;// gravel
+        else if(kind===1)v=v*0.62+(hash(u,y,6)>0.92?50:0);// dark clay with flecks
+        else if(kind===2&&(u+y*2)%5===0)v-=18;// shale
+        if(((s%9)+9)%9<0.8)v-=30;// bedding lines
+        // embedded stones
+        const sx_=Math.floor(u/6),sy_=Math.floor(dd/7),sh=hash(sx_,sy_,15);if(sh>0.82){const cx_=sx_*6+3,cy_=sy_*7+3.5,e=((u-cx_)/2.8)**2+((dd-cy_)/2)**2;if(e<1)v=e<0.4?150+sh*40:96}
+        if(hash(u>>1,Math.floor(dd)>>1,3)>0.992)v=215;}// bone grit
+      v*=1-Math.pow(dd/D,1.6)*0.55;
+      // ragged dissolve into the dark at the bottom
+      if(dd>D-12&&hash(u,y,7)<(dd-(D-12))/12)continue;
+      set(px,y,v)}
+    // roots hanging from the lip, some past the bottom
+    if(fl){if(hash(Math.floor(u/2),5,12)>0.8&&u%2===0){const L=10+Math.pow(hash(u,1,13),1.5)*(D+40);for(let k=3;k<L;k++)set(px,Math.round(top+k),k>D?150:110);set(px,Math.round(top+L),220);set(px,Math.round(top+L)+1,200)}continue}
+    if(hash(Math.floor(u/3),5,12)>0.86&&u%3===0){const L=8+Math.pow(hash(u,1,13),2)*(D+20);for(let k=3;k<L;k++){const x=px+Math.round(Math.sin(k*0.23+u)*1.4);set(x,Math.round(top+k),k>D?60:k<12?40:30+(k%4===0?14:0))}}}
+  // something the earth gives up
+  const pick=hash(tx*3+(side==='l'?0:7),ty*5,77);
+  const SPR=fl?FLESHSPR:CLIFFSPR;
+  if(pick<(fl?0.3:0.42)){let t=Math.floor(hash(tx,ty,side==='l'?31:37)*SPR.length);const nb=Math.floor(hash(side==='l'?tx-1:tx,side==='l'?ty:ty-1,side==='l'?31:37)*SPR.length);if(t===nb)t=(t+2)%SPR.length;
+    const spr=SPR[t],w=Math.max(...spr.map(r=>r.length)),h=spr.length,minD=Math.min(depth(U0+3),depth(U0+12));
+    const ox=Math.max(0,Math.min(16-w,Math.floor(1+hash(tx,ty,41)*(16-w)))),top0=side==='l'?(ox+w/2)*0.5:8-(ox+w/2)*0.5;
+    let oy;if(!fl&&t===13)oy=Math.round(top0+minD-3);else oy=Math.round(top0+14+hash(tx,ty,43)*Math.max(0,minD-h-24));
+    for(let j=0;j<h;j++)for(let i=0;i<spr[j].length;i++){const ch=spr[j][i];if(ch===' ')continue;set(ox+i,oy+j,CLIFFPAL[ch]+hash(i,j,t)*10)}
+    if(fl){}else if(t===8)for(let k=0;k<6;k++)set(ox+6,oy+6+k*2,90);// the drip
+    if(fl){}else if(t===13)for(let k=0;k<3;k++)set(ox+1+k*2,oy+h+k%2,200);
+    if(!fl&&t===14){set(ox+2,oy,255)}}
+  g.putImageData(id,0,0);ART.cliffC[k]=c;return c};
+// ---------- the sea pouring off the edge of the world ----------
+ART.fall=function(side,tx,ty,fr){const k=side+tx+'_'+ty+'_'+fr;if(ART.cliffC[k])return ART.cliffC[k];
+  const MAXD=110,c=mkC(16,8+MAXD),g=c.getContext('2d'),id=g.createImageData(16,8+MAXD),d=id.data,dark=side==='r'?0.7:1;
+  const U0=(tx-ty)*16+(side==='l'?-16:0);
+  for(let px=0;px<16;px++){const top=side==='l'?px*0.5:8-px*0.5,u=U0+px,D=70+30*vnoise(u/17,2,8),col=hash(u,0,21),sp=0.7+col*0.6;
+    for(let y=Math.ceil(top);y<top+D;y++){const dd=y-top;
+      if(dd>D-30&&hash(u,y+fr*7,9)<(dd-(D-30))/30)continue;// it frays into spray and falls apart
+      const ph=(dd-fr*1.5+col*40)/9,st=Math.sin(ph*Math.PI*2+u*0.7);let v=dd<2?236:dd<5?200:70+col*50+(st>0.6?70:st<-0.7?-30:0);
+      if(hash(u,Math.floor((dd-fr*1.5)/3),4)>0.93)v=230;// glints
+      v*=(1-dd/D*0.5)*dark;const i=(y*16+px)*4;d[i]=d[i+1]=d[i+2]=Math.max(0,Math.min(255,v));d[i+3]=255}}
+  g.putImageData(id,0,0);ART.cliffC[k]=c;return c};
 // ---------- walls ----------
 ART.wall=function(type,variant){
   const key='w'+type+variant;if(ART.cache[key])return ART.cache[key];
   const H=TH+WH,c=mkC(TW,H),g=c.getContext('2d'),id=g.createImageData(TW,H),d=id.data,seed=variant*31+7;
-  const base={stone:[150,108,70],rib:[226,196,150],shelf:[120,70,44],fleshw:[120,92,58],house:[170,150,96],win:[170,150,96],rock:[120,96,60],shack:[110,84,56],brick:[140,112,72],iron:[110,90,54],coral:[190,160,110]}[type]||[150,108,70];
+  const base={loculi:[132,100,66],ossuary:[90,60,40],stone:[150,108,70],rib:[226,196,150],shelf:[120,70,44],fleshw:[120,92,58],house:[170,150,96],win:[170,150,96],rock:[120,96,60],shack:[110,84,56],brick:[140,112,72],iron:[110,90,54],coral:[190,160,110]}[type]||[150,108,70];
   for(let y=0;y<H;y++)for(let x=0;x<TW;x++){
     let face=-1,u=0,v=0;
     if(Math.abs(x+0.5-16)/16+Math.abs(y+0.5-8)/8<=1){face=0;u=(x+0.5-16)/32+(y+0.5)/16;v=(y+0.5)/16-(x+0.5-16)/32}
@@ -110,6 +194,36 @@ ART.wall=function(type,variant){
       if(face>0){const sh=v*4,shi=Math.floor(sh),sf=sh-shi;
         if(sf<0.12)val=face===1?90:60;else{const bk=Math.floor(u*(6+shi)),h=hash(bk,shi,seed+face);
           val=30+h*110*(face===1?1:0.7);if(sf<0.12+h*0.25)val=12;if(u*(6+shi)-bk<0.12)val*=0.5}}
+    } else if(type==='ossuary'){
+      // the walls of the dead, built of the dead: courses of skulls bedded between rows of thigh-bones
+      if(face>0){const rows=3,row=Math.floor(v*rows),fv=v*rows-row;
+        if(fv>0.78){// a course of femurs laid end-on, knuckles out
+          const bu=u*3+row*0.37,fu=bu-Math.floor(bu);val=(face===1?168:120)+hash(Math.floor(bu),row,seed)*30;
+          if(fu<0.22)val+=30;if(Math.abs(fv-0.89)<0.04&&fu>0.3)val-=24;if(fv<0.81||fv>0.98)val=30}
+        else{const nk=1.75,bu=u*nk+(row%2)*0.5,k=Math.floor(bu),fu=bu-k,fy=fv/0.78,hk=hash(k,row,seed+face);
+          const sk=((fu-0.5)/0.44)**2+((fy-0.42)/0.48)**2;
+          if(sk>1)val=34+n*12;// black between the skulls
+          else{val=(face===1?190:136)-sk*46+hk*20;
+            if(fy<0.2)val+=16;
+            if(((fu-0.31)/0.12)**2+((fy-0.47)/0.13)**2<1||((fu-0.69)/0.12)**2+((fy-0.47)/0.13)**2<1)val=hk>0.93?190:10;// sockets (one in a hundred still has something in it)
+            if(Math.abs(fu-0.5)<0.07&&fy>0.6&&fy<0.72)val=30;
+            if(fy>0.8&&Math.floor(fu*6)%2===0)val-=50;// teeth
+            if(hk<0.12)val*=0.65}}// a darker, older skull
+        if(v>0.92)val*=0.7}
+      else{val=70+n*20;if(hash(x>>1,y,seed)>0.8)val+=60}
+    } else if(type==='loculi'){
+      // burial niches cut in the rock, some sealed, some broken open, a few with the occupant looking out
+      if(face>0){const rows=2,row=Math.floor(v*rows),fv=v*rows-row,cols=2,bu=u*cols,k=Math.floor(bu),fu=bu-k,hk=hash(k,row,seed+face*7);
+        val=base[face]+hash(x>>1,y>>1,seed)*14-7;if(fv<0.07||fu<0.05)val*=0.7;
+        const inN=fu>0.14&&fu<0.9&&fv>0.22&&fv<0.86;
+        if(inN){if(hk<0.35){val=(face===1?132:96)+hash(x,y,seed+5)*10;if(Math.abs(fu-0.52)<0.05&&Math.abs(fv-0.55)<0.06)val-=40}// sealed with a slab, a carved mark
+          else{val=8+n*6;
+            if(hk>0.7&&fv>0.5){const sx=(fu-0.36)/0.2,sy=(fv-0.66)/0.17;if(sx*sx+sy*sy<1){val=face===1?196:140;if(((fu-0.3)/0.06)**2+((fv-0.66)/0.07)**2<1||((fu-0.42)/0.06)**2+((fv-0.66)/0.07)**2<1)val=10}
+              if(fv>0.76&&fu>0.5&&fu<0.86)val=face===1?150:104}// the rest of him, in a shroud
+            if(hk>0.5&&hk<=0.7&&fv>0.74&&hash(x,y,seed+9)>0.5)val=150}}// only bone-dust left
+        if(fv>0.86&&fv<0.92&&fu>0.1&&fu<0.94)val+=24;// the lip
+        if(v>0.9)val*=0.75}
+      else{val+=hash(x>>2,y>>1,seed)>0.8?-14:0}
     } else if(type==='fleshw'){
       const vein=Math.abs(Math.sin(u*9+v*6+Math.sin(v*11+variant)*2));if(vein<0.1)val-=40;val+=Math.sin(v*30)*5;
       if(face>0&&v>0.8)val*=0.7;

@@ -66,6 +66,7 @@ function buildMap(id){
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const ch=def.rows[y][x];const tile={ch,var:(hash(x,y,7)*4)|0};
     if(TILE[ch])Object.assign(tile,TILE[ch]);else{tile.void=1;tile.block=1}
+    if(def.wallmix&&tile.w&&def.wallmix[tile.w]){const mx=def.wallmix[tile.w],hh=hash(x,y,19);for(let i=0;i<mx.length;i+=2)if(hh<mx[i+1]){tile.w=mx[i];break}}
     let pr=def.props[x+','+y];if(pr){if(pr.includes(':')){const q=pr.split(':');pr=q[0];tile.pv=+q[1]}tile.prop=pr;if(!ART.propPass[pr])tile.block=1;const L=LIGHTPROP[pr];if(L)m.lights.push({x,y,r:L[0],i:L[1]})}
     if(tile.light)m.lights.push({x,y,r:1.8,i:0.5,win:1});
     tile.opaque=!!tile.w;m.t[y*w+x]=tile}
@@ -148,6 +149,7 @@ function render(){
   const x0=Math.max(0,cxT-span),x1=Math.min(M.w-1,cxT+span),y0=Math.max(0,cyT-span),y1=Math.min(M.h-1,cyT+span);
   const wframe=Math.floor(T*2.5)%4;
   cx.fillStyle='#000';
+  const CLF=[];
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const t=M.t[y*M.w+x];if(t.void)continue;
     const [wx,wy]=wpos(x,y),sx=wx+ox0-16,sy=wy+oy0;if(sx<-34||sy<-20||sx>W+2||sy>H+2)continue;
     // unexplored ground stays pitch dark (the sky must not show through it)
@@ -157,8 +159,10 @@ function render(){
     if(t.f==='shallow'&&M.def.foam){const a=T_(x,y-1),b=T_(x-1,y),sandy=q=>q&&(q.f==='sand'||q.f==='wetsand'),A=sandy(a),Bb=sandy(b);
       if(A||Bb){const ph=Math.sin(T*1.3+x*0.7+y*0.3);cx.fillStyle=gr(232);for(let k=0;k<8;k++){const u=(k+0.5)/8,off=2+ph*2+((k+x)%3);
         if(A)cx.fillRect(Math.round(sx+16+u*16-off*0.9),Math.round(sy+u*8+off*0.45),2,1);if(Bb)cx.fillRect(Math.round(sx+u*16+off*0.9),Math.round(sy+8-u*8+off*0.45),2,1)}}}
-    if(M.def.cliffs){const nb=T_(x,y+1),nr=T_(x+1,y);if(!nb||nb.void)cx.drawImage(ART.cliff('l',(x*7+y*3)%6),sx,sy+8);if(!nr||nr.void)cx.drawImage(ART.cliff('r',(x*5+y*11)%6),sx+16,sy)}
-    const v=vis(x,y);vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff';vx.beginPath();vx.moveTo(sx+16,sy);vx.lineTo(sx+32,sy+8);vx.lineTo(sx+16,sy+16);vx.lineTo(sx,sy+8);vx.fill()}
+    const v=vis(x,y);
+    if(M.def.cliffs){const nb=T_(x,y+1),nr=T_(x+1,y),cl=!nb||nb.void,cr=!nr||nr.void;const wet=t.f==='water'||t.f==='shallow';if(cl)cx.drawImage(wet?ART.fall('l',x,y,Math.floor(T*10)%6):ART.cliff('l',x,y,M.def.cliffs),sx,sy+8);if(cr)cx.drawImage(wet?ART.fall('r',x,y,Math.floor(T*10)%6):ART.cliff('r',x,y,M.def.cliffs),sx+16,sy);
+      if(v&&(cl||cr)){vx.globalCompositeOperation='source-over';vx.fillStyle='#fff';if(cl)vx.fillRect(sx,sy+8,16,118);if(cr)vx.fillRect(sx+16,sy+8,16,118);CLF.push([x,y,sx,sy,cl,cr])}}
+vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff';vx.beginPath();vx.moveTo(sx+16,sy);vx.lineTo(sx+32,sy+8);vx.lineTo(sx+16,sy+16);vx.lineTo(sx,sy+8);vx.fill()}
   // exits
   if(!title)for(const e of M.ents){if(e.kind!=='portal'||e.hidden||!isSeen(e.x,e.y))continue;const [wx,wy]=wpos(e.x,e.y),sx=wx+ox0,sy=wy+oy0;const a=0.25+0.2*Math.sin(T*3);
     cx.strokeStyle=`rgba(255,255,255,${a})`;cx.beginPath();cx.moveTo(sx,sy-1);cx.lineTo(sx+18,sy+8);cx.lineTo(sx,sy+17);cx.lineTo(sx-18,sy+8);cx.closePath();cx.stroke()}
@@ -198,6 +202,11 @@ function render(){
   else if(PL){const [wx,wy]=wpos(PL.rx,PL.ry);addLight(wx+ox0,wy+oy0+8,lightR()*23*flick,1.1)}
   for(const L of M.lights){const lx_=L.e?L.e.rx:L.x,ly_=L.e?L.e.ry:L.y;if(L.e&&(L.e.dead||L.e.hidden))continue;
     if(!title&&!isSeen(lx_|0,ly_|0))continue;const [wx,wy]=wpos(lx_,ly_);const f=L.win?1:0.85+0.15*Math.sin(T*(5+lx_)+ly_);addLight(wx+ox0,wy+oy0+(L.dy!=null?L.dy:L.e?0:L.win?-8:-6),L.r*21,L.i*f)}
+  // cliff faces hang below the light pools: give each the light its lip receives
+  if(CLF.length&&!title){const lr=lightR(),srcs=[[PL.rx,PL.ry,lr*0.95,1]];for(const L of M.lights){if(L.e)continue;srcs.push([L.x,L.y,L.r*1.1,L.i])}
+    gx.globalCompositeOperation='lighter';for(const [x,y,sx,sy,cl,cr] of CLF){let k=0;for(const [lx_,ly_,r,i] of srcs){const d=Math.hypot(x-lx_,y-ly_);if(d<r)k+=(1-d/r)*i}
+      if(k<=0.02)continue;k=Math.min(0.85,k*0.9*br);const gg=gx.createLinearGradient(0,sy+8,0,sy+100);gg.addColorStop(0,`rgba(255,255,255,${k})`);gg.addColorStop(1,'rgba(0,0,0,0)');gx.fillStyle=gg;
+      if(cl)gx.fillRect(sx,sy+8,16,96);if(cr)gx.fillRect(sx+16,sy+4,16,96)}}
   gx.globalCompositeOperation='destination-in';gx.drawImage(VC,0,0);
   lx.globalCompositeOperation='source-over';lx.fillStyle=gr(amb*0.5);lx.fillRect(0,0,W,H);lx.globalCompositeOperation='lighter';lx.drawImage(GC,0,0);
   lx.globalCompositeOperation='destination-in';lx.drawImage(cv,0,0);
