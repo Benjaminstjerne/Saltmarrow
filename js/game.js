@@ -66,9 +66,10 @@ function buildMap(id){
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const ch=def.rows[y][x];const tile={ch,var:(hash(x,y,7)*4)|0};
     if(TILE[ch])Object.assign(tile,TILE[ch]);else{tile.void=1;tile.block=1}
-    const pr=def.props[x+','+y];if(pr){tile.prop=pr;if(!ART.propPass[pr])tile.block=1;const L=LIGHTPROP[pr];if(L)m.lights.push({x,y,r:L[0],i:L[1]})}
+    let pr=def.props[x+','+y];if(pr){if(pr.includes(':')){const q=pr.split(':');pr=q[0];tile.pv=+q[1]}tile.prop=pr;if(!ART.propPass[pr])tile.block=1;const L=LIGHTPROP[pr];if(L)m.lights.push({x,y,r:L[0],i:L[1]})}
     if(tile.light)m.lights.push({x,y,r:1.8,i:0.5,win:1});
     tile.opaque=!!tile.w;m.t[y*w+x]=tile}
+  m.big=bigParts(def,m);
   for(const d of def.ents){
     if(d.kind==='start'){m.start={x:d.x,y:d.y};continue}
     const e=Object.assign({},d,{def:d,id:d.id||(id+'_'+d.x+'_'+d.y),rx:d.x,ry:d.y,ph:hash(d.x,d.y,3)*7,st:{},sv:{},face:d.face||1,hx:d.x,hy:d.y});
@@ -150,9 +151,13 @@ function render(){
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const t=M.t[y*M.w+x];if(t.void)continue;
     const [wx,wy]=wpos(x,y),sx=wx+ox0-16,sy=wy+oy0;if(sx<-34||sy<-20||sx>W+2||sy>H+2)continue;
     // unexplored ground stays pitch dark (the sky must not show through it)
-    if(!seen(x,y)){const h=t.w?WH:0;cx.beginPath();cx.moveTo(sx+16,sy-h-1);cx.lineTo(sx+33,sy+8-h);cx.lineTo(sx+33,sy+8);cx.lineTo(sx+16,sy+17);cx.lineTo(sx-1,sy+8);cx.lineTo(sx-1,sy+8-h);cx.closePath();cx.fill();continue}
+    if(!seen(x,y)){const h=t.w?WH:0;cx.fillStyle='#000';cx.beginPath();cx.moveTo(sx+16,sy-h-1);cx.lineTo(sx+33,sy+8-h);cx.lineTo(sx+33,sy+8);cx.lineTo(sx+16,sy+17);cx.lineTo(sx-1,sy+8);cx.lineTo(sx-1,sy+8-h);cx.closePath();cx.fill();continue}
     if(t.f){const an=t.f==='water'||t.f==='shallow'||t.f==='ink';cx.drawImage(ART.floor(t.f,t.var,an?(wframe+t.var)%4:0),sx,sy);
       if((t.f==='ash'||t.f==='grass'||t.f==='marsh')&&t.var<2){cx.fillStyle=gr(t.f==='grass'?120:96);for(let k=0;k<3;k++){const bx=sx+10+k*5+t.var*2,by=sy+6+((k*5+t.var)%5),sw=Math.round(Math.sin(T*2.4+x+k)*wind*1.3+wind);cx.fillRect(bx+sw,by-3,1,2);cx.fillRect(bx,by-1,1,2)}}}
+    if(t.f==='shallow'&&M.def.foam){const a=T_(x,y-1),b=T_(x-1,y),sandy=q=>q&&(q.f==='sand'||q.f==='wetsand'),A=sandy(a),Bb=sandy(b);
+      if(A||Bb){const ph=Math.sin(T*1.3+x*0.7+y*0.3);cx.fillStyle=gr(232);for(let k=0;k<8;k++){const u=(k+0.5)/8,off=2+ph*2+((k+x)%3);
+        if(A)cx.fillRect(Math.round(sx+16+u*16-off*0.9),Math.round(sy+u*8+off*0.45),2,1);if(Bb)cx.fillRect(Math.round(sx+u*16+off*0.9),Math.round(sy+8-u*8+off*0.45),2,1)}}}
+    if(M.def.cliffs){const nb=T_(x,y+1),nr=T_(x+1,y);if(!nb||nb.void)cx.drawImage(ART.cliff('l',(x*7+y*3)%6),sx,sy+8);if(!nr||nr.void)cx.drawImage(ART.cliff('r',(x*5+y*11)%6),sx+16,sy)}
     const v=vis(x,y);vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff';vx.beginPath();vx.moveTo(sx+16,sy);vx.lineTo(sx+32,sy+8);vx.lineTo(sx+16,sy+16);vx.lineTo(sx,sy+8);vx.fill()}
   // exits
   if(!title)for(const e of M.ents){if(e.kind!=='portal'||e.hidden||!isSeen(e.x,e.y))continue;const [wx,wy]=wpos(e.x,e.y),sx=wx+ox0,sy=wy+oy0;const a=0.25+0.2*Math.sin(T*3);
@@ -165,6 +170,14 @@ function render(){
   for(const e of M.ents){if(e.dead||e.hidden||off(e.rx,e.ry))continue;if(!title&&!vis(e.x,e.y)&&!(e.kind!=='foe'&&e.kind!=='npc'&&seen(e.x,e.y)))continue;
     D.push({d:e.rx+e.ry+0.5,k:2,f:()=>drawEnt(e,ox0,oy0,vis(e.x,e.y))})}
   if(PL&&!title)D.push({d:PL.rx+PL.ry+0.5,k:3,f:()=>drawPlayer(ox0,oy0)});
+  // big set pieces, cut into 16px strips that each sort against the world
+  if(M.big&&M.big.length){const [pwx,pwy]=PL?wpos(PL.rx,PL.ry):[0,0],psx=pwx+ox0,psy=pwy+oy0+8,pd=PL?PL.rx+PL.ry+0.5:-1;
+    for(const B of M.big){let sn=title,vv=title;if(!title)for(const [x,y] of B.blk){if(isSeen(x,y)){sn=true;if(isVis(x,y)){vv=true;break}}}if(!sn)continue;
+      const c=bigGet(B.o,B.part,T),[wx,wy]=wpos(B.o.x,B.o.y),left=wx-c._ax,top=wy-c._ay,j0=left/16;
+      if(left+ox0>W||left+ox0+c.width<0||top+oy0>H||top+oy0+c.height<0)continue;
+      c._strips.forEach((st,s)=>{if(!st)return;const j=j0+s,dx=j*16+ox0;if(dx<-16||dx>W)return;const dy=top+oy0+st.y0,h=st.y1-st.y0;if(dy>H||dy+h<0)return;const d=bigDepth(B,j);
+        D.push({d:d+0.45,k:1,f:()=>{const fade=PL&&!title&&pd<d&&psx>dx-12&&psx<dx+28&&psy>dy&&psy-46<dy+h;if(fade)cx.globalAlpha=0.45;cx.drawImage(c,s*16,st.y0,16,h,dx,dy,16,h);cx.globalAlpha=1;
+          vx.globalCompositeOperation=vv?'source-over':'destination-out';vx.fillStyle='#fff';vx.fillRect(dx,dy,16,h)}})})}}
   D.sort((a,b)=>a.d-b.d||a.k-b.k);
   if(PL&&!title)drawShadows(ox0,oy0);
   for(const d of D)d.f();
@@ -184,7 +197,7 @@ function render(){
   if(title)addLight(W/2,H/2+10,170,0.9);
   else if(PL){const [wx,wy]=wpos(PL.rx,PL.ry);addLight(wx+ox0,wy+oy0+8,lightR()*23*flick,1.1)}
   for(const L of M.lights){const lx_=L.e?L.e.rx:L.x,ly_=L.e?L.e.ry:L.y;if(L.e&&(L.e.dead||L.e.hidden))continue;
-    if(!title&&!isSeen(lx_|0,ly_|0))continue;const [wx,wy]=wpos(lx_,ly_);const f=L.win?1:0.85+0.15*Math.sin(T*(5+lx_)+ly_);addLight(wx+ox0,wy+oy0+(L.e?0:L.win?-8:-6),L.r*21,L.i*f)}
+    if(!title&&!isSeen(lx_|0,ly_|0))continue;const [wx,wy]=wpos(lx_,ly_);const f=L.win?1:0.85+0.15*Math.sin(T*(5+lx_)+ly_);addLight(wx+ox0,wy+oy0+(L.dy!=null?L.dy:L.e?0:L.win?-8:-6),L.r*21,L.i*f)}
   gx.globalCompositeOperation='destination-in';gx.drawImage(VC,0,0);
   lx.globalCompositeOperation='source-over';lx.fillStyle=gr(amb*0.5);lx.fillRect(0,0,W,H);lx.globalCompositeOperation='lighter';lx.drawImage(GC,0,0);
   lx.globalCompositeOperation='destination-in';lx.drawImage(cv,0,0);
@@ -259,7 +272,7 @@ function drawWall(t,x,y,ox0,oy0,cut,v){const [wx,wy]=wpos(x,y),sx=wx+ox0-16,sy=w
   vx.moveTo(sx+16,sy+WH-h);vx.lineTo(sx+32,sy+WH-h+8);vx.lineTo(sx+32,sy+WH+8);vx.lineTo(sx+16,sy+WH+16);vx.lineTo(sx,sy+WH+8);vx.lineTo(sx,sy+WH-h+8);vx.closePath();vx.fill()}
 function drawProp(t,x,y,ox0,oy0,v){const [wx,wy]=wpos(x,y),sx=wx+ox0,sy=wy+oy0+8;
   const near=PL&&x>=PL.x&&y>=PL.y&&(x-PL.x)+(y-PL.y)<=2&&(x-PL.x)+(y-PL.y)>0&&(ART.propH[t.prop]||0)>20;if(near)cx.globalAlpha=0.45;
-  ART.propO(cx,t.prop,sx,sy,T,wind,x*7+y*13,v);cx.globalAlpha=1;
+  ART.propO(cx,t.prop,sx,sy,T,wind,t.pv!=null?t.pv+60*(x*7+y*13):x*7+y*13,v);cx.globalAlpha=1;
   const h=ART.propH[t.prop]||20;vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff';vx.fillRect(sx-14,sy-h-2,28,h+4)}
 function humSpec(e){if(e.folk)return e.spec;if(HUM[e.spr])return HUM[e.spr];if(FOEHUM[e.spr])return FOEHUM[e.spr];if(e.kind==='foe'&&FOEHUM[e.fd.spr])return FOEHUM[e.fd.spr];return null}
 function frameOf(u,beh){if(u.anim){const k=u.anim.k;return k==='atk'?6:k==='hurt'?7:0}if(u.moving)return 2+(Math.floor(T*8+u.ph)%4);if(beh==='sit')return 8;if(beh==='kneel')return 9;return Math.floor(T*1.2+u.ph)%2}
@@ -447,6 +460,7 @@ function saveMapState(){if(!M)return;const ms=S.maps[M.id]||(S.maps[M.id]={e:{}}
   for(const e of M.ents){if(e.kind==='foe'&&!e.dead){const st=es(e);st.hp=e.hp}}}
 function enterMap(id,atId){M=buildMap(id);S.map=id;refreshConds();let x,y;
   if(atId==='@'||!atId){x=S.px;y=S.py}else{const a=M.ents.find(e=>e.id===atId)||MAPS[id].ents.find(d=>d.id===atId);if(a){[x,y]=freeNear(a.x,a.y)}}
+  if(x!=null&&blocked(x,y)&&!(PL&&PL.x===x&&PL.y===y)){for(let r=1;r<8&&blocked(x,y);r++){const f=freeNear(x,y);if(!blocked(f[0],f[1])){[x,y]=f;break}}}// save made before a map changed shape
   if(x==null||blocked(x,y)&&!(PL&&PL.x===x&&PL.y===y)){if(M.start){[x,y]=[M.start.x,M.start.y]}else{const p=M.ents.find(e=>e.kind==='portal');[x,y]=p?freeNear(p.x,p.y):[1,1]}}
   PL=null;placePlayer(x,y);spawnParts();S.combat=null;FX.length=0;bubbles.length=0;onEnterMap(id);hud();music(M.def.music);updateTrack()}
 function freeNear(x,y){for(let r=1;r<5;r++)for(const [dx,dy] of [[0,1],[1,0],[1,1],[-1,1],[1,-1],[0,-1],[-1,0],[-1,-1]]){const nx=x+dx*r,ny=y+dy*r;if(!blocked(nx,ny))return [nx,ny]}return [x,y]}

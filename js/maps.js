@@ -4,7 +4,7 @@
 const TILE = {
   '.':{f:'cobble'}, ',':{f:'ash'}, ':':{f:'plank'}, '~':{f:'water',block:1}, '=':{f:'bridge'},
   'm':{f:'marsh'}, 'f':{f:'flesh'}, 'o':{f:'bone'}, 'g':{f:'dirt'}, 's':{f:'sand'}, 'r':{f:'rug'}, 'v':{f:'wood'},
-  'q':{f:'flag'}, 'n':{f:'grass'}, 'u':{f:'shallow'}, 'a':{f:'salt'}, 'i':{f:'ink'}, 'd':{f:'deck'},
+  'q':{f:'flag'},'w':{f:'wetsand'}, 'n':{f:'grass'}, 'u':{f:'shallow'}, 'a':{f:'salt'}, 'i':{f:'ink'}, 'd':{f:'deck'},
   '#':{w:'stone'}, 'R':{w:'rib'}, 'H':{w:'shelf'}, 'F':{w:'fleshw'}, 'W':{w:'house'}, 'E':{w:'win',light:1}, 'K':{w:'rock'},
   'B':{w:'brick'}, 'I':{w:'iron'}, 'C':{w:'coral'}, 'Z':{w:'shack'}
 };
@@ -31,6 +31,7 @@ function MB(w,h,fill,seed){
     ent(x,y,d){d.x=x;d.y=y;ents.push(d);return d},
     folk(x,y,kind,extra){return B.ent(x,y,Object.assign({kind:'npc',spr:'folk',fk:kind,seed:Math.floor(r()*1e5),folk:1,id:'folk_'+kind+'_'+x+'_'+y},extra||{}))},
     foe(x,y,foe,extra){return B.ent(x,y,Object.assign({kind:'foe',foe},extra||{}))},
+    bigs:[],big(k,x,y,o){B.bigs.push(Object.assign({k,x,y},o||{}))},
     out(){return g.map(row=>row.join(''))}};
   return B;
 }
@@ -38,15 +39,17 @@ function MB(w,h,fill,seed){
 // ======================= SALTMARROW =======================
 function buildSaltmarrow(){
   const b=MB(72,60,'.',11);
-  b.rect(0,0,71,59,'#');
-  b.fill(1,55,70,58,'~');b.fill(1,50,70,54,':');
+  b.rect(0,0,71,59,' ');// the city's edge drops into the dark inside the god
+  b.fill(0,55,71,59,'~');b.fill(1,50,70,54,':');
   for(const px of [8,30,50])b.fill(px,55,px+2,58,':');
   b.fill(1,36,70,38,'~');for(const bx of [12,35,58])b.fill(bx,36,bx+1,38,'=');
   // ---- Ossuary yard (NW)
   b.room(1,1,20,18,'#','g',[[20,12],[20,13],[10,18],[11,18]]);
   b.room(3,11,12,16,'#','q',[[7,11],[8,11]]);
-  for(let x=3;x<=17;x+=2)for(let y=3;y<=8;y+=2){if(!(x>=7&&x<=9&&y>=4&&y<=6)&&!(x>=11&&x<=13&&y>=7))b.prop(x,y,'grave')}
-  b.prop(15,10,'deadtree');b.prop(18,4,'deadtree');b.prop(19,11,'pillar');b.prop(19,14,'pillar');b.prop(4,15,'candles');b.prop(11,12,'urn');b.prop(14,16,'bones');b.prop(16,14,'grave');b.prop(17,16,'grave');
+  // an old, crooked graveyard: uneven rows, every stone different
+  {const gr_=rnd(404);for(let x=3;x<=18;x++)for(let y=2;y<=9;y++){if(x>=6&&x<=10&&y>=3&&y<=7)continue;if(x>=11&&x<=13&&y>=6)continue;if(x>=17&&y<=5)continue;
+    const k=hash(x,y,404);if(((x+y)%2===0&&k<0.62)||k<0.1)b.prop(x,y,'grave:'+Math.floor(gr_()*6))}}
+  b.prop(15,10,'deadtree:4');b.prop(18,4,'deadtree:3');b.prop(3,9,'tree:1');b.prop(17,2,'tree:2');b.prop(14,10,'skull:2');b.prop(19,11,'pillar');b.prop(19,14,'pillar');b.prop(4,15,'candles');b.prop(11,12,'urn');b.prop(14,16,'bones');b.prop(16,14,'grave');b.prop(17,16,'grave');
   // ---- Ledger Hall (N)
   b.room(26,1,44,13,'I','q',[[34,13],[35,13],[36,13]]);
   b.fill(27,7,43,7,'I');b.set(31,7,'q');b.set(40,7,'q');b.fill(35,2,35,6,'I');
@@ -83,10 +86,17 @@ function buildSaltmarrow(){
   b.room(16,40,32,49,'Z',':',[[24,40],[19,40],[32,45]]);b.fill(22,42,27,47,'g');
   b.prop(18,42,'rubble');b.prop(29,47,'rubble');b.prop(21,48,'rubble');b.prop(30,42,'bed');b.prop(17,47,'bed');b.prop(28,41,'candles');b.prop(20,45,'candles');b.prop(26,48,'laundry');
   b.house(36,40,46,47,[[41,40]],'v','B');b.prop(38,42,'table');b.prop(38,45,'table');b.prop(44,42,'books');b.prop(40,46,'books');b.prop(45,46,'candles');b.prop(42,43,'crate');b.prop(40,39,'banner');
-  b.fill(50,39,70,49,'n');b.scatter(50,39,70,49,['tree','tree','deadtree','spike','boulder'],22,['n']);
+  b.fill(50,39,70,49,'n');// the Ribwood: planted long ago by someone who loved this place
+  for(const [x,y,p] of [[52,40,'tree:3'],[54,43,'tree:1'],[51,46,'tree:2'],[53,48,'tree:2'],[57,39,'tree:0'],[59,41,'tree:3'],[62,42,'deadtree:4'],[64,39,'tree:2'],[67,40,'tree:1'],[69,44,'tree:3'],
+    [65,44,'boulder:1'],[62,47,'tree:0'],[66,48,'tree:2'],[56,45,'skeleton:2'],[58,48,'grave:4'],[61,39,'tree:2'],[68,46,'deadtree:3'],[70,41,'tree:2'],[50,43,'cairn'],[64,49,'tree:3'],[59,46,'bones:1']])b.prop(x,y,p);
   for(const x of [5,18,26,40,48,58,66])b.prop(x,50,'lamp');
-  b.scatter(2,50,69,54,['crate','barrel','net','net','anchor'],22,[':']);
-  b.prop(14,56,'boat');b.prop(40,56,'boat');b.prop(60,57,'boat');b.prop(24,57,'boat');
+  // the harbour: three ships at their moorings, the quay dressed for work
+  b.big('ship',12,57,{v:0,len:13});b.big('ship',35,57,{v:1,len:12,seed:1});b.big('ship',55,57,{v:2,len:10,seed:2});
+  b.prop(27,57,'boat');b.prop(49,58,'boat');b.prop(68,57,'piling');b.prop(3,58,'piling');b.prop(5,56,'piling');
+  for(const x of [3,7,13,17,22,36,42,46,53,57,61,64])b.prop(x,54,'bollard');
+  b.prop(29,53,'crane');b.prop(47,53,'crane');
+  for(const [x,y,p] of [[2,50,'fishrack'],[4,52,'pots'],[12,51,'crate:1'],[13,51,'barrel:1'],[15,52,'ropecoil'],[21,51,'net'],[24,53,'crate:2'],[37,51,'fishrack'],[41,52,'barrel:2'],[45,52,'crate'],
+    [52,51,'anchor'],[56,51,'ropecoil'],[59,52,'pots'],[63,53,'crate:1'],[65,51,'barrel'],[70,53,'net']])b.prop(x,y,p);
   b.scatter(1,39,49,49,['barrel','crate','laundry'],10,['.']);
   b.scatter(19,14,49,35,['barrel','crate'],4,['.']);
   const E=(x,y,d)=>b.ent(x,y,d);
@@ -142,9 +152,14 @@ function buildSaltmarrow(){
   E(45,34,{id:'note_brine',kind:'thing',n:'A Pinned Notice',spr:'note',talk:'note_brine'});
   E(19,20,{id:'note_choir',kind:'thing',n:'A Choir Tract',spr:'note',talk:'note_choir'});
   E(64,34,{id:'gutcoin',kind:'item',item:'coin'});
+  b.prop(45,9,'gibbet');
   E(13,24,{id:'chapelchest',kind:'chest',n:'Poor Box',spr:'chest',items:['tonic','candlestub'],chits:12,lock:12,theft:'choir'});
   E(9,45,{id:'keshchest',kind:'chest',n:"Kesh's Pot-Chest",spr:'chest',items:['eelpie','eelpie'],chits:3,theft:'kesh'});
   E(69,48,{id:'parkchest',kind:'chest',n:'A Buried Strongbox',spr:'chest',items:['gullskull','laughter'],chits:25});
+  // let the open edges crumble a little, so the city ends in a ragged lip instead of a ruled line
+  for(let y=1;y<55;y++)for(let x=1;x<71;x++){const c=b.get(x,y);if(!'.gn'.includes(c)||b.props[x+','+y]||b.ents.some(e=>Math.abs(e.x-x)<=1&&Math.abs(e.y-y)<=1))continue;
+    const edge=[b.get(x-1,y),b.get(x+1,y),b.get(x,y-1),b.get(x,y+1)].filter(q=>q===' ').length;if(edge&&hash(x,y,909)>0.5)b.set(x,y,'!')}
+  for(let y=0;y<60;y++)for(let x=0;x<72;x++)if(b.get(x,y)==='!')b.set(x,y,' ');
   return b;
 }
 
@@ -241,14 +256,38 @@ function buildHush(){
 // ======================= THE SKULL-SHORE =======================
 function buildShore(){
   const b=MB(64,48,'s',53);
-  for(let i=0;i<300;i++){const x=1+Math.floor(b.r()*56),y=4+Math.floor(b.r()*32);b.set(x,y,'o')}
-  b.rect(0,0,63,47,'K');b.fill(1,1,62,3,'R');b.fill(1,40,62,46,'~');b.fill(1,36,57,39,'u');b.fill(58,4,62,39,'~');b.fill(54,4,57,35,'u');
+  b.rect(0,0,63,47,'~');b.fill(0,0,63,0,' ');for(let y=1;y<48;y++)b.set(0,y,'#');// the city's sea wall to the west
+  b.fill(1,40,62,46,'~');b.fill(1,36,57,39,'u');b.fill(58,4,62,39,'~');b.fill(54,4,57,35,'u');
+  // a ragged tideline: tongues of shallows biting into the beach
+  for(let x=1;x<54;x++){const k=hash(x,1,53);if(k>0.6)b.set(x,35,'u');if(k>0.86)b.set(x,34,'u')}
+  for(let y=5;y<34;y++){if(hash(y,2,53)>0.62)b.set(53,y,'u')}
+  // bone-sand where the god sheds: drifts at the foot of the Brow and around the leviathan
+  b.blob(18,6,9,2.5,'o',0.5,['s']);b.blob(46,5,7,2,'o',0.6,['s']);b.blob(11,28,8,3,'o',0.7,['s']);
   b.house(7,11,10,14,[[10,12]],'g','Z');b.house(13,12,17,15,[[15,12]],'g','Z');b.prop(12,10,'banner');b.prop(11,16,'candles');b.prop(6,16,'crate');b.prop(18,10,'barrel');
   b.room(32,4,44,16,'I','q',[[38,16],[37,16]]);b.room(40,4,44,8,'I','q',[[40,6]]);b.prop(34,6,'barrel');b.prop(34,14,'crate');b.prop(42,13,'crate');b.prop(36,15,'banner');b.prop(39,15,'banner');b.prop(43,5,'books');
-  b.room(24,26,36,36,'C','u',[[30,26],[29,26]]);b.prop(25,27,'candles');b.prop(35,27,'candles');b.prop(25,35,'candles');b.prop(35,35,'candles');b.prop(27,33,'kelp');b.prop(33,28,'kelp');
-  b.fill(48,27,57,35,'d');b.prop(50,28,'mast');b.prop(55,34,'wreck');b.prop(49,34,'wreck');b.prop(57,28,'anchor');b.prop(53,35,'net');
-  b.scatter(1,4,56,35,['spike','skull','boulder','bones','rubble'],40,['s','o']);
-  b.scatter(1,36,56,39,['kelp','kelp','coral'],16,['u']);
+  // the Drowning Pool: a tide pool ringed with black rock and coral
+  b.fill(24,26,36,36,'u');for(let x=24;x<=36;x++)for(const y of [26,36]){if(y===26&&(x===29||x===30))continue;b.prop(x,y,(x+y)%3?'boulder:'+((x*3+y)%3):'coral')}
+  for(let y=27;y<=35;y++)for(const x of [24,36])b.prop(x,y,(x+y)%3?'boulder:'+((x+y)%3):'coral');b.prop(25,27,'candles');b.prop(35,27,'candles');b.prop(25,35,'candles');b.prop(35,35,'candles');b.prop(27,33,'kelp');b.prop(33,28,'kelp');
+  // the Merriwether, driven up the beach and broken open
+  b.fill(48,27,57,35,'d');b.big('wreck',48,27,{w:10,h:9});
+  for(const [x,y,p] of [[50,29,'ropecoil'],[56,28,'barrel:2'],[49,33,'skeleton:0'],[54,34,'crate:2'],[53,28,'bones:3']])b.prop(x,y,p);
+  // the god's brow above everything, and the Rift torn in front of it; a leviathan's bones on the sand
+  b.big('brow',1,1,{w:62,h:3});b.big('rift',14,3);b.big('leviathan',5,27,{len:10});
+  // wet sand along the water
+  for(let y=1;y<47;y++)for(let x=1;x<63;x++){const c=b.get(x,y);if(c!=='s'&&c!=='o')continue;if([[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>b.get(x+dx,y+dy)==='u'))b.set(x,y,'!')}
+  for(let y=1;y<47;y++)for(let x=1;x<63;x++){const c=b.get(x,y);if(c!=='s'&&c!=='o')continue;if(hash(x,y,61)>0.45&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>b.get(x+dx,y+dy)==='!'))b.set(x,y,'?')}
+  for(let y=0;y<48;y++)for(let x=0;x<64;x++)if(b.get(x,y)==='!'||b.get(x,y)==='?')b.set(x,y,'w');
+  // marram grass on the dunes under the Brow
+  for(let i=0;i<40;i++){const x=1+Math.floor(hash(i,1,7)*52),y=4+Math.floor(hash(i,2,7)*5);if('so'.includes(b.get(x,y)))b.prop(x,y,'dune')}
+  // the Unravelled leave their dead where they stood
+  for(const [x,y,p] of [[11,6,'skeleton:3'],[17,7,'skeleton:1'],[20,5,'skull:1'],[8,7,'bones:2'],[14,10,'cairn']])b.prop(x,y,p);
+  // the road to the Counting Office, lined with debtors' heads on stakes
+  for(const [x,y] of [[30,14],[30,17],[30,20],[45,18],[45,14]])b.prop(x,y,'skull:2');
+  // what the sea brings
+  for(const [x,y,p] of [[4,33,'driftwood'],[13,34,'wrack'],[19,33,'wrack'],[22,34,'driftwood'],[38,33,'wrack'],[41,34,'driftwood'],[45,32,'wrack'],[47,36,'driftwood'],[3,30,'boulder:2'],[21,24,'boulder:1'],
+    [40,22,'cairn'],[49,20,'boulder'],[26,22,'skeleton:2'],[44,26,'bones:1'],[37,24,'spike'],[52,12,'boulder:2'],[51,22,'bones:3'],[6,24,'pots']])b.prop(x,y,p);
+  for(const [x,y] of [[10,38],[18,37],[33,38],[44,37],[55,20],[56,12]])b.prop(x,y,'piling');
+  b.scatter(1,36,56,39,['kelp','kelp','coral'],12,['u']);
   const E=(x,y,d)=>b.ent(x,y,d);
   E(2,22,{id:'shoregate',kind:'portal',n:'The East Gate (to the city)',spr:'gate',to:'saltmarrow',at:'eastgate'});
   E(5,20,{id:'shrine_s',kind:'shrine',n:'A Shrine of Driftwood',spr:'shrine',light:3});
@@ -304,10 +343,10 @@ function buildChoir(){
 
 const MAPS={};
 (function(){
-  const mk=(id,fn,o)=>{const b=fn();for(const e of b.ents)delete b.props[e.x+','+e.y];MAPS[id]=Object.assign({rows:b.out(),props:b.props,ents:b.ents},o)};
-  mk('saltmarrow',buildSaltmarrow,{n:'Saltmarrow — the Rib Quarter',floor:'.',amb:60,light:5.4,wind:1,bg:'ribs',parts:'ash',music:'city'});
+  const mk=(id,fn,o)=>{const b=fn();for(const e of b.ents)delete b.props[e.x+','+e.y];MAPS[id]=Object.assign({rows:b.out(),props:b.props,ents:b.ents,big:b.bigs},o)};
+  mk('saltmarrow',buildSaltmarrow,{cliffs:1,n:'Saltmarrow — the Rib Quarter',floor:'.',amb:68,light:5.4,wind:1,bg:'ribs',parts:'ash',music:'city'});
   mk('catacombs',buildCatacombs,{n:'The Ossuary Catacombs',floor:'o',amb:30,light:5,wind:0.25,bg:'none',parts:'dust',music:'deep'});
   mk('hush',buildHush,{n:'The Hush',floor:'m',amb:84,light:4.8,wind:0.55,bg:'fog',parts:'paper',music:'hush'});
-  mk('shore',buildShore,{n:'The Skull-Shore',floor:'s',amb:72,light:5.2,wind:1.3,bg:'skull',parts:'ash',music:'shore'});
+  mk('shore',buildShore,{foam:1,n:'The Skull-Shore',floor:'s',amb:80,light:5.2,wind:1.3,bg:'skull',parts:'ash',music:'shore'});
   mk('choir',buildChoir,{n:'The Drowned Choir',floor:'f',amb:36,light:5,wind:0.3,bg:'deep',parts:'bubbles',music:'choir'});
 })();

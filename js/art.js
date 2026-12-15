@@ -38,6 +38,7 @@ ART.floor=function(type,variant,frame){
         case 'dirt':v=52+n*18+(hash(px,py>>1,seed+3)>0.93?40:0);break;
         case 'grass':{v=60+n*24;if(hash(px,py,seed+1)>0.8)v=110+n*30;if(hash(px,py,seed+2)>0.93)v=30;break}
         case 'sand':v=150+n*20+Math.sin(a*14+b*3)*8+(hash(px,py,seed+4)>0.95?-50:0);break;
+        case 'wetsand':v=104+n*14+Math.sin(a*9-b*4+variant)*10+(hash(px,py,seed+4)>0.96?70:0)+(Math.abs(Math.sin(a*3+b*11))<0.05?40:0);break;
         case 'salt':{v=190+n*30;const cr=Math.abs(Math.sin(a*13+variant)+Math.cos(b*11));if(cr<0.08)v=120;break}
         case 'ink':v=12+n*10+(Math.sin(a*9+b*5+frame)>0.95?40:0);break;
         case 'bone':{v=120+n*22;const cr=Math.abs(Math.sin(a*9+b*4+variant)*Math.cos(b*7-a*3));if(cr<0.06)v=70;if((a<0.06||b<0.06))v-=18;break}
@@ -51,6 +52,21 @@ ART.floor=function(type,variant,frame){
       const i=(py*TW+px)*4;d[i]=d[i+1]=d[i+2]=Math.max(0,Math.min(255,v));d[i+3]=255}}
   g.putImageData(id,0,0);ART.put(key,c);return c;
 };
+// ---------- cliff faces where the ground ends at the abyss ----------
+ART.cliff=function(side,variant){const k='cl'+side+variant;if(ART.cache[k])return ART.cache[k];
+  const D=62,c=mkC(16,8+D),g=c.getContext('2d'),id=g.createImageData(16,8+D),d=id.data;
+  for(let x=0;x<16;x++){const top=side==='l'?x*0.5:8-x*0.5;
+    for(let y=Math.ceil(top);y<top+D&&y<8+D;y++){const v=(y-top)/D;let val=118-v*90+hash(x,y,variant)*18;
+      const st=Math.sin((y-top)*0.8+hash(x>>2,0,variant)*2+x*0.15*(side==='l'?1:-1));if(st>0.86)val-=34;else if(st<-0.9)val+=14;
+      if(side==='r')val*=0.62;
+      if(hash(x>>1,(y-top)>>1,variant+9)>0.975)val=215;// bone shards in the earth
+      if(y-top<2)val=y-top<1?150:40;
+      if(hash(x,Math.floor(y-top),variant+4)>0.94&&v<0.4)val=24;// roots
+      const keep=v<0.62||hash(x,y,variant+3)>(v-0.62)*2.6;if(!keep)continue;
+      const i=(y*16+x)*4;d[i]=d[i+1]=d[i+2]=Math.max(0,Math.min(255,val));d[i+3]=255}}
+  g.putImageData(id,0,0);
+  if(variant===2){const P=(x,y,w,h,v)=>{g.fillStyle=gr(v);g.fillRect(x,y,w,h)};P(5,22,6,5,side==='l'?200:150);P(6,23,1,2,10);P(9,23,1,2,10);P(6,27,4,1,180)}// a skull in the strata
+  return ART.put(k,c)};
 // ---------- walls ----------
 ART.wall=function(type,variant){
   const key='w'+type+variant;if(ART.cache[key])return ART.cache[key];
