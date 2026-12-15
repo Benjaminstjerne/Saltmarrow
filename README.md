@@ -5,21 +5,39 @@ An isometric, narrative RPG in black-and-white pixel art, made to be played full
 A city built inside the ribs of a drowned god. A letter that says *your stone is ready*. A gravestone with your name on it, dated tomorrow.
 
 ## Features
-- Baldur's Gate–style character creation: 5 races, 5 classes, rolled attributes, skills, creeds and appearance
-- Branching dialogue with skill, stat, race, class and creed checks; 5 endings with epilogues
-- Four planes: the Rib Quarter, the Ossuary Catacombs, the Hush and the Drowned Choir
-- Six side quests, a moth companion, a codex and a bestiary
-- Turn-based combat and chaos magic: Entropy and 16 wild surges
-- Dynamic field-of-view lighting and shadows, wind, dithered procedural pixel art
-- Local saves (3 slots + autosave) and a copyable backup code
+- **Character creation** like Baldur's Gate, in nine steps: difficulty, race, class, background, rolled attributes, skills, creed, an animated appearance preview and a name.
+- **Four difficulties**: Novice, Normal, Hard and Godlike. Godlike only lets you save at shrines.
+- **Five acts**:
+  - The Writ and the sleeper in the 413th rib.
+  - The catacombs.
+  - The Hush and the forgotten tower.
+  - Three factions at war over a way into the god.
+  - The Drowned Choir.
+- **Factions with consequences**: the Ledger, the Hollow Choir and the Unwritten. Each tracks your reputation, and each offers its own path and its own ending.
+- **Eight endings**, each followed by epilogues that remember your choices.
+- **Twelve side quests**, a moth companion, a codex, a bestiary and a faction journal.
+- **Turn-based combat**: each turn you can move 4 tiles and take 1 action. Combat includes status effects, enemy special abilities, bosses and chaos magic (Entropy and wild surges).
+- **Abilities**: 42 in total. Insight points let you learn new abilities and raise them to rank II and III. Several more are taught by characters in the world.
+- **Maps**: five large hand-built maps with collision. Navigation help includes:
+  - a quest marker and an off-screen arrow, with routing across maps
+  - a minimap and a quest tracker
+  - a Look button that labels what you can interact with
+  - pinch zoom
+- **Visuals**: dynamic field-of-view lighting that follows you, cast shadows, wind, weather particles, and animated, varied characters.
+- **Sound**: generative music for each area, sound effects and ambience. The menu has separate volume sliders for each.
+- **Saves**: stored locally, with 3 slots plus an autosave, and a copyable backup code.
 
 ## Play
 Open `index.html` in a browser, or serve the folder with any static host (for example GitHub Pages).
-On iPhone, use Share → Add to Home Screen for full screen. Best in landscape.
+On iPhone, use Share → Add to Home Screen for full screen.
 
 ## Files
-- `js/data.js` — rules, races, classes, items, foes, quests, lore
-- `js/maps.js` — the four maps
-- `js/dialogue.js` — all dialogue and endings
-- `js/art.js` — procedural pixel art and portraits
-- `js/game.js` — engine: rendering, lighting, movement, combat, UI, saves, audio
+- `js/data.js`: rules, difficulty, races, classes, backgrounds, abilities, items, foes, quests, lore
+- `js/art.js`: procedural pixel art, characters, props and portraits
+- `js/maps.js`: the map builder and the five maps
+- `js/audio.js`: settings, generative music, sound effects, ambience
+- `js/dialogue.js`: core dialogue (Act I–III characters, the Choir, base endings)
+- `js/dlg_city.js`: city characters, factions and city side quests
+- `js/dlg_deep.js`: the catacombs and the Hush
+- `js/dlg_shore.js`: the Skull-Shore, the four ways in, faction endings and epilogues
+- `js/game.js`: the engine (rendering, lighting, movement, combat, dialogue, UI, saves)

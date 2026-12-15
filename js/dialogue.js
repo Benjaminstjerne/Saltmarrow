@@ -103,7 +103,12 @@ start:{t:`*A thin man in a gravedigger's apron, his lips sewn shut with neat bla
     {t:`"Goodbye."`,go:'END'}]},
 hub:{t:`*The moth taps the glass.* "Back among the stones? Good. The stones like company."`,
  o:[{t:`"There's a grave here with my name on it."`,if:()=>fl('grave_read')&&qs('main')<15,go:'mine'},
-    {t:`"I need the key to the catacomb gate."`,if:()=>qs('main')>=20&&!fl('gatekey'),go:'key'},
+    {t:`"I need to get into the catacombs."`,if:()=>qs('main')>=20&&!fl('gate_open'),go:'gate'},
+    {t:`*Show him the Writ of Descent.*`,if:()=>has('writ')&&!fl('gate_open'),go:'writ'},
+    {t:`*Show him the forged Writ.*`,if:()=>has('forgedwrit')&&!fl('gate_open'),go:'forged'},
+    {t:`*Lift the key from his apron while the moth is talking.*`,if:()=>qs('main')>=22&&!fl('gate_open'),chk:['stealth',14,'steal_w','steal_f']},
+    {t:`"I was ordained to the Ossuary. Open the gate for a priest of your own house."`,req:{cls:'priest'},if:()=>qs('main')>=22&&!fl('gate_open'),go:'priest'},
+    {t:`"What happened to Edda, on Brine Row?"`,if:()=>fl('edda_gone')||fl('edda_woke'),go:'edda'},
     {t:`"About the Cartographer..."`,if:()=>qs('main')>=15,go:'cart'},
     {t:`"Tell me about the Ossuary."`,go:'ossuary'},
     {t:`"Do you know anything of the Brine?"`,if:()=>qs('kesh')>=10&&qs('kesh')<100,go:'brine'},
@@ -135,10 +140,33 @@ who:{t:`"Ysmay Orrow. The Cartographer of Absences, on Lantern Row, east of the 
  o:[{t:`"I'll find her."`,go:'END'},{t:`"How much did she pay?"`,go:'pay'}]},
 pay:{t:`"Forty silver and a map of my wife's grave the way it would have been if she had not become a moth. I keep it in my apron. It is the most beautiful empty plot of ground I have ever seen."`,xp:15,o:[{t:`"I'll find her."`,go:'END'}]},
 cart:{t:`"If Ysmay is not in her shop, she is somewhere she has mapped. That is how her kind travel." *The moth considers.* "Her apprentice, the ink-eyed boy, will know."`,o:[{t:`*Return.*`,go:'hub'}]},
-key:{t:`"The Hush. Of course she went there." *Ophel unhooks a black iron key from his apron and holds it out. The moth speaks very quietly.*
+gate:{t:`*The moth taps the glass twice — a sound like a clerk's stamp.* "The Hush. Of course she went there."
+
+"But the gate is shut by edict, {name}. Since the ink-plague the Ledger has sealed the catacombs. Nobody descends without a Writ of Descent, sealed by a Magistrate. Thrane sits in the Ledger Hall, north of the market. He signs Writs for people who are useful to him." *A dry flutter.* "Be useful to him. Or be clever. I am only a gravekeeper; I cannot see everything that happens behind my back."`,
+ on:()=>{if(qs('main')<22)sq('main',22)},xp:20,o:[{t:`"I'll go and see the Magistrate."`,go:'END'},{t:`"Behind your back?"`,go:'back'}]},
+back:{t:`*Ophel's eyes, very deliberately, look at the sky. The moth says nothing at all. His apron hangs open. The black key hangs in it.*`,o:[{t:`*Leave it — for now.*`,go:'END'},{t:`*Lift the key while he studies the sky.*`,chk:['stealth',12,'steal_w','steal_f']}]},
+writ:{t:`*Ophel reads the Writ, breaks a thread of his sewn mouth to press the Magistrate's seal against his lips — the Ossuary's way of saying yes — and unhooks the black key.*
+
+"Then go down. Legally, even." *The moth sounds almost proud.*`,on:()=>{sf('gate_open');sq('main',30)},o:[{t:`*Continue.*`,go:'key'}]},
+forged:{t:`*He holds the forged Writ up to the light. The seal sweats a single bead of map-ink, which runs down the paper like a tear. Ophel looks at it. The moth looks at it.*
+
+"This," *says Leonie,* "is the finest forgery I have ever seen, and I was married to a man who forged his own death certificate to get out of a dinner party." *A pause.* "Wick drew it, didn't he. He's getting good."
+
+*Ophel folds the Writ, very carefully, into his apron. He unhooks the key.* "We did not see each other today."`,on:()=>{sf('gate_open');sf('forged_used');take('forgedwrit');sq('main',30)},xp:40,o:[{t:`*Continue.*`,go:'key'}]},
+priest:{t:`*Ophel's eyebrows climb. He studies your hands, your stance, the way you looked at the graves when you came in. Then he bows, deeply, and the moth hums a few bars of an Ossuary hymn.*
+
+"Then the edict does not bind you. The Ledger owns the dead; it does not own their priests." *He unhooks the key.*`,on:()=>{sf('gate_open');sq('main',30)},xp:60,o:[{t:`*Continue.*`,go:'key'}]},
+steal_w:{t:`*Your fingers go in and come out. The key is in your sleeve. Ophel goes on looking at the sky for a long, long moment.*
+
+"Well," *says the moth to nobody in particular,* "I seem to have lost my key. How careless. I expect someone will find it near the catacomb gate."`,on:()=>{give('gatekey');sf('gate_open');sf('stole_key');sq('main',30)},xp:60,o:[{t:`*Walk away whistling.*`,go:'END'}]},
+steal_f:{t:`*Your fingers close on the key just as Ophel turns. He looks at your hand. He looks at you. The moth sighs.*
+
+"Not like that," *says Leonie.* "Not in front of the dead. They talk." *Ophel buttons his apron.*`,on:()=>sf('ophel_caught'),o:[{t:`*Leave, embarrassed.*`,go:'END'}]},
+edda:{t:()=>fl('edda_ledger')?`"Filed," *says the moth, with distaste.* "In a drawer in the Ledger archive, sleeping, alive, catalogued. They will keep her very well. That is the problem with the Ledger. It keeps everything very well."`:fl('edda_choir')?`"Given to the sea." *The moth's wings droop.* "The Choir sang while they lowered her. Mira screamed for an hour. Then she stopped, which was worse. The Ledger recorded it as a voluntary drowning."`:fl('edda_woke')?`"Awake. Walking the Narrows with her sister, very slowly, and telling everyone she meets that the god said their name in his sleep." *A soft laugh.* "The Choir is furious. I think it is the best thing that has happened in the South Ward in years."`:`"Still sleeping, under that rib, talking in a voice that isn't hers. Everybody argues over her. Nobody asks her." *The moth sighs.* "Nobody can."`,o:[{t:`*Return to the matter at hand.*`,go:'hub'}]},
+key:{t:`*Ophel holds out the black iron key. The moth speaks very quietly.*
 
 "The catacombs are not safe. Rats with teeth like ours, and the salt-dead, and the worms. If you find Father Cauldwell, tell him we still light his lamp. And {name} — the Well asks a price. Decide before you reach it what you can afford to forget."`,
- on:()=>{sf('gatekey');toast('Received: Catacomb Key')},xp:30,o:[{t:`*Take the key.*`,go:'END'}]},
+ on:()=>{sf('gate_open')},xp:30,o:[{t:`*Go.*`,go:'END'}]},
 brine:{t:`"The Brine is the god coming through. People who live too long inside a dead thing begin to become it. Salt in the joints, then the blood, then the thoughts." *The moth beats twice.* "The old cure is Living Marrow — bone still alive with the god. There is some below, in the catacombs, or there was. The Ink-Queen nests near the oldest bones."`,
  o:[{t:`*Return.*`,go:'hub'}]}
 };
@@ -153,13 +181,27 @@ hub:{t:`*Wick blinks his ink-black eyes.* "You again."`,
  o:[{t:`"Where is your mistress?"`,if:()=>qs('main')<20,go:'where'},
     {t:`"Can I have the Map of Absences?"`,if:()=>qs('main')>=20&&!has('absmap')&&!fl('wick_nomap'),go:'map'},
     {t:`"Hesper is free."`,if:()=>fl('hesper')&&!fl('wick_hes'),go:'hes'},
+    {t:`"Could you draw me a Writ of Descent?"`,if:()=>qs('main')>=22&&!fl('gate_open')&&!has('forgedwrit')&&!has('writ'),go:'forge'},
+    {t:`"Tell me about Ysmay."`,if:()=>qs('main')>=20,go:'ysmay'},
+    {t:`"I found her, Wick. She's alive."`,if:()=>qs('main')>=55&&!fl('wick_told'),go:'told'},
     {t:`"What happened to your eyes?"`,go:'eyes'},
     {t:`"Goodbye."`,go:'END'}]},
+forge:{t:`*Wick goes still. Then he grins, and ink runs from the corner of one eye like a wink.*
+
+"A Writ. With the Magistrate's seal. I've seen a hundred." *He pulls a stub of nib from his pocket and wets it on his own tear.* "Map-ink draws what isn't there. A Writ that isn't there is the easiest thing in the world. It'll fool Ophel, probably. It won't fool the Ledger, if they ever look. They always look eventually."`,
+ o:[{t:`"Do it."`,if:()=>fl('wick_hes'),go:'forge2'},{t:`"Do it. Here — for your trouble." *(15 chits)*`,if:()=>!fl('wick_hes')&&S.chits>=15,do:()=>chits(-15),go:'forge2'},{t:`"Not like that. I'll do it properly."`,go:'END'}]},
+forge2:{t:`*He draws for nine minutes without lifting the nib, tongue between his teeth. The seal comes last: a perfect counting-wheel, slightly damp. When he blows on it, it blinks.*
+
+"Don't let it get wet. Or looked at too hard. Or read aloud." *He hands it over.* "Mistress would kill me. Then she'd frame it."`,on:()=>give('forgedwrit'),xp:40,o:[{t:`*Take it.*`,go:'END'}]},
+ysmay:{t:`"She's sixty-one. She takes her tea with salt. She draws with her eyes shut because she says eyes get in the way." *He scrubs at his inky cheek.* "She found me in the Narrows when I was six, drawing in the mud. She said: you draw what's missing. So do I. Come and be missing with me."`,xp:15,o:[{t:`*Leave him to his wick.*`,go:'END'}]},
+told:{t:`*Wick drops the scissors. For a moment his face does nothing at all. Then it does everything at once.*
+
+"I KNEW it. I knew she — " *He wipes his eyes with both fists; the ink smears to his ears.* "Here. She'd want you to have this. It's the trick she taught me first." *He presses a scrap of paper into your hand: a spell, written in a child's careful letters.*`,on:()=>{sf('wick_told');give('scroll_inkblot')},xp:60,o:[{t:`*Ruffle his hair.*`,go:'END'}]},
 eyes:{t:`"Map-ink. Mistress draws the absences with it and I clean the nibs. You get it in you after a while. I can see where things aren't now." *He points at an empty patch of wall.* "There's a door there that nobody built. It's very nice. Green."`,xp:15,
  o:[{t:`"Where is she?"`,go:'where'},{t:`"Goodbye."`,go:'END'}]},
 where:{t:`*He looks at you, and his ink eyes move as if reading something written on your face.*
 
-"Oh. It's you. She said you'd come." *He swallows.* "She went into the Hush. That's where forgotten things go. She said she had to find where you came from before tomorrow. She went down through the Well of Forgetting, in the catacombs under the Ossuary. Ophel has the gate key."`,
+"Oh. It's you. She said you'd come." *He swallows.* "She went into the Hush. That's where forgotten things go. She said she had to find where you came from before tomorrow. She went down through the Well of Forgetting, in the catacombs under the Ossuary. Ophel keeps the gate. Only — the Ledger sealed it, after the plague."`,
  on:()=>{if(qs('main')<20)sq('main',20);lore('hush')},xp:80,
  o:[{t:`"She said I'd come?"`,go:'said'},{t:`"Did she leave anything for me?"`,go:'left'}]},
 said:{t:`"She said you'd come confused and polite and that I wasn't to be frightened of you, because you're not frightening, you're only new." *He trims the wick, badly.* "She was crying. She cries over maps sometimes. Never over people."`,
@@ -323,7 +365,10 @@ start:{t:`*The alley ends in a little stall hung with masks. Behind it sits a ge
     {t:`"Nothing. Goodbye."`,go:'END'}]},
 hub:{t:`"Back again! Everyone comes back. That's the beauty of small bargains: nobody ever thinks they're big enough to stay away from."`,
  o:[{t:`"I want Corvin's face."`,if:()=>qs('face')>=10&&qs('face')<100&&!has('facebook'),go:'face'},
-    {t:`"What do you buy?"`,go:'buy'},{t:`"Goodbye."`,go:'END'}]},
+    {t:`"What do you buy?"`,go:'buy'},{t:`"Sell me a trick, devil."`,if:()=>!S.pc.ab.bargain,go:'trick'},{t:`"Goodbye."`,go:'END'}]},
+trick:{t:`"A trick! A customer after my own heart, which I sold in 1140." *He leans in.* "A Small Bargain. Trade a little blood for a little will, any time you like. Honest terms. Twenty chits, and I throw in the habit."`,
+ o:[{t:`*Pay 20 chits.*`,if:()=>S.chits>=20,do:()=>{chits(-20);learn('bargain')},go:'trick2'},{t:`"No."`,go:'END'}]},
+trick2:{t:`"Pleasure. You'll find you use it more than you'd like. Everyone does."`,o:[{t:`*Leave.*`,go:'END'}]},
 what:{t:`"A devil, technically. A small one. Not one of your big infernal concerns with lakes of fire and middle management. I'm a corner-shop devil." *The smile widens. It shouldn't be able to.* "My contracts are always honest. That's the trick, you see. Nobody reads an honest contract."`,
  on:()=>lore('teethe'),o:[{t:`"What do you buy?"`,go:'buy'},{t:`*Leave.*`,go:'END'}]},
 buy:{t:`"Smiles. First kisses. The smell of your grandmother's kitchen. The memory of the best day you ever had — very popular, very resellable. Faces, of course." *He flips open a fat leather book. Inside, pressed like flowers, are faces.* "I sell them on to people who need them more. A widow who has forgotten her husband's laugh. A god who has forgotten its own name. It's a public service, practically."`,
@@ -400,12 +445,18 @@ start:{t:`*A filthy man in the remains of a priest's robe leans on the statue of
 "YOU. You've got the look. The look of someone the dream has noticed." *He belches.* "Sit. Sit! Jem knows things. Jem knew things before they were things."`,
  o:[{t:`"What things?"`,go:'things'},{t:`"Tell me about the Unmouthed."`,if:()=>fl('heard_unmouthed'),go:'unm'},{t:`"Tell me about the statue."`,go:'statue'},{t:`*Back away slowly.*`,go:'END'}]},
 hub:{t:`"Back for more prophecy? First one's free, second one's also free, Jem has no business sense."`,
- o:[{t:`"What things?"`,go:'things'},{t:`"Tell me about the Unmouthed."`,go:'unm'},{t:`"Tell me about the statue."`,go:'statue'},{t:`"Have a drink, Jem." *(5 chits)*`,if:()=>S.chits>=5&&!fl('jem_hat'),go:'drink'},{t:`*Leave.*`,go:'END'}]},
+ o:[{t:`"I heard the gap, Jem."`,if:()=>has('gap')&&qs('jem')<100,go:'gapback'},{t:`"What things?"`,go:'things'},{t:`"Tell me about the Unmouthed."`,go:'unm'},{t:`"Tell me about the statue."`,go:'statue'},{t:`"Have a drink, Jem." *(5 chits)*`,if:()=>S.chits>=5&&!fl('jem_hat'),go:'drink'},{t:`*Leave.*`,go:'END'}]},
 things:{t:`"The god is dreaming. Everyone knows that. Nobody knows WHAT. Jem knows what." *He leans in; his breath could strip paint.* "He's dreaming of hiding. That's all a dream is, see — a hiding place you build inside yourself. And there's something looking for him. Out there. Past the Sky-Sea. With no mouth." *He taps his own lips.* "You can't reason with a thing with no mouth."`,
  on:()=>{sf('heard_unmouthed')},xp:20,o:[{t:`"Tell me about the Unmouthed."`,go:'unm'},{t:`*Leave.*`,go:'END'}]},
 unm:{t:`"It hasn't got a shape, it's got a feeling. The feeling you get just before you remember something horrible. That bit. That's its face." *He drinks.* "It's hungry for gods. It ate the Sky-Sea's gods one by one. Aum ran. Aum fell. Aum hid inside his own dream, and he's been dreaming us as camouflage." *He giggles, then stops abruptly.* "If he wakes up, the camouflage goes. And it sees him. And then it sees US."`,
  on:()=>lore('unmouthed'),xp:40,o:[{t:`"How do you know all this?"`,go:'know'},{t:`*Leave.*`,go:'END'}]},
-know:{t:`"I was a priest of the Hollow Choir for thirty years. Listened to the song. One night I heard the gap between the notes. Been drinking ever since." *He offers you the bottle.* "Don't listen to the gaps."`,o:[{t:`*Leave.*`,go:'END'}]},
+know:{t:`"I was a priest of the Hollow Choir for thirty years. Listened to the song. One night I heard the gap between the notes. Been drinking ever since." *He offers you the bottle.* "Don't listen to the gaps."`,o:[{t:`"What was in the gap?"`,go:'gapq'},{t:`*Leave.*`,go:'END'}]},
+gapq:{t:`"That's the thing! I don't KNOW. Something. Someone. It moved." *He grips your sleeve; his hand is shaking.* "If you ever go down there — into the god, into the singing — listen for it. Just once. Come back and tell old Jem what's in the gap, so I can stop wondering. Wondering's what the drink is for."`,on:()=>{if(qs('jem')<10)sq('jem',10)},xp:20,o:[{t:`"If I go, I'll listen."`,go:'END'}]},
+gapback:{t:`*You tell him: a woman, in the silence, humming a tavern song. Never once singing along in four thousand years. Keeping a little room of her own.*
+
+*Jem is quiet for a long time. Then he laughs — not the drunk laugh; a real one, startled out of him.*
+
+"A heretic. In the Choir. For four thousand years." *He wipes his eyes.* "I thought it was a monster. I've been drinking for twenty years because I thought it was a monster, and it was just someone who wouldn't sing." *He pours the bottle out on the statue's feet.* "Well. Neither will I, then. Neither will I."`,on:()=>{take('gap');sq('jem',100)},xp:250,o:[{t:`*Leave him with the statue.*`,go:'END'}]},
 statue:{t:`*A weathered statue of a figure with no face, arms spread, its body covered in tiny carved ears.* "Aum. Or how the Ledger thinks he looked. All those ears — he was a listening god. God of what's under the water, what's under the words." *He pats its foot.* "Nobody ever carved him a mouth either. Think about that. Then stop thinking about it."`,xp:15,o:[{t:`*Leave.*`,go:'END'}]},
 drink:{t:`*You buy Jem a bottle of something brown. He weeps with gratitude, then whips off his battered tricorne and shoves it at you.*
 
@@ -439,15 +490,19 @@ stat:{t:`*"Where the god's skull is cracked, possibility seeps. Weavers draw upo
 };
 DLG.cartdoor = {
 start:{t:()=>`*A narrow green door, its brass plate engraved: Y. ORROW — CARTOGRAPHER OF ABSENCES — MAPS OF WHAT IS NOT. The door is locked, and the lock is drawn on, in ink, very convincingly.*${qs('main')<20?' *A boy sits on the step beside it.*':''}`,
- o:[{t:`*Try to pick the drawn lock.*`,chk:['stealth',15,'pick_w','pick_f']},{t:`*Leave it.*`,go:'END'}]},
+ o:[{t:`*Step through the drawn door into the Atlas Tower.*`,if:()=>fl('shortcut'),go:'TRAVEL:hush:atlasdoor'},{t:`*Try to pick the drawn lock.*`,if:()=>!fl('shortcut')&&!fl('cart_picked'),chk:['stealth',15,'pick_w','pick_f']},{t:`*Leave it.*`,go:'END'}]},
 pick_w:{t:`*You pick a lock that is only a drawing. It is exactly as difficult as you'd think. The door opens onto a room full of maps pinned floor to ceiling — and on the central table, a sketch of you, half-finished, labelled DRAFT. Underneath: "Hush, plate 40, the Atlas Tower. I will wait there."*`,
- on:()=>{if(qs('main')<20)sq('main',20)},xp:120,o:[{t:`*Close the door gently.*`,go:'END'}]},
+ on:()=>{sf('cart_picked');if(qs('main')<20)sq('main',20)},xp:120,o:[{t:`*Close the door gently.*`,go:'END'}]},
 pick_f:{t:`*The pick slides over the ink without catching. Somewhere a cartographer would be amused.*`,o:[{t:`*Leave it.*`,go:'END'}]}
 };
 DLG.catgate = {
-entry:()=>fl('gatekey')?'open':'start',
-start:{t:`*An iron grille over a stair that descends into dark. It's chained. Salt has bloomed on the chain like frost. From below, faintly, comes a sound like something chewing paper.*`,o:[{t:`*Step back.*`,go:'END'}]},
-open:{t:`*Ophel's key turns with a sound like a knuckle cracking. The stair goes down into the cold.*`,o:[{t:`*Descend.*`,go:'TRAVEL'},{t:`*Not yet.*`,go:'END'}]}
+entry:()=>fl('gate_open')?'open':'start',
+start:{t:`*An iron grille over a stair that descends into dark. It's chained. Salt has bloomed on the chain like frost. A brass plate: SEALED BY EDICT OF THE LEDGER. DESCENT BY WRIT ONLY. From below, faintly, comes a sound like something chewing paper.*`,
+ on:()=>{if(qs('main')>=20&&qs('main')<22)sq('main',22)},
+ o:[{t:`*Pick the padlock.*`,if:()=>qs('main')>=20,chk:['stealth',17,'pick_w','pick_f']},{t:`*Break the chain.*`,if:()=>qs('main')>=20,req:{str:17},go:'pick_w'},{t:`*Step back.*`,go:'END'}]},
+pick_w:{t:`*The salt-crusted lock gives with a crack like a knuckle. Nobody shouts. The Ossuary is very good at not noticing things.*`,on:()=>{sf('gate_open');sf('gate_broken');if(qs('main')<30)sq('main',30)},xp:50,o:[{t:`*Descend.*`,go:'TRAVEL'},{t:`*Not yet.*`,go:'END'}]},
+pick_f:{t:`*The lock is old and fat with salt and it does not care about your opinion of it.*`,o:[{t:`*Step back.*`,go:'END'}]},
+open:{t:`*The grille stands open. The stair goes down into the cold.*`,o:[{t:`*Descend.*`,go:'TRAVEL'},{t:`*Not yet.*`,go:'END'}]}
 };
 
 // ---------------- CATACOMBS ----------------
@@ -457,14 +512,16 @@ start:{t:`*A priest, translucent as breath on glass, kneels in the middle of the
 *He looks up.* "Oh! A living person. Or nearly. Forgive me, I'm behind. I'm always behind. There are so many names."`,
  o:[{t:`"Who are you?"`,go:'who'},{t:`"Ophel says they still light your lamp."`,go:'lamp'},{t:`"I'm looking for the Well of Forgetting."`,go:'well'},{t:`"Goodbye."`,go:'END'}]},
 hub:{t:()=>qs('ink')>=100?`*Cauldwell is copying faster than ever, smiling, grey ink running from the air into his ghostly book.* "Names, names, names! They're coming back!"`:`*Cauldwell's quill scratches without sound.* "Yes? Quickly — I'm losing them."`,
- o:[{t:`"Tell me about the Ink-Queen."`,if:()=>qs('ink')<100,go:'queen'},{t:`"Where is the Well?"`,go:'well'},{t:`"What lies under Saltmarrow?"`,go:'under'},{t:`"Goodbye."`,go:'END'}]},
+ o:[{t:`"Tell me about the Ink-Queen."`,if:()=>qs('ink')<100,go:'queen'},{t:`"Where is the Well?"`,go:'well'},{t:`"Who guards the Marrow Vault?"`,if:()=>qs('kesh')>=10,go:'vault'},{t:`"What lies under Saltmarrow?"`,go:'under'},{t:`"Goodbye."`,go:'END'}]},
 who:{t:`"Father Aldous Cauldwell, last priest of the Ossuary Register. I died copying. I simply didn't stop." *He gestures at the dark shelves.* "Every name of every dead person in the Rib Quarter is written here. While it is written, they are remembered. Something is eating the names."`,
  o:[{t:`"Tell me about the Ink-Queen."`,go:'queen'}]},
 lamp:{t:`*The ghost goes very still.* "Do they? Leonie and Ophel?" *He blinks rapidly, which on a ghost looks like snowfall.* "Tell them — no, tell them nothing. Tell them I'm busy. It'll please them. I was always busy."`,xp:30,o:[{t:`"Tell me about the Ink-Queen."`,go:'queen'}]},
 queen:{t:`"The mother of the inkworms. She came up from below when the Register was very old and very full, like a mould on bread. She eats the names, and when a name is gone, its owner falls into the Hush and becomes a Forgetting." *He grips his quill.* "Her nest is in the east, past the rats and the salt-dead. Kill her, and what she ate might bleed back out. I would copy it all again. I would be so happy to copy it all again."`,
  on:()=>{if(qs('ink')<10)sq('ink',10)},xp:30,o:[{t:`"I'll deal with her."`,go:'END'},{t:`"Where is the Well?"`,go:'well'}]},
 well:{t:`"South, beyond the reading room. Past the mirror that shows nobody." *He shudders.* "It asks a memory as toll. Not a large one; it isn't greedy. But it takes it properly. There's a story that a lantern burns in the Ink-Queen's nest — the Lantern of Unremembering — and that its light will satisfy the Well instead."`,
- on:()=>{if(qs('main')>=20&&qs('main')<30)sq('main',30)},o:[{t:`"Thank you, Father."`,go:'END'}]},
+ on:()=>{if(qs('main')<38)sq('main',38)},o:[{t:`"Thank you, Father."`,go:'END'},{t:`"Is there anything that could help me down here?"`,if:()=>!fl('cauld_gift'),go:'gift'}]},
+gift:{t:`"Help? Oh — yes!" *He fishes in his translucent sleeve and produces nothing; then, with a frown of concentration, something.* "The Rite of Names. I copied it out for the novices, before. There's a copy on the shelf in the west reading room, I'm sure of it. Read the dead their own names. They stop, mostly. It's hard to be angry when someone remembers you."`,on:()=>sf('cauld_gift'),xp:20,o:[{t:`"Thank you, Father."`,go:'END'}]},
+vault:{t:`"The Bone-Abbot. He was abbot of the Ossuary when it was a monastery, and he decided he did not need to die to keep doing the job." *Cauldwell lowers his voice.* "He's not wicked. He's thorough. He'll want to know why you want the marrow, and he'll know if you lie. Or you can fight him. People have. There's a lot of them in the walls now."`,on:()=>lore('brine'),o:[{t:`*Leave him to his copying.*`,go:'END'}]},
 under:{t:`"Below the catacombs, the bones. Below the bones, the marrow. Below the marrow, the Hush, which is below everything that's forgotten. And somewhere off to the side, if you go far enough — the Choir, singing inside the skull." *He listens.* "You can hear them some nights. Very faint. Four thousand years and they've never once missed a note."`,
  on:()=>lore('choir'),xp:25,o:[{t:`*Leave him to his copying.*`,go:'END'}]}
 };
@@ -472,7 +529,9 @@ DLG.register = {
 start:{t:()=>`*A colossal book on a stone lectern, its pages riddled with tunnels where worms have eaten through the names. You turn the pages. ${S.pc.race==='hollowkin'?'Your moth flutters: in the gaps, in ink only you can see, the eaten names still faintly glow, like footprints.':'Whole families are holes.'}*
 
 *On the newest page, in fresh grey ink, one entry: "${S.pc.name}. Cause of death: waking. To be filed tomorrow."*`,xp:40,
- o:[{t:`*Close the Register.*`,go:'END'},{t:`*Tear out the page.*`,go:'tear'}]},
+ o:[{t:`*Search for the crew of the Patient Mary.*`,if:()=>qs('mary')>=10&&qs('mary')<20,go:'crew'},{t:`*Close the Register.*`,go:'END'},{t:`*Tear out the page.*`,go:'tear'}]},
+crew:{t:()=>`*It takes an hour. The worms have been at the year of the wreck. ${qs('ink')>=100?'But grey ink has seeped back into the eaten holes since the Ink-Queen died, and the names are there, faint and whole: ':'Half the names are tunnels. You piece the rest together from tithe-lists in the margins, cross-references, a cook\'s complaint about a sailor called Fen: '}nineteen of them. Ottar Brine. Little Seren. Fen Hollowell, who could not cook. You copy them all, carefully, in your own hand.*`,
+ on:()=>{give('crewnames');sq('mary',20)},xp:120,o:[{t:`*Close the Register.*`,go:'END'}]},
 tear:{t:`*You tear it out. Instantly, in the same grey ink, the entry writes itself again on the page beneath. You tear that one too. It writes itself again. The book has a great many pages.*`,o:[{t:`*Close the Register.*`,go:'END'}]}
 };
 DLG.fwell = {
@@ -480,7 +539,7 @@ entry:()=>fl('wellpaid')?'open':'start',
 start:{t:`*A round well of black bone, rimmed with salt. The water inside is perfectly still and does not reflect you. As you lean over it, a voice rises, cool, with no ill will, the voice of a librarian at closing time:*
 
 "Toll. One memory. I will take it gently. You will not miss it, because you will not know it was there."`,
- on:()=>{if(qs('main')<30)sq('main',30)},
+ on:()=>{if(qs('main')<40)sq('main',40)},
  o:[{t:`*Hold up the Lantern of Unremembering.*`,if:()=>has('lantern'),go:'lant'},
     {t:`*Give the memory of your mother's face.* (−1 Wisdom)`,go:'mother'},
     {t:`*Give the memory of your first word.* (−1 Charisma)`,go:'word'},
@@ -516,6 +575,7 @@ start:{t:`*A heap of paper the size of a haycart, stirring as if something breat
  o:[{t:`"{name}."`,go:'name'},{t:`"What are you?"`,go:'what'},{t:`*Say nothing.*`,go:'nothing'}]},
 hub:{t:`*The pages rustle. The eye finds you.* "You again. The one with no file."`,
  o:[{t:`"Sergeant Ninety asks who won his war."`,if:()=>qs('soldier')>=10&&qs('soldier')<20,go:'war'},
+    {t:`"I need Ysmay Orrow's Name."`,if:()=>qs('main')>=48&&!has('ysname')&&!fl('tower_open'),go:'ysn'},
     {t:`"Why do I have no file?"`,go:'nofile'},
     {t:`"Tell me about the Hush."`,go:'hush'},
     {t:`"Is there a file on a god called Pell?"`,if:()=>qs('pell')>=10,go:'pell'},
@@ -528,14 +588,28 @@ name:{t:`*A thousand hands riffle a thousand pages. The riffling goes on a long 
  xp:80,o:[{t:`"What does that mean?"`,go:'nofile'}]},
 nofile:{t:`"It means you have no past. Only the appearance of one. Like a stage set: very convincing from the front." *The pages shiver.* "I've seen it before. Rarely. Every few centuries the god dreams a person. They're very good. Very detailed. They feel everything. And on the last day of the dream — " *a hand makes a gesture like a page being turned.*
 
-"Ysmay Orrow knows more. She's been mapping you. The Atlas Tower is east, past the long water."`,
- on:()=>{lore('draft');sf('arch_told')},xp:60,o:[{t:`"Tell me about the Hush."`,go:'hush'},{t:`"Goodbye."`,go:'END'}]},
+"Ysmay Orrow knows more. She's been mapping you. Her Atlas Tower stands in the far south-east, past the long water." *The eye narrows.* "But she let herself be forgotten, to hide from what is coming, and a forgotten tower cannot be entered. Someone would have to remember her for it: her Name, her Pen, and her Reason. Her Name is filed here somewhere. Her Pen went out over the Mere with a knight nobody remembers. Her Reason is with the village nobody remembers either, Lesser Ashby, to the south-west."`,
+ on:()=>{lore('draft');sf('arch_told');if(qs('main')<50)sq('main',50)},xp:60,o:[{t:`"Tell me about the Hush."`,go:'hush'},{t:`"Goodbye."`,go:'END'}]},
 hush:{t:`"The Hush is the bottom drawer of creation. Lost names, unsung songs, the friend you meant to write to. The wind here is made of things people almost said." *A pause.* "The Forgettings are what happens to people who are completely forgotten. They want to be remembered. They'll settle for being noticed. Don't let them notice you."`,
  on:()=>lore('hush'),o:[{t:`"Goodbye."`,go:'END'}]},
 war:{t:`*The hands dive, rummage, surface with a thin grey folder.*
 
 "The War of the Two Wells. Fought between the villages of Ashby and Lesser Ashby over who owned a spring. Lasted eleven years. Both villages emptied out to fight it. When it ended, there was no one left in either village to say who had won, and then the spring dried up anyway." *The eye closes.* "Nobody won, sergeant. Nobody remembered to."`,
  on:()=>sq('soldier',20),xp:80,o:[{t:`"Thank you."`,go:'END'}]},
+ysn:{t:`*The hands go still.* "Orrow, Ysmay. Yes. She filed herself, you know. Walked in, wrote her own card, put it in the heap and walked out lighter." *The eye blinks.* "I don't give names away. Names are all I am. But I'll exchange. A name for a name — or find it yourself, if you have the patience. The heap bites."`,
+ o:[{t:`*Dig through the heap yourself.*`,chk:['lore',13,'ysn_w','ysn_f'],retry:1},
+    {t:`"File mine, then. Take my name in exchange."`,go:'ysn_self'},
+    {t:`*Testify to her: describe Ysmay exactly as you saw her on the map-plates.*`,req:{cls:'witness'},go:'ysn_w'},
+    {t:`"Pell's name is warm. Will you take news of it?"`,if:()=>qs('pell')>=100,go:'ysn_pell'},
+    {t:`"Later."`,go:'END'}]},
+ysn_f:{t:`*You dig. The heap is full of names, and every name has an edge. You come up with paper cuts on both hands, and the name of a man called Ponsonby who died of embarrassment in 1302.*`,on:()=>hurtPC(2),o:[{t:`*Dig again.*`,chk:['lore',13,'ysn_w','ysn_f'],retry:1},{t:`"File mine, then."`,go:'ysn_self'},{t:`"Later."`,go:'END'}]},
+ysn_self:{t:`*A thousand hands lift a blank card and hold it out. You write your name on it. The hands take it gently and slide it into the heap — under D, you think; for Draft — and something in your chest is lighter, the way a pocket is lighter.*
+
+"Provisional file," *says the Archivist, almost tenderly.* "Now if you are forgotten, you will at least be forgotten somewhere."`,on:()=>sf('filed_self'),xp:40,o:[{t:`*Continue.*`,go:'ysn_w'}]},
+ysn_pell:{t:`"A small god remembered? In this decade?" *The hands clap, a sound like a flock leaving.* "That's worth any name in the heap."`,xp:40,o:[{t:`*Continue.*`,go:'ysn_w'}]},
+ysn_w:{t:`*A hand surfaces holding a slip of paper folded small. On it, in a child's careful letters: Ysmay Orrow.*
+
+"She was eight when she first wrote it. She wrote it so carefully. Take care of it."`,on:()=>give('ysname'),xp:100,o:[{t:`*Take the Name.*`,go:'END'}]},
 pell:{t:`"Pell. Small god. One worshipper, sixty years. Filed under 'P', subfolder 'Pets, Imaginary, Divine'." *The eye softens.* "His file is still warm. That means someone up there still remembers, a little. That's rare. Most things down here are cold."`,o:[{t:`"Goodbye."`,go:'END'}]}
 };
 DLG.sergeant = {
@@ -547,7 +621,14 @@ start:{t:`*A soldier marches in a perfect square through the marsh, boots never 
 hub:{t:`*Sergeant Ninety marches on the spot.* "Report!"`,
  o:[{t:`"Nobody won, sergeant. Nobody remembers the war."`,if:()=>qs('soldier')==20,go:'truth'},
     {t:`"You won, Sergeant. Ashby won. They're throwing a parade."`,if:()=>qs('soldier')>=10&&qs('soldier')<100,chk:['persuade',14,'lie_w','lie_f']},
+    {t:`"Lesser Ashby is still here, Sergeant. Just south. There are people in it. They're waiting for someone to come home."`,if:()=>fl('ashby_known')&&qs('soldier')<100,go:'home'},
     {t:`"Carry on, sergeant."`,go:'END'}]},
+home:{t:`*The march stops mid-step. One grey boot hangs in the air.*
+
+"Lesser Ashby." *His greyed face struggles, and colour comes into it — not much; the colour of a cheek in winter.* "But I'm from Ashby. We fought them. Eleven years we — " *He looks south, into the fog, where faint chimney-smoke that nobody remembers is rising.* "...They'll need a sergeant. Somebody's got to march in the parade. Even a small one."
+
+*He unpins his medal, presses it into your hand, and marches south into the fog — not in a square, for the first time in a very long time, but in a straight line.*`,
+ on:()=>{sq('soldier',100);give('medal');sf('sgt_home');hideEnt('sergeant')},xp:300,o:[{t:`*Salute.*`,go:'END'}]},
 who:{t:`"Sergeant Ninety, Ashby Irregulars! Ninety because there were eighty-nine before me." *He keeps marching.* "We've been holding the line for — well, a while. Long while. Haven't had orders since the fog came. Do you know who won? Nobody tells a sergeant anything."`,
  o:[{t:`"I'll find out."`,go:'END'},{t:`"You won, Sergeant. Ashby won."`,chk:['persuade',14,'lie_w','lie_f']}]},
 friend:{t:`"Then advance and be recognized!" *He peers at you.* "Not recognized. Never mind. Nobody is, anymore." *He keeps marching.* "Do you know who won? Nobody tells a sergeant anything."`,o:[{t:`"I'll find out."`,go:'END'}]},
@@ -586,7 +667,7 @@ give:{t:`*Pell reads the prayer. It takes a long time; it moves its lips. Then i
 "She got it wrong," *says Pell, weeping wax.* "She always got the second line wrong. 'And the good ones in.' It's 'and the kind ones in.' She never — " *It laughs.* "Sixty years. She kept getting it wrong. She kept praying."
 
 *The small god stands up on its stone.* "Thank you. Take this. It's the candle from my first birthday. She lit it for me. It's never gone out."`,
- on:()=>{take('prayer');give('candle');sq('pell',100);sf('pell_restored')},xp:350,o:[{t:`"Goodbye, Pell."`,go:'END'}]},
+ on:()=>{take('prayer');give('candle');sq('pell',100);sf('pell_restored');learn('nightlight')},xp:350,o:[{t:`"Goodbye, Pell."`,go:'END'}]},
 more:{t:`*Pell thinks, very seriously, the way children think.* "I could hold a bigger dream, maybe. If someone had to put one down. I'm good at holding. Ama used to hold my hand until she fell asleep." *It looks toward the east, where the Atlas Tower is.* "Why?"`,
  on:()=>sf('pell_asked'),o:[{t:`"No reason. Not yet."`,go:'END'}]}
 };
@@ -598,16 +679,19 @@ start:{t:`*The Atlas Tower is a ruin of grey stone in the marsh, its interior wa
 hub:{t:`*Ysmay looks up from her maps.* "Ask what you need. There is a little time."`,
  o:[{t:`"Tell me again what I am."`,go:'tell'},
     {t:`"What happens tomorrow?"`,go:'tomorrow'},
-    {t:`"Open the Atlas Door."`,if:()=>!fl('atlas'),go:'door'},
+    {t:`"How do I reach the Heart?"`,go:'ways'},
+    {t:`"I have the Queen's Ink. Draw me your door."`,if:()=>has('queenink')&&qs('main')<70&&!fl('ys_door'),go:'ysway'},
     {t:`"Is there a way to survive?"`,go:'survive'},
+    {t:`"Why do you map absences, Ysmay?"`,go:'why'},
     {t:`"Goodbye, Ysmay."`,go:'END'}]},
+why:{t:`"Because my brother wasn't born." *She says it plainly, the way people say the weather.* "Mother lost him at six months. Nobody gave him a name, because you don't. I was eight. I drew him on the wall of my room, next to me. Every year I drew him a year older. My father whitewashed it. I drew him again." *She taps her pen.* "Somebody has to draw the ones who are missing. Or the world is only ever a map of what survived."`,on:()=>sf('ys_why'),xp:40,o:[{t:`*Return.*`,go:'hub'}]},
 weapon:{t:`*She doesn't flinch.* "If it would help, I wouldn't stop you. It won't help. I'm the only one who has drawn you a door." *She waits.*`,o:[{t:`*Lower the weapon.* "Tell me."`,go:'tell'}]},
 stone:{t:`"I did. I'm sorry for that too. I map absences, {name}. Three years ago an absence began to fill in Saltmarrow — a shaped hole, like the outline of a person in snow. Then it had a name. Then it had a childhood. Then it had a ship's passage." *She touches a plate on the wall: a small figure, walking.* "Then I mapped forward and saw it stop. Tomorrow. I made the stone so someone would mark it. Nobody marks the end of a dream."`,
  o:[{t:`"Tell me what I am."`,go:'tell'}]},
 tell:{t:`"Aum the Drowned is dreaming. You knew that. You didn't know that the dream has characters. Every few centuries, when the god feels the thing from Outside come close, it dreams a person — a complete one. Memories, family, opinions about soup." *She takes off her spectacles.* "A Draft. The god drafts a person to carry its name — to hold the deepest part of the dream, so that if it wakes, something of it is hidden somewhere the Unmouthed won't look. Inside a mortal. Inside you."
 
 "Tomorrow the dream ends. The god wakes, or the god dies. Either way, the Draft is finished." *Quietly:* "Your childhood was written three years ago. I'm so sorry. It was very well written."`,
- on:()=>{if(qs('main')<50)sq('main',50);lore('draft');lore('unmouthed')},xp:300,
+ on:()=>{if(qs('main')<60)sq('main',60);lore('draft');lore('unmouthed');sf('draft_known')},xp:300,
  o:[{t:`"That's a lie."`,go:'lie'},{t:`"...I knew. The dream. I always knew."`,go:'knew'},{t:`*Say nothing for a long time.*`,go:'silence'},{t:`"My moth already told me."`,if:()=>S.pc.race==='hollowkin',go:'knew'}]},
 lie:{t:`"Tell me your mother's name." *Gently.* "Not the word. The face. The way she said yours."
 
@@ -616,20 +700,31 @@ lie:{t:`"Tell me your mother's name." *Gently.* "Not the word. The face. The way
 knew:{t:`"Yes. Drafts always do, a little. You've been dreaming of the city that is dreaming you." *She almost laughs.* "It's very elegant. I hate it."`,o:[{t:`"What happens tomorrow?"`,go:'tomorrow'}]},
 silence:{t:`*She lets the silence be. Outside the paper wind of the Hush blows, carrying half-said sentences. One of them, you are almost sure, is your name, said backwards.*`,o:[{t:`"What happens tomorrow?"`,go:'tomorrow'}]},
 tomorrow:{t:`"The god's dream is breaking — the Unmouthed is close; I've mapped the thinning. At the end the Heart of the dream will choose. Wake, and the city survives as a city, and you end. Don't wake, and the dream rots, and the city rots with it." *She taps the map.* "Or someone stands in the Heart and chooses for it. That has never happened. That's not on any map. I can't see past it, {name}. That's the first absence I've never been able to draw."`,
- o:[{t:`"Then I'll go into the Heart."`,go:'door'},{t:`"Is there a way to survive?"`,go:'survive'}]},
+ o:[{t:`"Then I'll go into the Heart. How?"`,go:'ways'},{t:`"Is there a way to survive?"`,go:'survive'}]},
 survive:{t:()=>`"Maybe." *She lifts a plate from the wall.* "A Draft is a map of a person. Maps can be corrected. If you reached the Heart with the Map of Absences — the map of you — and knew enough to write in the god's own hand…" *She shakes her head.* "I've never seen it. ${has('absmap')?'You have the map. That is one thing.':'Wick has the map. Plate forty. I left it for you; it seems you missed it.'}"`,
- on:()=>sf('knows_rewrite'),o:[{t:`"Open the Atlas Door."`,if:()=>!fl('atlas'),go:'door'},{t:`"Thank you."`,go:'hub'}]},
-door:{t:()=>`*She crosses to a tall mirror in the corner, its glass grey with fog, and draws a door on it in ink — a few quick strokes, a handle, a keyhole. The drawing deepens until it is not a drawing.*
+ on:()=>{sf('knows_rewrite');if(!has('absmap'))give('absmap')},o:[{t:`"How do I reach the Heart?"`,go:'ways'},{t:`"Thank you."`,go:'hub'}]},
+ways:{t:`"Not from here. A door into the dream has to be anchored where the god is thinnest — the Skull-Shore, at his brow, beyond the city's east gate." *She lays three plates on the table.*
 
-"The Atlas Door. It goes into the Drowned Choir, inside the skull. The Heart lies at the far end, past the choir. Things there are not friendly; they're the god's nightmares, and they don't know you're on its side." ${has('absmap')?'':'*She presses a folded sheet of vellum into your hand.* "Take this. Plate forty. The map of you. I made a copy."'}
+"Three powers in Saltmarrow have already broken into him. The Ledger sank the Tithe Shaft to count his marrow. The Hollow Choir drowns its faithful in the Pool so their voices go into his skull. The Unwritten tore a rift in the Static. Each will let you through, for a price — and each will hope that, at the Heart, you choose the way they want." *She takes off her spectacles.* "Thrane at the Ledger Hall. Vesk at the Choir chapel. Calla at the printshop on Brine Row."
 
-"{name}. Whatever you choose — choose it as yourself. However you were made, you are the one here."`,
- on:()=>{sf('atlas');if(!has('absmap'))give('absmap')},xp:100,o:[{t:`"Thank you, Ysmay."`,go:'END'}]}
+"Or — " *she lifts her bone-nibbed pen* " — I can draw you a door on the Brow itself, owing nobody. For that I need ink that remembers: the Ink-Queen's ink, from her nest in the catacombs."`,
+ on:()=>{if(qs('main')<60)sq('main',60);if(!fl('shortcut')){sf('shortcut')}},xp:50,
+ o:[{t:`"I have the Queen's Ink."`,if:()=>has('queenink')&&!fl('ys_door'),go:'ysway'},
+    {t:`"I'll bring you the Queen's Ink. Your way."`,if:()=>!has('queenink')&&!S.f.faction,do:()=>{S.f.faction='ysmay';sq('main',65)},go:'short'},
+    {t:`"I'll talk to the factions."`,go:'short'}]},
+short:{t:`"Good. Then go home the short way." *She draws a door on the tower wall — four lines, a knob, a little cartouche reading LANTERN ROW — and it is a door.* "It opens on my shop. Wick will be there. Tell him I'm alive; he'll cry on everything." *She grips your hand.* "{name}. Whatever you choose — choose it as yourself. However you were made, you are the one here."`,
+ on:()=>{sf('shortcut');if(!has('absmap'))give('absmap')},o:[{t:`"Thank you, Ysmay."`,go:'END'}]},
+ysway:{t:`*Ysmay uncorks the vial. The grey ink rises out of it by itself, like smoke going the wrong way, and she catches it on her nib.* "Ten thousand epitaphs. They'll remember the door for us."
+
+*She draws, eyes shut, on the plate of the Skull-Shore: the great frowning Brow, and in the middle of the frown, a small, ordinary door with a brass knocker.*
+
+"It's there now. On the real Brow. Go to the shore and knock." *She hands you back her pen.* "Take this too. You'll owe no one in there, {name}. Not the Ledger, not the Choir, not the Unwritten. That's either freedom or loneliness. Usually it's both."`,
+ on:()=>{take('queenink');give('yspen');S.f.faction='ysmay';S.f.wayEnt='browdoor';sf('ys_door');sq('main',65);sq('main',70);sf('shortcut');if(!has('absmap'))give('absmap')},xp:200,o:[{t:`"Thank you, Ysmay."`,go:'END'}]}
 };
 DLG.atlasdoor = {
-entry:()=>fl('atlas')?'open':'start',
+entry:()=>fl('shortcut')?'open':'start',
 start:{t:`*A tall mirror, its glass full of grey fog. In the fog, faintly, the outline of a door that has not yet been drawn.*`,o:[{t:`*Step back.*`,go:'END'}]},
-open:{t:`*The drawn door stands open on darkness. From beyond it comes singing: many voices, far away, under water, very beautiful, and so slow that each note seems to last a year.*`,o:[{t:`*Step through.*`,go:'TRAVEL'},{t:`*Not yet.*`,go:'END'}]}
+open:{t:`*The drawn door stands ajar. Through it: the smell of lamp-oil and wet paper, the sound of rain on Lantern Row, and a boy humming.*`,o:[{t:`*Step through.*`,go:'TRAVEL'},{t:`*Not yet.*`,go:'END'}]}
 };
 
 // ---------------- THE CHOIR ----------------
@@ -637,16 +732,22 @@ DLG.choirmaster = {
 start:{t:`*A tall drowned man in rotting vestments stands on a dais of rib, conducting. His eyes are gone; small crabs live in the sockets. His arms rise and fall, slowly, slowly. All around, in the dark, voices answer him.*
 
 *He does not stop conducting. His voice comes from everywhere:* "A Draft. Here. At the end of the song."`,
- o:[{t:`"What are you singing?"`,go:'song'},{t:`"I'm here to reach the Heart."`,go:'heart'},{t:`*Join the song.*`,req:{creed:'choir'},go:'join'},{t:`*Hum along — you know this song.*`,req:{race:'saltborn'},go:'join'}]},
+ o:[{t:`"What are you singing?"`,go:'song'},{t:`"I'm here to reach the Heart."`,go:'heart'},{t:`*Join the song.*`,req:{creed:'choir'},go:'join'},{t:`*Hum along — you know this song.*`,req:{race:'saltborn'},go:'join'},{t:`*Listen for the gap between the notes.*`,if:()=>qs('jem')>=10&&qs('jem')<20,go:'gap'}]},
+gap:{t:`*You stop listening to the notes and listen to the space between them. It is very small. It is very old. And there is someone in it.*
+
+*Not a monster. A woman, sitting in the silence with her knees drawn up, humming a different tune — quick, rude, a tavern song. She looks up, startled to be seen. She puts a finger to her lips. Then she grins, and the gap closes, and the slow song rolls on over it.*
+
+*You understand: the Choir is not one voice. Somebody, in four thousand years, has never once sung along. She has been keeping a little room of her own in there. You take the shape of that silence with you, the way you take a tune.*`,
+ on:()=>{give('gap');sq('jem',20)},xp:150,o:[{t:`*Return to the song.*`,go:'start'}]},
 hub:{t:`*The Choirmaster conducts. The slow song goes on.*`,o:[{t:`"What are you singing?"`,go:'song'},{t:`"Goodbye."`,go:'END'}]},
 song:{t:`"A lullaby. For four thousand years. 'Sleep, the sea is over you; sleep, the dark is kind.'" *The arms rise.* "We are the drowned of Saltmarrow. When we die in the Tidewater, we come here and sing. As long as we sing, he sleeps. As long as he sleeps, he hides." *The arms fall.* "We are getting tired, Draft. Even the drowned get tired."`,
  on:()=>lore('choir'),xp:60,o:[{t:`"I'm here to reach the Heart."`,go:'heart'}]},
 heart:{t:`"Beyond the stalls. Past the one who came before you." *A pause in the conducting — the first in four thousand years — and the whole choir falters, a single breath, and something vast outside the skull leans closer.* "Go quickly. And {name} — whatever you choose, let us stop singing after. Please."`,
- on:()=>sf('choir_plea'),o:[{t:`"I promise."`,do:()=>sf('promised_choir'),go:'END'},{t:`"I can't promise that."`,go:'END'}]},
+ on:()=>{sf('choir_plea');if(qs('main')<85)sq('main',85)},o:[{t:`"I promise."`,do:()=>sf('promised_choir'),go:'END'},{t:`"I can't promise that."`,go:'END'}]},
 join:{t:`*You open your mouth and the song is already in it. You've always known it — under every dream, under the soup and the childhood and the letter. The choir swells around you, and for one perfect moment you are not a Draft or a person or a dream. You are a note.*
 
 *The Choirmaster smiles. Crabs fall from his eyes.* "There. Now you have sung with us. You'll be heard, at the Heart."`,
- on:()=>{sf('sang');PC().will=maxWill();PC().hp=maxHP()},xp:200,o:[{t:`"Where is the Heart?"`,go:'heart'}]}
+ on:()=>{sf('sang');PC().will=maxWill();PC().hp=maxHP();learn('hymn')},xp:200,o:[{t:`"Where is the Heart?"`,go:'heart'}]}
 };
 DLG.child = {
 start:{t:`*A child made of pale light sits cross-legged at the edge of the black water, dropping pebbles in. Each pebble, as it falls, becomes a tiny fish, then a bird, then a pebble again. The child is perhaps seven. Its face is your face, at seven — or the face you were given.*
@@ -681,12 +782,12 @@ start:{t:`*Something steps out of the shadow ahead and blocks the passage. It is
 talk_w:{t:`*The Other Draft flinches as if struck. Its badly drawn face works, trying to hold an expression it was never finished enough to make.*
 
 "...Three hundred years," *it says.* "Nobody ever said it out loud." *It steps aside. It is shaking.* "Go on. Choose better than it chose for me."`,
- on:()=>{sf('draft_peace');hideEnt('draft')},xp:500,o:[{t:`*Walk past.*`,go:'END'},{t:`"Come with me. Stand in the Heart beside me."`,go:'with'}]},
+ on:()=>{sf('draft_peace');hideEnt('draft');sq('main',90)},xp:500,o:[{t:`*Walk past.*`,go:'END'},{t:`"Come with me. Stand in the Heart beside me."`,go:'with'}]},
 with:{t:`*It stares at you. Then, slowly, it nods.* "Beside. Not behind." *It falls in at your shoulder, silent, a shadow that has decided to be a person.*`,on:()=>sf('draft_with'),xp:100,o:[{t:`*Go on together.*`,go:'END'}]},
 map:{t:`*You unfold the Map of Absences. There you are, a small walking figure — and beside you, faint, scratched out but not erased, a second outline. The Other Draft stares at it. Its outline on the map has your name next to it. Your name has its outline next to it.*
 
 "We're on the same plate," *it whispers.* "We were always the same plate."`,
- on:()=>{sf('draft_peace');sf('draft_with');hideEnt('draft')},xp:600,o:[{t:`"Then let's finish it together."`,go:'END'}]},
+ on:()=>{sf('draft_peace');sf('draft_with');hideEnt('draft');sq('main',90)},xp:600,o:[{t:`"Then let's finish it together."`,go:'END'}]},
 talk_f:{t:`*It laughs your laugh, terribly.* "No. No more words. I've had three hundred years of words with myself."`,o:[{t:`*Fight.*`,go:'FIGHT'}]}
 };
 DLG.heart = {
@@ -697,12 +798,15 @@ start:{t:`*The Heart of Aum hangs in the dark at the center of the skull: not a 
 *A voice that is the sea, the child, the moth in every lamp, speaks inside you:*
 
 "DRAFT. YOU ARE HERE. CHOOSE."`,
- on:()=>{if(qs('main')<60)sq('main',60)},
+ on:()=>{sq('main',100)},
  o:[{t:`"Wake. Let the dream end. Let the city live."`,go:'ENDING:wake'},
     {t:`"Give me your name. I'll carry it out of here, where it can't find you."`,go:'ENDING:carry'},
     {t:`"Pell can hold you. A small god, who knows how to keep bad dreams out."`,if:()=>fl('pell_restored'),go:'ENDING:pell'},
     {t:`*Unfold the Map of Absences, and write yourself real, in the god's own hand.*`,if:()=>has('absmap')&&fl('knows_rewrite'),req:{int:15},go:'ENDING:rewrite'},
     {t:`*Unfold the Map of Absences, and write yourself real.*`,if:()=>has('absmap')&&fl('knows_rewrite')&&skillTotal('lore')>=6,go:'ENDING:rewrite'},
+    {t:`"Let the Ledger count you. Every rib, every dream, entered and owned. Nothing owned can be stolen."`,if:()=>S.f.faction==='ledger'||has('tally'),go:'ENDING:audit'},
+    {t:`"Then I'll be the song. I'll sing you to sleep, and I won't stop."`,if:()=>S.f.faction==='choir'||fl('sang'),go:'ENDING:lullaby'},
+    {t:`"Give the dream away — to everyone in Saltmarrow. Too many dreamers for anything to find."`,if:()=>S.f.faction==='unwritten'||(S.rep.unwritten||0)>=3,go:'ENDING:flood'},
     {t:`"Open the skull. Let it look. Let's see what has no mouth."`,go:'ENDING:open'}]}
 };
 

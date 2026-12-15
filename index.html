@@ -115,7 +115,7 @@ textarea{width:100%;height:140px;background:#0b0b0b;color:#ddd;border:1px solid 
 .choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}.choices button{font:18px var(--sc)}
 .desc{border-left:2px solid #555;padding:2px 12px;margin-top:12px}.desc p{margin:6px 0;color:#ccc}
 .abil{display:flex;flex-direction:column;gap:3px;max-width:440px}.arow{display:flex;align-items:center;gap:8px}.arow span{flex:1}.arow b{font:400 22px var(--sc);min-width:34px;text-align:center}.look .arow b{min-width:96px;font-size:18px}.arow i{font:12px var(--px);color:#aaa;width:72px;text-align:right;font-style:normal}.arow button{min-width:44px;padding:4px}
-.look{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}.look>div:last-child{flex:1 1 240px}.prev{display:flex;gap:14px;align-items:flex-start}.spr{width:72px;height:126px;image-rendering:pixelated}
+.look{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}.look>div:last-child{flex:1 1 240px}.prev{display:flex;gap:14px;align-items:flex-start}.spr{width:96px;height:168px;image-rendering:pixelated}
 .ccnav{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:8px;max-width:760px;width:100%;margin:0 auto}.ccnav button{min-width:120px;font:18px var(--sc)}
 #ccname{font:24px var(--sc);background:#0b0b0b;color:#fff;border:1px solid #555;padding:10px;width:100%;max-width:380px;-webkit-user-select:text;user-select:text}
 
@@ -123,6 +123,17 @@ textarea{width:100%;height:140px;background:#0b0b0b;color:#ddd;border:1px solid 
 #pages{position:fixed;inset:0;z-index:45;background:#000;display:flex;align-items:center;justify-content:center;padding:30px calc(var(--sr) + 24px) 30px calc(var(--sl) + 24px);cursor:pointer}
 .pg{max-width:620px;font-size:clamp(18px,2.6vw,22px);line-height:1.55;opacity:0;transition:opacity 1.2s}.pg.in{opacity:1}.pg em{color:#c9c6bf}.pg strong{font:400 1.25em var(--sc);color:#fff}
 .pg small{display:block;margin-top:28px;font:10px var(--px);color:#555}
+
+#mini{position:fixed;top:calc(var(--st) + 6px);right:calc(var(--sr) + 6px);width:118px;height:88px;border:1px solid var(--line);background:rgba(0,0,0,.7);image-rendering:pixelated;z-index:5;pointer-events:auto;cursor:pointer}
+#track{position:fixed;top:calc(var(--st) + 104px);left:calc(var(--sl) + 6px);max-width:min(330px,60vw);font:italic 13px/1.3 var(--fell);color:#cfccc6;background:rgba(0,0,0,.55);border-left:2px solid #aaa;padding:3px 8px;z-index:4;pointer-events:none}
+#toasts{top:calc(var(--st) + 100px)!important}
+#bar button.glow{border-color:#fff;box-shadow:0 0 8px rgba(255,255,255,.5)}
+.slider{display:flex;align-items:center;gap:10px;padding:4px 0}.slider span{flex:0 0 120px;font-size:15px}.slider input{flex:1;accent-color:#ddd;height:30px}.slider b{font:11px var(--px);width:40px;text-align:right}
+.rep{display:flex;gap:10px;align-items:center;border-bottom:1px solid #1c1c1c;padding:5px 0}.rep span{flex:1}.rep i{font:11px var(--px);font-style:normal;color:#bbb}
+.diffs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.abl{border:1px solid #2a2a2a;padding:6px 10px;margin:6px 0;background:#0b0b0b}.abl.unk{opacity:.75;border-style:dashed}.abl b{font:400 18px var(--sc)}.abl p{margin:3px 0;color:#bbb;font-size:15px}.abl .rk{font:10px var(--px);color:#aaa;margin-left:6px}
+.abl button{min-height:34px;padding:3px 10px;margin-right:6px}
+@media (max-height:460px){#mini{width:90px;height:66px}#track{top:calc(var(--st) + 96px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-height:460px){#dhead .port{width:56px;height:64px}#bar button{min-height:38px;padding:4px 8px}#title h1{font-size:44px}}
 </style>
@@ -143,9 +154,11 @@ textarea{width:100%;height:140px;background:#0b0b0b;color:#ddd;border:1px solid 
 </div>
 
 <div id="bar" hidden>
-  <button data-act="map">Map</button><button data-act="inv">Items</button><button data-act="char">Self</button><button data-act="jour">Journal</button><button data-act="menu">Menu</button>
+  <button data-act="look" title="Show what you can interact with">Look</button><button data-act="map">Map</button><button data-act="inv">Items</button><button data-act="char" id="bchar">Self</button><button data-act="jour">Journal</button><button data-act="menu">Menu</button>
 </div>
 <div id="cbar" hidden></div>
+<canvas id="mini" hidden></canvas>
+<div id="track" hidden></div>
 <div id="log"></div><div id="speech"></div><div id="toasts"></div><div id="banner"></div><div id="surge"></div>
 
 <div id="dlg" hidden><div id="dbox"><div id="dhead"><canvas id="dport" class="port"></canvas><div id="dname"></div></div><div id="dtext"></div><div id="dopts"></div></div></div>
@@ -159,6 +172,7 @@ textarea{width:100%;height:140px;background:#0b0b0b;color:#ddd;border:1px solid 
     <button id="tcont" data-act="cont" hidden>Continue</button>
     <button data-act="new">New Game</button>
     <button id="tload" data-act="load" hidden>Load</button>
+    <button data-act="settings">Settings</button>
     <button data-act="fs">Fullscreen</button>
   </div>
   <div class="foot">Best played in landscape · tap to walk, tap to talk · saves stay on this device</div>
@@ -168,9 +182,13 @@ textarea{width:100%;height:140px;background:#0b0b0b;color:#ddd;border:1px solid 
 <div id="fade"></div>
 
 <script src="js/data.js"></script>
-<script src="js/maps.js"></script>
 <script src="js/art.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/audio.js"></script>
 <script src="js/dialogue.js"></script>
+<script src="js/dlg_city.js"></script>
+<script src="js/dlg_deep.js"></script>
+<script src="js/dlg_shore.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>
