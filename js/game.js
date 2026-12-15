@@ -315,6 +315,10 @@ function reachable(n){const key=PL.x+','+PL.y+','+n+','+M.ents.filter(e=>!e.dead
 const floats=[],bubbles=[];let lookT=0;
 function float(e,txt,kind){if(!e)return;floats.push({e,txt,kind:kind||0,t:0,dx:(R()-0.5)*10})}
 function bubble(e,txt,dur){for(let i=bubbles.length-1;i>=0;i--)if(bubbles[i].e===e)bubbles.splice(i,1);bubbles.push({e,txt,t:0,dur:dur||4})}
+// hidden extras: loose items, chests and caches, notes and scrawls
+const isSecret=e=>e.kind==='item'||e.kind==='chest'||e.spr==='note';
+const LOOKLV={all:'everything, secrets too',nosecret:'everything but secrets',off:'off'};
+function applyLookOpt(){if(!LOOKLV[OPT.look])OPT.look='all';const b=document.querySelector('#bar [data-act="look"]');if(b)b.hidden=OPT.look==='off';if(OPT.look==='off')lookT=0}
 function wrapText(g,t,maxw){const words=t.split(' '),lines=[];let cur='';for(const w of words){const n=cur?cur+' '+w:w;if(g.measureText(n).width>maxw&&cur){lines.push(cur);cur=w}else cur=n}if(cur)lines.push(cur);return lines}
 function drawOverlay(ox0,oy0){const w=ov.width,h=ov.height;ox.clearRect(0,0,w,h);if(!M||MODE==='title')return;
   const sc=PS*DPR,toS=(u,dy)=>{const [wx,wy]=wpos(u.rx,u.ry);return [(wx+ox0)*sc,(wy+oy0+dy)*sc]};
@@ -322,7 +326,7 @@ function drawOverlay(ox0,oy0){const w=ov.width,h=ov.height;ox.clearRect(0,0,w,h)
   // labels: look mode, nearby exits
   ox.font=`${Math.round(10*DPR)}px Silkscreen, monospace`;
   for(const e of M.ents){if(e.dead||e.hidden||e.kind==='foe'&&!lookT)continue;const vis_=isVis(e.x,e.y)||(e.kind!=='npc'&&e.kind!=='foe'&&isSeen(e.x,e.y));if(!vis_)continue;
-    const near=PL&&cheb(e,PL)<=6;let show=lookT>0&&(!e.folk||near);if(e.kind==='portal'&&near)show=true;if(!show)continue;
+    const near=PL&&cheb(e,PL)<=6;let show=lookT>0&&(!e.folk||near)&&(OPT.look!=='nosecret'||!isSecret(e));if(e.kind==='portal'&&near)show=true;if(!show)continue;
     const nm=e.kind==='foe'?e.name:e.kind==='item'?ITEMS[e.item].n:(e.n||e.name||'');if(!nm)continue;
     const [sx,sy]=toS(e,e.kind==='item'?-10:-44);ox.globalAlpha=e.kind==='portal'&&!lookT?0.75:1;ox.lineWidth=3*DPR;ox.strokeStyle='#000';ox.strokeText(nm,sx,sy);ox.fillStyle=e.kind==='portal'?'#fff':e.kind==='foe'?'#bbb':'#e8e8e8';ox.fillText(nm,sx,sy)}
   ox.globalAlpha=1;
@@ -761,6 +765,7 @@ function settingsHTML(){return `<h3>Sound</h3>${volRow('master','Master')}${volR
   <div class="slider"><span>Zoom</span><input type="range" min="70" max="200" value="${Math.round(OPT.zoom*100)}" data-opt="zoom"><b id="vv_zoom">${Math.round(OPT.zoom*100)}</b></div>
   <div class="row"><button data-act="dith">Dithering: ${OPT.dither?'on':'off'}</button><button data-act="minit">Minimap: ${OPT.mini?'on':'off'}</button><button data-act="fs">Fullscreen</button></div>
   <h3>Guidance</h3><div class="row">${guideBtns()}</div>
+  <div class="row"><button data-act="looklv">Look: ${LOOKLV[OPT.look]||LOOKLV.all}</button></div>
   <p class="dim">Tip: pinch with two fingers to zoom. Press and hold on someone to see who they are.</p>`}
 function openSettings(){panel('Settings',settingsHTML()+`<div class="row"><button data-act="${S&&S.started?'menu':'close'}">Back</button></div>`)}
 function openMenu(){const meta=saveMeta();if(!(S&&S.started)){const sl=['auto',1,2,3].map(n=>{const m=meta[n];return `<div class="slotrow"><span>${n==='auto'?'Autosave':'Slot '+n}: ${m?esc(m.name)+' · L'+m.lvl+' · '+esc(m.where)+(m.diff?' · '+DIFF[m.diff].n:''):'empty'}</span><button data-load="${n}" ${m?'':'disabled'}>Load</button></div>`}).join('');panel('Load',sl+`<div class="row"><button data-act="import">Import code</button><button data-act="close">Back</button></div>`);return}
@@ -937,7 +942,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     case 'cont':loadSlot($('tcont').dataset.slot);break;
     case 'load':openMenu();break;
     case 'settings':$('title').hidden=true;openSettings();break;
-    case 'look':lookT=4;break;
+    case 'look':if(OPT.look!=='off')lookT=4;break;
+    case 'looklv':{const o=['all','nosecret','off'];OPT.look=o[(o.indexOf(OPT.look)+1)%3];saveOpt();applyLookOpt();toast('Look: '+LOOKLV[OPT.look]+'.');S&&S.started?openMenu():openSettings();break}
     case 'inv':invSel=null;openInv();break;case 'char':openChar();break;case 'jour':openJournal();break;case 'map':openMap();break;case 'menu':openMenu();break;
     case 'close':closePanel();break;
     case 'equip':equip(invSel);break;case 'use':useItem(invSel);if(MODE==='panel')openInv();break;
@@ -961,9 +967,9 @@ function openCItems(){const list=S.inv.map((x,k)=>{const it=ITEMS[x.id];if(it.sl
   panel('Use an item',`<div class="inv">${list||'<p class="dim">Nothing usable.</p>'}</div>`)}
 function goFS(){const el=document.documentElement;const f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){try{const p=f.call(el);if(p&&p.catch)p.catch(()=>toast('Fullscreen is not allowed here. On iPhone, use Share → Add to Home Screen.'))}catch(e){toast('Fullscreen is not allowed here.')}}else toast('On iPhone, use Share → Add to Home Screen for fullscreen.')}
 document.addEventListener('keydown',e=>{if(MODE==='dlg'&&/^[1-9]$/.test(e.key))pickOpt(+e.key-1);if(e.key==='Escape'&&MODE==='panel')closePanel();if(MODE==='pages'&&(e.key===' '||e.key==='Enter'))$('pages').click();
-  if(MODE==='play'&&S&&S.combat&&e.key==='e')$('cbar').querySelector('.end')?.click();if(MODE==='play'&&e.key==='l')lookT=4});
+  if(MODE==='play'&&S&&S.combat&&e.key==='e')$('cbar').querySelector('.end')?.click();if(MODE==='play'&&e.key==='l'&&OPT.look!=='off')lookT=4});
 addEventListener('pagehide',()=>{try{if(S&&S.started&&MODE!=='pages')autosave()}catch(e){}audioPause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){try{if(S&&S.started)autosave()}catch(e){}audioPause()}else{flushArt();audioResume()}});
 addEventListener('pageshow',()=>{flushArt();audioResume()});addEventListener('blur',()=>audioPause());addEventListener('focus',()=>{if(!document.hidden)audioResume()});
 
-resize();showTitle();requestAnimationFrame(frame);
+resize();applyLookOpt();showTitle();requestAnimationFrame(frame);

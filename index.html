@@ -42,7 +42,8 @@ h2{font:400 26px/1.1 var(--sc);margin:4px 0 10px}h3{font:400 18px/1.2 var(--sc);
 #cohv{font-size:9px;letter-spacing:1px;color:#ccc}
 
 #bar{position:fixed;left:0;right:0;bottom:0;padding:6px calc(var(--sr) + 6px) calc(var(--sb) + 6px) calc(var(--sl) + 6px);display:flex;gap:6px;justify-content:center;z-index:5;pointer-events:none}
-#bar button{pointer-events:auto;background:rgba(0,0,0,.78);font:15px var(--sc);flex:0 1 96px}
+#bar button{pointer-events:auto;background:rgba(0,0,0,.78);font:15px var(--sc);font-size:clamp(11px,3.5vw,15px);flex:1 1 0;max-width:96px;min-width:0;padding:8px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar button[hidden]{display:none}
 #cbar{position:fixed;left:0;right:0;bottom:0;padding:6px calc(var(--sr) + 6px) calc(var(--sb) + 6px) calc(var(--sl) + 6px);z-index:6;background:linear-gradient(transparent,rgba(0,0,0,.85) 30%)}
 .cstat{font:11px var(--px);text-align:center;margin-bottom:5px;color:#ddd}
 .crow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.crow button{flex:none;font:14px/1.1 var(--sc);background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center}

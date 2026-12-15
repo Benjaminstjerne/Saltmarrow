@@ -1,5 +1,5 @@
 // ===== AUDIO: generative area music, ambience and sound effects (WebAudio) =====
-const OPT={dither:true,zoom:1,bright:1,mini:true,guide:true,miniGuide:true,vol:{master:0.7,music:0.35,sfx:0.6,amb:0.5},sound:true};
+const OPT={dither:true,zoom:1,bright:1,mini:true,guide:true,miniGuide:true,look:'all',vol:{master:0.7,music:0.35,sfx:0.6,amb:0.5},sound:true};
 try{const o=JSON.parse(localStorage.getItem('saltmarrow.opt')||'{}');Object.assign(OPT,o);OPT.vol=Object.assign({master:0.7,music:0.35,sfx:0.6,amb:0.5},o.vol||{})}catch(e){}
 const saveOpt=()=>{try{localStorage.setItem('saltmarrow.opt',JSON.stringify(OPT))}catch(e){}};
 
