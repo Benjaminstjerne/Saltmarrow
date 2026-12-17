@@ -141,7 +141,7 @@ ART.cliff=function(side,tx,ty,kind){const fl=kind==='flesh',k=side+tx+'_'+ty+(fl
     if(!fl&&t===14){set(ox+2,oy,255)}}
   g.putImageData(id,0,0);ART.cliffC[k]=c;return c};
 // ---------- the sea pouring off the edge of the world ----------
-ART.fall=function(side,tx,ty,fr){const k=side+tx+'_'+ty+'_'+fr;if(ART.cliffC[k])return ART.cliffC[k];
+ART.fall=function(side,tx,ty,fr,kind){if(kind==='hush')return ART.mistfall(side,tx,ty,fr);const k=side+tx+'_'+ty+'_'+fr;if(ART.cliffC[k])return ART.cliffC[k];
   const MAXD=110,c=mkC(16,8+MAXD),g=c.getContext('2d'),id=g.createImageData(16,8+MAXD),d=id.data,dark=side==='r'?0.7:1;
   const U0=(tx-ty)*16+(side==='l'?-16:0);
   for(let px=0;px<16;px++){const top=side==='l'?px*0.5:8-px*0.5,u=U0+px,D=70+30*vnoise(u/17,2,8),col=hash(u,0,21),sp=0.7+col*0.6;
@@ -151,6 +151,22 @@ ART.fall=function(side,tx,ty,fr){const k=side+tx+'_'+ty+'_'+fr;if(ART.cliffC[k])
       if(hash(u,Math.floor((dd-fr*1.5)/3),4)>0.93)v=230;// glints
       v*=(1-dd/D*0.5)*dark;const i=(y*16+px)*4;d[i]=d[i+1]=d[i+2]=Math.max(0,Math.min(255,v));d[i+3]=255}}
   g.putImageData(id,0,0);ART.cliffC[k]=c;return c};
+// the edge of the Hush does not drop into water: the lake thins into fog, and the fog pours over the brink,
+// carrying the things people stopped remembering with it (letters, pages, a photograph turning over)
+ART.mistfall=function(side,tx,ty,fr){const k='m'+side+tx+'_'+ty+'_'+fr;if(ART.cliffC[k])return ART.cliffC[k];
+  const MAXD=120,c=mkC(16,8+MAXD),g=c.getContext('2d'),id=g.createImageData(16,8+MAXD),d=id.data,dark=side==='r'?0.78:1;
+  const U0=(tx-ty)*16+(side==='l'?-16:0);
+  for(let px=0;px<16;px++){const top=side==='l'?px*0.5:8-px*0.5,u=U0+px,D=60+44*vnoise(u/23,3,12);
+    for(let y=Math.ceil(top);y<top+D;y++){const dd=y-top,f=dd/D;
+      const wisp=vnoise(u/9+Math.sin(dd/30)*0.6,(dd-fr*0.8)/14,31),a=(1-f)*(1-f)*(wisp*wisp*1.1);if(a<0.06)continue;
+      const v=(dd<3?210:96+wisp*110)*dark,i=(y*16+px)*4;d[i]=d[i+1]=d[i+2]=Math.max(0,Math.min(255,v));d[i+3]=Math.round(Math.min(1,a)*235)}}
+  g.putImageData(id,0,0);
+  // paper falling with it, tumbling: some caught at the lip, some halfway down
+  for(let j=0;j<3;j++){const h=hash(tx*7+j,ty*13,side==='l'?5:6);if(h<0.45)continue;const x=Math.floor(hash(tx,ty+j,17)*13),D=90;
+    const dd=((h*D)+fr*2.2)%D,y=Math.floor((side==='l'?x*0.5:8-x*0.5)+dd),flip=(fr+j)%3;
+    g.fillStyle=gr(Math.round((240-dd)*dark));if(flip===0)g.fillRect(x,y,3,2);else if(flip===1)g.fillRect(x+1,y,1,3);else g.fillRect(x,y+1,3,1);
+    if(flip===0&&dd<60){g.fillStyle=gr(110);g.fillRect(x+1,y,1,1)}}
+  ART.cliffC[k]=c;return c};
 // ---------- walls ----------
 ART.wall=function(type,variant){
   const key='w'+type+variant;if(ART.cache[key])return ART.cache[key];

@@ -160,7 +160,7 @@ function render(){
       if(A||Bb){const ph=Math.sin(T*1.3+x*0.7+y*0.3);cx.fillStyle=gr(232);for(let k=0;k<8;k++){const u=(k+0.5)/8,off=2+ph*2+((k+x)%3);
         if(A)cx.fillRect(Math.round(sx+16+u*16-off*0.9),Math.round(sy+u*8+off*0.45),2,1);if(Bb)cx.fillRect(Math.round(sx+u*16+off*0.9),Math.round(sy+8-u*8+off*0.45),2,1)}}}
     const v=vis(x,y);
-    if(M.def.cliffs){const nb=T_(x,y+1),nr=T_(x+1,y),cl=!nb||nb.void,cr=!nr||nr.void;const wet=t.f==='water'||t.f==='shallow';if(cl)cx.drawImage(wet?ART.fall('l',x,y,Math.floor(T*10)%6):ART.cliff('l',x,y,M.def.cliffs),sx,sy+8);if(cr)cx.drawImage(wet?ART.fall('r',x,y,Math.floor(T*10)%6):ART.cliff('r',x,y,M.def.cliffs),sx+16,sy);
+    if(M.def.cliffs){const nb=T_(x,y+1),nr=T_(x+1,y),cl=!nb||nb.void,cr=!nr||nr.void;const wet=t.f==='water'||t.f==='shallow';if(cl)cx.drawImage(wet?ART.fall('l',x,y,Math.floor(T*10)%6,M.def.cliffs):ART.cliff('l',x,y,M.def.cliffs),sx,sy+8);if(cr)cx.drawImage(wet?ART.fall('r',x,y,Math.floor(T*10)%6,M.def.cliffs):ART.cliff('r',x,y,M.def.cliffs),sx+16,sy);
       if(v&&(cl||cr)){vx.globalCompositeOperation='source-over';vx.fillStyle='#fff';if(cl)vx.fillRect(sx,sy+8,16,118);if(cr)vx.fillRect(sx+16,sy+8,16,118);CLF.push([x,y,sx,sy,cl,cr])}}
 vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff';vx.beginPath();vx.moveTo(sx+16,sy);vx.lineTo(sx+32,sy+8);vx.lineTo(sx+16,sy+16);vx.lineTo(sx,sy+8);vx.fill()}
   // exits
@@ -792,23 +792,23 @@ function openRest(e){if(S.combat)return;MODE='panel';S.rest={map:M.id,x:PL.x,y:P
   panel(e.n||'Shrine',`<p><em>You sit by the small flame. The wind drops. For a while nothing wants anything from you.</em></p><div class="row"><button data-act="rest">Rest (restore HP & Will, clear Entropy, save)</button></div><p class="dim">If you come apart, you will be rewritten here.</p>`)}
 function doRest(){S.pc.hp=maxHP();S.pc.will=maxWill();S.ent=0;S.pc.tmp={};PL.st={};PL.sv={};saveSlot('auto');sfx('rest');closePanel();toast('You rest. Saved.');hud();
   if(fl('hesper')&&R()<0.6)banter(hesperLine())}
-function guideBtns(){return `<button data-act="guide">Goal marker &amp; arrow: ${OPT.guide!==false?'on':'off'}</button><button data-act="miniguide">Goal on minimap: ${OPT.miniGuide!==false?'on':'off'}</button>`}
+function guideBtns(){return `<button data-act="minit">Minimap: ${OPT.mini?'on':'off'}</button><button data-act="guide">Goal marker &amp; arrow: ${OPT.guide!==false?'on':'off'}</button><button data-act="miniguide">Goal on minimap: ${OPT.miniGuide!==false?'on':'off'}</button>`}
 function volRow(k,n){return `<div class="slider"><span>${n}</span><input type="range" min="0" max="100" value="${Math.round(OPT.vol[k]*100)}" data-vol="${k}"><b id="vv_${k}">${Math.round(OPT.vol[k]*100)}</b></div>`}
 function settingsHTML(){return `<h3>Sound</h3>${volRow('master','Master')}${volRow('music','Music')}${volRow('sfx','Effects')}${volRow('amb','Ambience')}
   <div class="row"><button data-act="snd">Sound: ${OPT.sound!==false?'on':'off'}</button></div>
   <h3>Display</h3><div class="slider"><span>Brightness</span><input type="range" min="70" max="150" value="${Math.round((OPT.bright||1)*100)}" data-opt="bright"><b id="vv_bright">${Math.round((OPT.bright||1)*100)}</b></div>
   <div class="slider"><span>Zoom</span><input type="range" min="70" max="200" value="${Math.round(OPT.zoom*100)}" data-opt="zoom"><b id="vv_zoom">${Math.round(OPT.zoom*100)}</b></div>
-  <div class="row"><button data-act="dith">Dithering: ${OPT.dither?'on':'off'}</button><button data-act="minit">Minimap: ${OPT.mini?'on':'off'}</button><button data-act="fs">Fullscreen</button></div>
-  <h3>Guidance</h3><div class="row">${guideBtns()}</div>
+  <div class="row"><button data-act="dith">Dithering: ${OPT.dither?'on':'off'}</button><button data-act="fs">Fullscreen</button></div>
+  <h3>Map &amp; guidance</h3><div class="row">${guideBtns()}</div>
   <div class="row"><button data-act="looklv">Look: ${LOOKLV[OPT.look]||LOOKLV.all}</button></div>
   <p class="dim">Tip: pinch with two fingers to zoom. Press and hold on someone to see who they are.</p>`}
 function openSettings(){panel('Settings',settingsHTML()+`<div class="row"><button data-act="${S&&S.started?'menu':'close'}">Back</button></div>`)}
-function openMenu(){const meta=saveMeta();if(!(S&&S.started)){const sl=['auto',1,2,3].map(n=>{const m=meta[n];return `<div class="slotrow"><span>${n==='auto'?'Autosave':'Slot '+n}: ${m?esc(m.name)+' · L'+m.lvl+' · '+esc(m.where)+(m.diff?' · '+DIFF[m.diff].n:''):'empty'}</span><button data-load="${n}" ${m?'':'disabled'}>Load</button></div>`}).join('');panel('Load',sl+`<div class="row"><button data-act="import">Import code</button><button data-act="close">Back</button></div>`);return}
+function openMenu(){const meta=saveMeta();if(!(S&&S.started)){const sl=['auto',1,2,3].map(n=>{const m=meta[n];return `<div class="slotrow"><span>${n==='auto'?'Autosave':'Slot '+n}: ${m?esc(m.name)+' · L'+m.lvl+' · '+esc(m.where)+(m.diff?' · '+DIFF[m.diff].n:''):'empty'}</span><button data-load="${n}" ${m?'':'disabled'}>Load</button></div>`}).join('');panel('Load',sl+`<div class="row"><button data-act="backups">Backups &amp; save files</button><button data-act="import">Import code</button><button data-act="close">Back</button></div>`);return}
   const shrineOnly=DF().shrineOnly;
   const slots=[1,2,3].map(n=>{const m=meta[n];return `<div class="slotrow"><span>Slot ${n}: ${m?esc(m.name)+' · L'+m.lvl+' · '+esc(m.where)+' · '+new Date(m.t).toLocaleString():'empty'}</span><button data-save="${n}" ${S.combat||shrineOnly?'disabled':''}>Save</button><button data-load="${n}" ${m?'':'disabled'}>Load</button></div>`}).join('');
   panel('Menu',`<h3>Save & load</h3>${shrineOnly?'<p class="dim">Godlike: the game saves only when you rest at a shrine.</p>':''}${slots}<div class="slotrow"><span>Autosave: ${meta.auto?esc(meta.auto.name)+' · '+new Date(meta.auto.t).toLocaleString():'none'}</span><button data-load="auto" ${meta.auto?'':'disabled'}>Load</button></div>
-  <p class="dim">Saves live in this browser on this device. Copy a backup code to keep a save safe or move it elsewhere.</p>
-  <div class="row"><button data-act="export">Copy backup code</button><button data-act="import">Import code</button></div>
+  <p class="dim">Saves live in this browser on this device. Backups keep earlier copies; a save file keeps one safe anywhere.</p>
+  <div class="row"><button data-act="backups">Backups &amp; save files</button></div>
   ${settingsHTML()}
   <h3>Hesper</h3><div class="row"><button data-act="hes" ${fl('hesper')?'':'disabled'}>Talk to Hesper</button></div>
   <div class="row"><button data-act="quit">Save & quit to title</button></div>`)}
@@ -817,12 +817,28 @@ function openMenu(){const meta=saveMeta();if(!(S&&S.started)){const sl=['auto',1
 const SK='saltmarrow.';
 function saveMeta(){try{return JSON.parse(localStorage.getItem(SK+'meta')||'{}')}catch(e){return {}}}
 function snapshot(){saveMapState();S.px=PL.x;S.py=PL.y;const c=S.combat;S.combat=null;const d=JSON.stringify(S);S.combat=c;return d}
-function saveSlot(n){try{const data=snapshot();localStorage.setItem(SK+'slot'+n,data);const m=saveMeta();m[n]={name:S.pc.name,lvl:S.pc.lvl,where:PLANES[S.map].n,t:Date.now(),diff:S.diff};localStorage.setItem(SK+'meta',JSON.stringify(m));if(n!=='auto')toast('Saved to slot '+n);return true}catch(e){toast('Could not save on this device.');return false}}
+function saveSlot(n){try{const data=snapshot();localStorage.setItem(SK+'slot'+n,data);backupPush(data);const m=saveMeta();m[n]={name:S.pc.name,lvl:S.pc.lvl,where:PLANES[S.map].n,t:Date.now(),diff:S.diff};localStorage.setItem(SK+'meta',JSON.stringify(m));if(n!=='auto')toast('Saved to slot '+n);return true}catch(e){toast('Could not save on this device.');return false}}
 function autosave(){if(S&&S.started&&!S.combat&&!S.ended&&MODE!=='dead'&&(!DF().shrineOnly||S.atShrine))saveSlot('auto')}
 function loadSlot(n){try{const d=localStorage.getItem(SK+'slot'+n);if(!d){toast('Nothing saved there.');return}loadData(d)}catch(e){toast('That save could not be read.')}}
 function loadData(d){const s=JSON.parse(d);if(!s.pc)throw 0;if(!s.v||s.v<2){toast('That save is from an older version of Saltmarrow and cannot be loaded.');return}
   S=s;S.pc.tmp=S.pc.tmp||{};S.pc.bonusSk=S.pc.bonusSk||{};S.rep=S.rep||{};S.started=1;S.combat=null;M=null;PL=null;
   $('panel').hidden=true;$('title').hidden=true;$('cc').hidden=true;$('pages').hidden=true;MODE='play';enterMap(S.map,'@');$('hud').hidden=false;cbar();hud();toast('Loaded.')}
+// rolling backups: every save also keeps a copy; the newest few are kept, at most one per ten minutes after the first
+function backupList(){try{return JSON.parse(localStorage.getItem(SK+'baks')||'[]')}catch(e){return []}}
+function backupPush(data){try{const L=backupList(),now=Date.now();
+  if(L.length&&now-L[0].t<10*60e3){localStorage.setItem(SK+'bak'+L[0].id,data);L[0].t=now;L[0].lvl=S.pc.lvl;L[0].where=PLANES[S.map].n}
+  else{const id=(now%1e9).toString(36);localStorage.setItem(SK+'bak'+id,data);L.unshift({id,t:now,name:S.pc.name,lvl:S.pc.lvl,where:PLANES[S.map].n});
+    while(L.length>5){const o=L.pop();localStorage.removeItem(SK+'bak'+o.id)}}
+  localStorage.setItem(SK+'baks',JSON.stringify(L))}catch(e){}}
+function openBackups(){const L=backupList();panel('Backups',`<p class="dim">Saltmarrow keeps copies of your last saves, one every ten minutes of play. You can also download your save as a file and keep it in Files or iCloud.</p>`+
+  (L.length?L.map(b=>`<div class="slotrow"><span>${esc(b.name)} · L${b.lvl} · ${esc(b.where)} · ${new Date(b.t).toLocaleString()}</span><button data-bak="${b.id}">Restore</button></div>`).join(''):'<p class="dim">No backups yet. They appear after the next save.</p>')+
+  `<div class="row">${S&&S.started?'<button data-act="savefile">Download save file</button>':''}<button data-act="loadfile">Load save file</button></div><div class="row">${S&&S.started?'<button data-act="export">Copy backup code</button>':''}<button data-act="import">Import code</button></div><div class="row"><button data-act="${S&&S.started?'menu':'close'}">Back</button></div>`)}
+function saveFile(){try{const blob=new Blob([snapshot()],{type:'application/json'}),a=document.createElement('a'),d=new Date();
+  a.href=URL.createObjectURL(blob);a.download=`saltmarrow-${S.pc.name.replace(/[^\w-]+/g,'_')}-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.json`;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast('Save file made.')}catch(e){toast('Could not make the file here. Use the backup code instead.')}}
+function loadFile(){const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json,text/plain';
+  inp.onchange=()=>{const f=inp.files&&inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{let t=String(r.result).trim();if(t[0]!=='{')t=decodeURIComponent(escape(atob(t)));loadData(t)}catch(e){toast('That file could not be read.')}};r.readAsText(f)};inp.click()}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 function exportCode(){const code=btoa(unescape(encodeURIComponent(snapshot())));panel('Backup code',`<p class="dim">Keep this text somewhere safe. Paste it into Import to restore.</p><textarea id="codeta" readonly>${code}</textarea><div class="row"><button data-act="copycode">Copy</button><button data-act="menu">Back</button></div>`)}
 function importCode(){panel('Import',`<p class="dim">Paste a backup code.</p><textarea id="codeta"></textarea><div class="row"><button data-act="doimport">Load it</button><button data-act="${S&&S.started?'menu':'close'}">Back</button></div>`)}
 
@@ -962,6 +978,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(d.sell!=null){const x=S.inv[+d.sell],it=ITEMS[x.id];S.chits+=Math.ceil(it.v/2);sfx('coin');if(x.q>1)x.q--;else S.inv.splice(+d.sell,1);openShop();return}
   if(d.save){saveSlot(+d.save);openMenu();return}
   if(d.load){loadSlot(d.load);return}
+  if(d.bak){try{const t=localStorage.getItem(SK+'bak'+d.bak);if(!t){toast('That backup is gone.');return}loadData(t)}catch(e){toast('That backup could not be read.')}return}
   if(d.ciu!=null){const k=+d.ciu;closePanel();useItem(k);return}
   if(d.ccDiff){CC.diff=d.ccDiff;renderCC();return}if(d.ccRace){CC.race=d.ccRace;CC._skset=0;renderCC();return}if(d.ccCls){CC.cls=d.ccCls;CC._skset=0;renderCC();return}if(d.ccCreed){CC.creed=d.ccCreed;renderCC();return}if(d.ccBg){CC.bg=d.ccBg;renderCC();return}
   if(d.ccUp){if(CC.pool>0&&CC.base[d.ccUp]<18){CC.base[d.ccUp]++;CC.pool--;renderCC()}return}
@@ -991,11 +1008,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     case 'rest':doRest();break;
     case 'snd':OPT.sound=OPT.sound===false;saveOpt();audioInit();setVol();S&&S.started?openMenu():openSettings();break;
     case 'dith':OPT.dither=!OPT.dither;saveOpt();S&&S.started?openMenu():openSettings();break;
-    case 'minit':OPT.mini=!OPT.mini;saveOpt();S&&S.started?openMenu():openSettings();break;
+    case 'minit':OPT.mini=!OPT.mini;saveOpt();toast('Minimap '+(OPT.mini?'on':'off')+'.');if($('mapc'))openMap();else S&&S.started?openMenu():openSettings();break;
     case 'guide':case 'miniguide':{const k=d.act==='guide'?'guide':'miniGuide';OPT[k]=OPT[k]===false;saveOpt();toast(k==='guide'?`Goal marker ${OPT.guide?'on':'off'}.`:`Minimap goal ${OPT.miniGuide?'on':'off'}.`);
       if($('mapc'))openMap();else S&&S.started?openMenu():openSettings();break}
     case 'fs':goFS();break;
-    case 'export':exportCode();break;case 'import':importCode();break;
+    case 'export':exportCode();break;case 'backups':openBackups();break;case 'savefile':saveFile();break;case 'loadfile':loadFile();break;case 'import':importCode();break;
     case 'copycode':{const ta=$('codeta');ta.select();(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(()=>toast('Copied.')).catch(()=>{try{document.execCommand('copy');toast('Copied.')}catch(e){toast('Select the text and copy it by hand.')}});break}
     case 'doimport':try{loadData(decodeURIComponent(escape(atob($('codeta').value.trim()))))}catch(e){toast('That code could not be read.')}break;
     case 'hes':closePanel();openDlg('hesper',{n:'Hesper Vaunt',id:'hesper',spr:'hesper'});break;
