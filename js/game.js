@@ -79,7 +79,7 @@ function buildMap(id){
     if(e.kind==='portal'&&!e.light)e.light=1.4;
     m.ents.push(e)}
   if(ms)for(const e of m.ents){const s=ms.e[e.id];if(!s)continue;if(s.dead)e.dead=1;if(s.gone)e.gone=1;if(s.opened)e.opened=1;if(s.hostile)makeHostile(e,true,m);if(s.hp!=null&&e.kind==='foe')e.hp=Math.min(e.maxhp,s.hp)}
-  for(const e of m.ents)if(e.light)m.lights.push({e,r:e.light,i:1});
+  for(const e of m.ents)if(e.light&&!(e.id==='hesperlamp'&&fl('hesper')))m.lights.push({e,r:e.light,i:1});// Hesper's lamp goes dark once he is out
   return m;
 }
 function setupFoe(e,foeId){const f=FOES[foeId],D=DF();Object.assign(e,{kind:'foe',foe:foeId,fd:f,name:f.n,maxhp:Math.round(f.hp*D.hp),undead:f.undead,truename:f.truename,cd:0});e.hp=e.maxhp}
@@ -275,7 +275,7 @@ function drawRibs(){const key=W+'x'+H;
   if(!RIBC||RIBC.key!==key){const sn=H/340,sf=H*0.72/340;
     RIBC={key,bg:mkC(W,H),near:[ribSprite(sn,0.82,3),ribSprite(sn,0.72,11)],far:[ribSprite(sf,0.4,5),ribSprite(sf,0.34,17)],spN:spineSprite(sn,0.8),spF:spineSprite(sf,0.4)}}
   const R_=RIBC,g=R_.bg.getContext('2d');g.globalCompositeOperation='source-over';g.globalAlpha=1;
-  const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#0c0c0c');sky.addColorStop(0.5,'#050505');sky.addColorStop(1,'#000');g.fillStyle=sky;g.fillRect(0,0,W,H);WORLD.skyDraw(g,W,H,cam.x);
+  const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#0c0c0c');sky.addColorStop(0.5,'#050505');sky.addColorStop(1,'#000');g.fillStyle=sky;g.fillRect(0,0,W,H);WORLD.skyDraw(g,W,H,cam.x,'dark');
   const row=(arr,sp,par,top,spn,sy)=>{const sw_=arr[0].width,n=Math.ceil((W+sw_)/sp)+1,span=n*sp;
     for(let i=0;i<n;i++){const x=((i*sp-cam.x*par)%span+span)%span-sw_;const img=arr[i%2];g.drawImage(img,Math.round(x),Math.round(top))}
     const vw=spn.width,m=Math.ceil(W/vw)+2;for(let i=0;i<m;i++){const x=((i*vw-cam.x*par)%(m*vw)+m*vw)%(m*vw)-vw;g.drawImage(spn,Math.round(x),Math.round(sy))}};
@@ -311,7 +311,7 @@ function spriteFor(e){const sp=humSpec(e);
   const spr=e.kind==='foe'?e.fd.spr:(e.def.foe?FOES[e.def.foe].spr:null);if(!spr)return null;
   const fr=e.moving?2+(Math.floor(T*7+e.ph)%2):Math.floor(T*1.6+e.ph)%2;return ART.foeFrame(spr,fr)}
 // how tall each kind of thing stands, so its name floats just above it
-const THINGH={heart:40,rib:46,tower:48,way:38,rift:36,cabinet:22,gate:28,grave_new:14,stair:10,shrine:26,hlamp:30,lectern:20,door:30,chest:12,sack:10,nest:10,book:8,note:6,fwell:16,pool:5,shaft:10,mirror:30,
+const THINGH={heart:40,rib:14,tower:150,way:38,rift:36,cabinet:22,gate:28,grave_new:14,stair:10,shrine:26,hlamp:30,lectern:20,door:30,chest:12,sack:10,nest:10,book:8,note:6,fwell:14,pool:5,rockpool:5,shaft:42,mirror:30,
   archivist:34,ghostship:44,statue_glass:36,glow:6,scribble:14,spear:34,salt:8,cracks:6,ledger:16,dice:14,sand:8,bottle:8,nineseal:22,orrery:26,sign:22,net:10};
 function spriteTop(img){try{const w=img.width,h=img.height,d=img.getContext?img.getContext('2d').getImageData(0,0,w,h).data:null;if(!d)return 0;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>40)return y}catch(err){}return 0}

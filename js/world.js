@@ -44,7 +44,7 @@ function hull(P){P=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=
   up.pop();lo.pop();return lo.concat(up)}
 // ---- the sky behind everything: sun or moon, stars, birds crossing ----
 WORLD.skyDraw=(g,w,h,par,behind)=>{if(!WORLD.sky())return;const T0=WORLD.time();
-  const daySky=()=>{if(T0.dl<=0.01&&T0.tw<0.05)return;const v=Math.round(40+110*T0.dl+30*T0.tw),a=Math.min(1,T0.dl+T0.tw*0.6);const gg=g.createLinearGradient(0,0,0,h);gg.addColorStop(0,`rgba(${v},${v},${v},${a.toFixed(3)})`);gg.addColorStop(0.7,`rgba(${v*0.6|0},${v*0.6|0},${v*0.6|0},${a.toFixed(3)})`);gg.addColorStop(1,`rgba(${v*0.35|0},${v*0.35|0},${v*0.35|0},${a.toFixed(3)})`);g.fillStyle=gg;g.fillRect(0,0,w,h)};
+  const daySky=()=>{if(behind==='dark'||T0.dl<=0.01&&T0.tw<0.05)return;/* the ribs keep their black sky */const v=Math.round(40+110*T0.dl+30*T0.tw),a=Math.min(1,T0.dl+T0.tw*0.6);const gg=g.createLinearGradient(0,0,0,h);gg.addColorStop(0,`rgba(${v},${v},${v},${a.toFixed(3)})`);gg.addColorStop(0.7,`rgba(${v*0.6|0},${v*0.6|0},${v*0.6|0},${a.toFixed(3)})`);gg.addColorStop(1,`rgba(${v*0.35|0},${v*0.35|0},${v*0.35|0},${a.toFixed(3)})`);g.fillStyle=gg;g.fillRect(0,0,w,h)};
   if(!behind)daySky();
   // stars between the ribs at night
   if(T0.dl<0.6){const a=(0.6-T0.dl)/0.6;for(let i=0;i<70;i++){const x=((hash(i,1,5)*w*1.6-par*0.03)%w+w)%w,y=hash(i,2,5)*h*0.62,tw_=0.5+0.5*Math.sin(T*(1+hash(i,3,5)*3)+i);
@@ -63,24 +63,31 @@ WORLD.skyDraw=(g,w,h,par,behind)=>{if(!WORLD.sky())return;const T0=WORLD.time();
 // tint for a sky-background canvas: darker at night, warm-pale at noon, light shafts between the ribs by day
 WORLD.skyTint=(g,w,h)=>{if(!WORLD.sky())return;const T0=WORLD.time();g.globalCompositeOperation='source-atop';
   if(T0.dl<1){g.fillStyle=`rgba(0,0,0,${((1-T0.dl)*0.5).toFixed(3)})`;g.fillRect(0,0,w,h)}
-  if(T0.dl>0.05){g.globalCompositeOperation='lighter';const sp=w*(0.9-0.8*((T0.phi%(2*Math.PI))/Math.PI));
+  if(false&&T0.dl>0.05){g.globalCompositeOperation='lighter';/* light shafts greyed the ribs */const sp=w*(0.9-0.8*((T0.phi%(2*Math.PI))/Math.PI));
     for(let i=0;i<4;i++){const x=sp+(i-1.5)*w*0.22,a=0.05*T0.dl*(0.6+0.4*Math.sin(T*0.3+i));const gg=g.createLinearGradient(x,0,x-w*0.3,h);gg.addColorStop(0,`rgba(255,255,255,${a.toFixed(3)})`);gg.addColorStop(1,'rgba(255,255,255,0)');
       g.fillStyle=gg;g.beginPath();g.moveTo(x-14,0);g.lineTo(x+14,0);g.lineTo(x-w*0.3+40,h);g.lineTo(x-w*0.3-40,h);g.closePath();g.fill()}}
   g.globalCompositeOperation='source-over'};
 // ---- weather on screen ----
 WORLD.drawWeather=(ox0,oy0)=>{if(!WORLD.sky())return;const W_=WORLD.weather().w,T0=WORLD.time();
-  // cloud shadows sweeping over the ground by day
-  if(T0.dl>0.1){const a=0.13*T0.dl*(1-(W_.mist||0));if(a>0.01){cx.fillStyle=`rgba(0,0,0,${a.toFixed(3)})`;for(let i=0;i<5;i++){const s=180+hash(i,1,4)*160,x=((hash(i,2,4)*1600+T*(14+wind*10))%1600)-400+ox0*0.0-cam.x*0.0,y=(hash(i,3,4)*1200)%900-200;
-      const X=((x-cam.x)%(W+600)+W+600)%(W+600)-300,Y=((y-cam.y*0.5)%(H+400)+H+400)%(H+400)-200;cx.beginPath();cx.ellipse(X,Y,s,s*0.42,0,0,7);cx.fill()}}}
+  // cloud shadows: soft, ragged, slow; they drift with the world, not across the screen
+  if(T0.dl>0.1){const a=0.16*T0.dl*(1-(W_.mist||0));if(a>0.01){cx.globalAlpha=a;for(let i=0;i<4;i++){const img=WORLD.blob('cloud',i%3),sc=2.2+hash(i,1,4)*1.4,w=img.width*sc,h=img.height*sc;
+      const x=hash(i,2,4)*1800+T*(4+wind*3)-cam.x,y=hash(i,3,4)*1100-cam.y*0.9,X=((x%(W+w+400))+(W+w+400))%(W+w+400)-w-200,Y=((y%(H+h+300))+(H+h+300))%(H+h+300)-h-150;cx.drawImage(img,X,Y,w,h)}cx.globalAlpha=1}}
   const rain=(W_.rain||0)+(W_.storm||0);
   if(rain>0.02){const n=Math.round(150*rain*(W*H/90000)),sl=wind*6+2;cx.fillStyle='rgba(230,230,230,0.55)';
     for(let i=0;i<n;i++){const sp=260+hash(i,1,3)*120,x=((hash(i,2,3)*(W+80)+T*sl*30)%(W+80))-40,y=((hash(i,3,3)*(H+60)+T*sp)%(H+60))-30;cx.fillRect(Math.round(x),Math.round(y),1,5);cx.fillRect(Math.round(x+sl*0.25),Math.round(y-3),1,3)}
     cx.fillStyle='rgba(220,220,220,0.5)';for(let i=0;i<n/3;i++){const ph=(T*2+hash(i,5,3))%1,x=hash(i,6,3)*W,y=hash(i,7,3)*H;if(ph<0.3){const r=1+ph*6;cx.fillRect(Math.round(x-r),Math.round(y),Math.round(r*2),1)}}}
   const mist=(W_.mist||0)+(M.def.bg==='fog'?0:0)+0.4*T0.tw*(M.def.bg==='skull'?1:0.5);
-  if(mist>0.03){cx.fillStyle='#fff';for(let i=0;i<9;i++){cx.globalAlpha=Math.min(0.1,0.075*mist);const fx=((i*131+T*(5+wind*6)-cam.x*0.6)%(W+240)+W+240)%(W+240)-120,fy=((i*73-cam.y*0.6)%(H+80)+H+80)%(H+80)-40;
-    cx.beginPath();cx.ellipse(fx,fy,90+i*7,20+i%3*6,0,0,7);cx.fill()}cx.globalAlpha=1}
+  if(mist>0.03){for(let i=0;i<7;i++){const img=WORLD.blob('mist',i%3),sc=1.6+hash(i,4,6)*1.2,w=img.width*sc,h=img.height*sc;cx.globalAlpha=Math.min(0.55,0.42*mist)*(0.6+0.4*Math.sin(T*0.13+i*1.9));
+    const fx=((i*397+T*(2.5+wind*3)-cam.x*0.7)%(W+w)+W+w)%(W+w)-w*0.7,fy=((i*151-cam.y*0.7)%(H+h)+H+h)%(H+h)-h*0.6+Math.sin(T*0.2+i)*6;cx.drawImage(img,fx,fy,w,h)}cx.globalAlpha=1}
   const pg=W_.pages||0;if(pg>0.03){for(let i=0;i<Math.round(40*pg);i++){const x=((hash(i,8,3)*(W+40)+T*(8+wind*14)+Math.sin(T+i)*10)%(W+40))-20,y=((hash(i,9,3)*(H+40)+T*(18+hash(i,1,9)*14))%(H+40))-20,f=Math.sin(T*6+i)>0;
     cx.fillStyle=gr(215);cx.fillRect(Math.round(x),Math.round(y),f?3:1,f?2:3)}}};
+// soft, ragged blobs for cloud shadow and mist, built once from noise
+WORLD._bl={};WORLD.blob=(k,v)=>{const key=k+v;if(WORLD._bl[key])return WORLD._bl[key];const mist=k==='mist',W=mist?220:200,H=mist?60:110,c=mkC(W,H),g=c.getContext('2d'),id=g.createImageData(W,H),d=id.data,sd=v*17+(mist?5:1);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const nx=(x/W-0.5)*2,ny=(y/H-0.5)*2,r=Math.hypot(nx,ny*(mist?1:1.1));
+    const n=vnoise(x*(mist?0.035:0.03),y*(mist?0.12:0.035),sd)*0.65+vnoise(x*0.09,y*0.11,sd+9)*0.35;
+    let a=Math.max(0,1-r*r)*(mist?n*1.4-0.25:n*1.6-0.35);if(mist)a*=0.7+0.3*Math.sin(x*0.05+n*4);a=Math.max(0,Math.min(1,a));
+    const i=(y*W+x)*4;d[i]=d[i+1]=d[i+2]=mist?235:0;d[i+3]=a*255}
+  g.putImageData(id,0,0);return WORLD._bl[key]=c};
 // lightning: drawn after the light pass, over everything
 WORLD.drawFlash=()=>{if(WORLD.flash>0){cx.fillStyle=`rgba(255,255,255,${Math.min(0.55,WORLD.flash).toFixed(3)})`;cx.fillRect(0,0,W,H)}};
 // ---- small lives: gulls, crows, crabs, rats, cats, moths, fish ----

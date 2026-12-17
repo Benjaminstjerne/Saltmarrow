@@ -68,7 +68,7 @@ function buildSaltmarrow(){
   b.prop(34,25,'well');b.prop(34,21,'statue');
   for(const [x,y] of [[26,20],[29,20],[39,20],[43,21],[26,30],[30,31],[41,30]])b.prop(x,y,'stall');
   b.prop(22,17,'lamp');b.prop(46,17,'lamp');b.prop(22,33,'lamp');b.prop(46,33,'lamp');b.prop(34,29,'lamp');
-  b.prop(24,27,'statue');for(const [x,y,v] of [[23,23,0],[22,24,1],[22,26,2],[23,28,3],[26,23,1],[21,25,0],[21,27,2]])b.prop(x,y,'saint:'+v);b.prop(24,25,'saltchips');// Benedek's saints, all with the same faceb.prop(45,26,'crate');b.prop(45,27,'barrel');b.prop(23,22,'barrel');b.prop(37,32,'crate');b.prop(31,18,'laundry');
+  b.prop(24,27,'statue');for(const [x,y,v] of [[23,23,0],[22,24,1],[22,26,2],[23,28,3],[26,23,1],[21,25,0],[21,27,2]])b.prop(x,y,'saint:'+v);b.prop(24,25,'saltchips');/*Benedek's saints, all with the same face*/b.prop(45,26,'crate');b.prop(45,27,'barrel');b.prop(23,22,'barrel');b.prop(37,32,'crate');b.prop(31,18,'laundry');
   // ---- Hollow Choir chapel (W)
   b.room(2,22,17,33,'C','q',[[17,27],[17,28]]);b.fill(4,27,15,28,'r');
   b.prop(3,27,'organ');b.prop(3,24,'candles');b.prop(3,31,'candles');b.prop(10,23,'candles');b.prop(14,32,'candles');
@@ -76,11 +76,11 @@ function buildSaltmarrow(){
   b.prop(16,23,'urn');b.prop(16,32,'urn');b.prop(19,24,'banner');b.prop(19,31,'banner');
   // ---- Tavern
   b.house(50,19,69,31,[[50,25],[50,26],[60,31]]);
-  for(let y=21;y<=24;y++)b.prop(64,y,'hull:'+(y-21));// the bar is the hull of an upturned boatfor(let y=21;y<=25;y++)b.prop(68,y,'barrel');
+  for(let y=21;y<=24;y++)b.prop(64,y,'hull:'+(y-21));/*the bar is the hull of an upturned boat*/for(let y=21;y<=25;y++)b.prop(68,y,'barrel');
   b.prop(56,23,'table');b.prop(54,24,'stool');b.prop(57,21,'stool');b.prop(59,28,'table');b.prop(60,29,'stool');b.prop(55,28,'table');b.prop(55,27,'stool');
   b.prop(62,26,'table');b.prop(52,20,'candles');b.prop(67,30,'candles');b.prop(52,30,'barrel');b.prop(54,30,'table');b.prop(66,28,'crate');b.prop(48,23,'sign');
   // ---- Teethe's alley
-  b.fill(51,32,70,35,'.');b.prop(69,33,'cage');b.prop(65,33,'maskstall');// a little stall hung with masksb.prop(63,35,'cage');b.prop(57,33,'barrel');b.prop(54,35,'crate');b.prop(70,35,'lamp');
+  b.fill(51,32,70,35,'.');b.prop(69,33,'cage');b.prop(65,33,'maskstall');/*a little stall hung with masks*/b.prop(63,35,'cage');b.prop(57,33,'barrel');b.prop(54,35,'crate');b.prop(70,35,'lamp');
   // ---- South Ward
   b.house(2,40,11,47,[[11,43],[11,44]]);b.prop(3,46,'bed');b.prop(7,41,'table');b.prop(9,46,'barrel');b.prop(4,41,'candles');
   b.room(16,40,32,49,'Z',':',[[24,40],[19,40],[32,45]]);b.fill(22,42,27,47,'g');
@@ -136,6 +136,7 @@ function buildSaltmarrow(){
   E(66,33,{id:'teethe',kind:'npc',n:'Mr. Teethe',spr:'teethe',talk:'teethe',foe:'teethe',beh:'sit',face:-1});
   E(7,43,{id:'kesh',kind:'npc',n:'Mother Kesh',spr:'kesh',talk:'kesh',beh:'wander'});
   E(4,45,{id:'tobin',kind:'npc',n:'Tobin',spr:'tobin',talk:'tobin',beh:'lie',when:()=>qs('kesh')<100});
+  b.big('rib413',25,43);// the rib: up through the floor, through the roof, a white bridge to nowhere
   E(25,44,{id:'rib413',kind:'thing',n:'The Four Hundred and Thirteenth Rib',spr:'rib',talk:'rib413'});
   E(24,46,{id:'edda',kind:'npc',n:'Edda, the Sleeper',spr:'edda',talk:'edda',beh:'lie',light:1.2,when:()=>!fl('edda_gone')});
   E(22,46,{id:'mira',kind:'npc',n:'Mira',spr:'mira',talk:'mira',beh:'kneel'});
@@ -318,6 +319,7 @@ function buildShore(){
   E(35,12,{id:'overseer',kind:'npc',n:'Tallyman Prime',spr:'tallyman',talk:'overseer',foe:'tallyman',group:'tally',beh:'still'});
   for(const [x,y] of [[34,9],[41,11]])E(x,y,{kind:'npc',n:'Tallyman',spr:'tallyman',talk:'tallyman',foe:'tallyman',group:'tally',beh:'march',route:[[x,y],[x,y+3]]});
   E(42,6,{id:'tallychest',kind:'chest',n:'The Counting Office',spr:'cabinet',items:['tally','tallyplate'],chits:50,lock:16,theft:'ledger'});
+  b.big('pool',30,31);
   E(30,31,{id:'pool',kind:'thing',n:'The Drowning Pool',spr:'pool',talk:'pool',light:1});
   E(27,29,{id:'undine2',kind:'npc',n:'Sister Undine',spr:'undine',talk:'undine',beh:'still',when:()=>!!fl('act4')});
   for(const [x,y] of [[33,30],[26,32],[33,34]])E(x,y,{kind:'npc',n:'Drowned Acolyte',spr:'acolyte',talk:'acolyte',foe:'acolyte',group:'choir',beh:'kneel'});

@@ -137,7 +137,7 @@ const ENTS3={
     {x:30,y:34,id:'marl',kind:'npc',n:'Widow Marl',spr:'marl',talk:'c_marl',beh:'sit',face:-1},
     {x:31,y:33,id:'ossian',kind:'npc',n:'Brother Ossian',spr:'ossian',talk:'c_ossian',beh:'still',when:()=>qs('breath')<100},
     {x:40,y:20,id:'orrery',kind:'thing',n:'The Drowned Orrery',spr:'orrery',talk:'c_orrery'},
-    {x:10,y:28,id:'fish_shore',kind:'thing',n:'A Rock Pool',spr:'pool',talk:'c_fish'},
+    {x:10,y:28,id:'fish_shore',kind:'thing',n:'A Rock Pool',spr:'rockpool',talk:'c_fish'},
     {x:13,y:16,id:'sec_sand',kind:'thing',n:'A Mound in the Sand',spr:'sand',talk:'c_sand',when:()=>!fl('sec_sand')},
     {x:10,y:37,id:'harlcache',kind:'chest',n:"Harl's Hidden Box",spr:'chest',items:['tonic','saltbrandy','liartooth'],chits:40,when:()=>!!fl('harl_spoke')},
     {x:1,y:39,id:'dc_h1',kind:'thing',n:'Something Glinting',spr:'glow',talk:'c_coin',when:()=>!fl('dcoin_dc_h1')},

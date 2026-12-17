@@ -267,7 +267,7 @@ freest:{t:`*You pull a thread of Static through your fingers and touch the glass
 free:{t:`*A large grey moth unfolds itself, flexes wings patterned like old manuscript, and circles your head three times, shedding a faint, warm light.*
 
 "Freedom! Air! The aesthetic possibility of weather!" *He settles on your shoulder.* "I am in your debt, which in this city is practically a marriage. I shall come with you, light your way, and offer commentary. You will grow to depend on the commentary."`,
- on:()=>{sf('hesper');sq('hesper',100);toast('Hesper joins you.')},xp:120,o:[{t:`"Welcome aboard, Hesper."`,go:'END'},{t:`"Do I get a choice?"`,go:'choice'}]},
+ on:()=>{sf('hesper');sq('hesper',100);toast('Hesper joins you.');if(M)M.lights=M.lights.filter(L=>!L.e||L.e.id!=='hesperlamp')},xp:120,o:[{t:`"Welcome aboard, Hesper."`,go:'END'},{t:`"Do I get a choice?"`,go:'choice'}]},
 choice:{t:`"Of course! You may choose to enjoy it, or to endure it." *He beams, as much as a moth can.*`,o:[{t:`*Sigh, and walk on.*`,go:'END'}]}
 };
 
