@@ -207,9 +207,11 @@ function buildCatacombs(){
   E(54,13,{id:'nest',kind:'chest',n:"The Ink-Queen's Nest",spr:'nest',items:['lantern','queenink','spoon'],chits:40});
   for(const [x,y] of [[8,22],[5,28],[11,30],[6,36],[13,34]])b.foe(x,y,'saltghoul');
   E(9,38,{id:'saltmother',kind:'npc',n:'The Salt-Mother',spr:'saltmother',talk:'saltmother',foe:'saltmother',beh:'still'});
-  E(3,39,{id:'saltchest',kind:'chest',n:'A Cairn of Salt',spr:'chest',items:['smellingsalts','tonic','emberjar'],chits:35});
+  E(3,39,{id:'saltchest',kind:'chest',n:'A Cairn of Salt',spr:'cairnsalt',items:['smellingsalts','tonic','emberjar'],chits:35});
   E(27,32,{id:'abbot',kind:'npc',n:'The Bone-Abbot',spr:'abbot',talk:'abbot',foe:'boneabbot',beh:'still'});
   E(27,39,{id:'vault',kind:'chest',n:'The Marrow Vault',spr:'chest',items:['marrow','namemail'],chits:20});
+  for(const [i,x] of [[1,26],[2,27]])E(x,35,{id:'vaultgate'+(i>1?'2':''),kind:'thing',n:'The Bone Gate',spr:'bonegate',talk:'vaultgate',when:()=>!(fl('abbot_done')||fl('killed_abbot'))});
+  for(const [i,y] of [[3,38],[4,39]])E(35,y,{id:'vaultgate'+i,kind:'thing',n:'The Bone Gate',spr:'bonegatey',talk:'vaultgate',when:()=>!(fl('abbot_done')||fl('killed_abbot'))});
   E(44,31,{id:'nobodymirror',kind:'thing',n:'The Mirror That Shows Nobody',spr:'mirror',talk:'nobodymirror'});
   E(50,37,{id:'well',kind:'portal',n:'The Well of Forgetting',spr:'fwell',to:'hush',at:'wellmouth',talk:'fwell',light:2});
   E(56,30,{id:'crypt',kind:'chest',n:'A Pauper Crypt',spr:'chest',items:['liartooth','tonic','tonic'],chits:22});
@@ -247,7 +249,7 @@ function buildHush(){
     [26,10,'shoes:1'],[26,30,'shoes:2'],[26,48,'shoes:3'],[16,10,'clock:1'],
     [12,30,'clock:2'],[10,32,'birdcage'],[48,48,'mannequin:1'],[52,47,'chair:3'],[54,49,'frame:2'],
     [63,45,'birdcage:2'],[69,47,'mannequin:2'],[70,44,'clock:3'],[62,38,'frame:3'],[45,14,'pram:1'],[56,8,'cradle:1'],[58,9,'shoes:4']]);
-  for(let y=19;y<42;y++)for(let x=38;x<68;x++){if(b.get(x,y)!=='m'||hash(x,y,9)>0.035)continue;if([[1,0],[0,1],[-1,0],[0,-1]].some(([dx,dy])=>b.get(x+dx,y+dy)==='~')){b.prop(x,y,'piano');break}}
+  piano:for(let y=19;y<42;y++)for(let x=38;x<68;x++){if(b.get(x,y)!=='m'||hash(x,y,9)>0.035)continue;if([[1,0],[0,1],[-1,0],[0,-1]].some(([dx,dy])=>b.get(x+dx,y+dy)==='~')){b.prop(x,y,'piano');break piano}}
   b.prop(12,44,'well');b.prop(10,43,'laundry');b.prop(17,46,'fence');b.prop(15,43,'barrel');
   const E=(x,y,d)=>b.ent(x,y,d);
   E(4,4,{id:'wellmouth',kind:'portal',n:'The Well-Mouth',spr:'fwell',to:'catacombs',at:'well',light:2});
@@ -259,11 +261,11 @@ function buildHush(){
   E(10,41,{id:'ashbynote',kind:'thing',n:'A Village Ledger',spr:'book',talk:'ashbynote'});
   for(const [x,y] of [[7,43],[16,44],[11,52],[18,39]])b.folk(x,y,'forgotten',{beh:'wander'});
   E(44,31,{id:'ferryman',kind:'npc',n:'The Ferryman of Unsaid Things',spr:'ferryman',talk:'ferryman',beh:'still',face:1});
-  E(55,31,{id:'ferry2',kind:'thing',n:'The Ferry',spr:'stair',talk:'ferry2'});
+  E(55,31,{id:'ferry2',kind:'thing',n:'The Ferry',spr:'ferry',talk:'ferry2'});
   E(58,30,{id:'sirnobody',kind:'npc',n:'Sir Nobody',spr:'knight',talk:'sirnobody',foe:'sirnobody',beh:'still',face:-1});
   E(66,41,{id:'towerdoor',kind:'thing',n:'The Atlas Tower',spr:'tower',talk:'towerdoor',when:()=>!fl('tower_open')});
   E(66,48,{id:'cartographer',kind:'npc',n:'Ysmay Orrow, the Cartographer',spr:'cartographer',talk:'cartographer',beh:'still',face:-1});
-  E(62,52,{id:'atlasdoor',kind:'portal',n:'The Drawn Door',spr:'mirror',to:'saltmarrow',at:'cartdoor',talk:'atlasdoor',light:1.5});
+  E(62,52,{id:'atlasdoor',kind:'portal',n:'The Drawn Door',spr:'drawndoor',to:'saltmarrow',at:'cartdoor',talk:'atlasdoor',light:1.5});
   E(70,52,{id:'atlaschest',kind:'chest',n:"The Cartographer's Chest",spr:'chest',items:['umbrella','laughter','chalk'],chits:60});
   for(const [x,y] of [[28,14],[46,10],[26,40],[50,46],[34,34],[64,16],[8,30]])b.foe(x,y,'forgetting');
   for(const [x,y] of [[39,26],[45,42],[60,20]])b.foe(x,y,'heron');
@@ -331,7 +333,7 @@ function buildShore(){
   E(46,38,{id:'ottilie2',kind:'npc',n:'Saint Ottilie',spr:'ottilie',talk:'ottilie2',beh:'still',when:()=>qs('saint')>=20});
   E(26,4,{id:'browdoor',kind:'thing',n:"The God's Brow",spr:'door',hidden:1,talk:'browdoor'});// the doorway is carved into the Brow itself; no free-standing door
   E(30,19,{id:'watcher',kind:'foe',foe:'watcher',when:()=>!!fl('watcher_up')});
-  E(20,30,{id:'note_shore',kind:'thing',n:'A Bottle on the Sand',spr:'note',talk:'note_shore'});
+  E(20,30,{id:'note_shore',kind:'thing',n:'A Bottle on the Sand',spr:'bottle',talk:'note_shore'});
   return b;
 }
 
@@ -356,7 +358,7 @@ b.scatter(10,12,34,15,['candles','tentacle'],6,['f']);b.scatter(36,16,52,46,['te
   E(6,8,{id:'shrine4',kind:'shrine',n:'A Drowned Votive',spr:'shrine',light:3});
   E(22,6,{id:'choirmaster',kind:'npc',n:'The Choirmaster',spr:'choirmaster',talk:'choirmaster',beh:'still'});
   for(let i=0;i<14;i++){const x=13+(i%7)*3,y=9+Math.floor(i/7)*3;b.folk(x,y,'drowned',{beh:'still',face:-1,singer:1})}
-  for(const [i,x] of [[1,38],[2,42],[3,46],[4,50]])E(x,5,{id:'mural'+i,kind:'thing',n:'A Mural of the Fall',spr:'note',talk:'mural'+i});
+  for(const [i,x] of [[1,38],[2,42],[3,46],[4,50]])E(x,5,{id:'mural'+i,kind:'thing',n:'A Mural of the Fall',spr:'mural'+(i-1),talk:'mural'+i});
   E(10,30,{id:'child',kind:'npc',n:'The Dreamed Child',spr:'child',talk:'child',beh:'sit',light:2.5});
   E(32,30,{id:'draft',kind:'npc',n:'The Other Draft',spr:'draft',talk:'draft',foe:'draft',beh:'still'});
   E(33,42,{id:'heart',kind:'thing',n:'The Heart of Aum',spr:'heart',talk:'heart',light:4});

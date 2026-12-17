@@ -144,7 +144,7 @@ function ambScape(){const C=AUD.ctx;if(!C)return;const t=C.currentTime,a=AUD.are
     if(night>0.6&&P(0.02))godBreath(t);if(night>0.5&&P(0.006))squeakS(t,0.012);if(P(0.003*night))distantSong(t)}
   else if(a==='shore'){if(P(0.022*(1-night)))gull();if(P(0.05))waveCrash(t,0.05+gale*0.05);if(night>0.5&&P(0.008))moan(t)}
   else if(a==='hush'){if(P(0.012))ticks(t);if(P(0.006))musicBox(t);if(P(0.01+mist*0.01))whisper(t);if(P(0.008*(1-night)))caw(t,0.015);if(P(0.01))noiseHit(t,0.25,'highpass',4000,0.008,AUD.bus.amb,7000)}
-  else if(a==='deep'){if(P(0.06))blip(1200+Math.random()*1600,0.03,0.18,'sine',AUD.bus.amb);if(P(0.006))scrape(t);if(P(0.005))noiseHit(t,0.12,'bandpass',1800,0.02,AUD.bus.amb,900);if(P(0.004))squeakS(t,0.01)}
+  else if(a==='deep'){if(P(0.022))caveDrip(t);if(P(0.005))stoneGroan(t);if(P(0.004))boneRattle(t);if(P(0.0035))deepWhisper(t);if(P(0.0012))deepBell(t);if(P(0.003))scrape(t)}
   else if(a==='choir'){if(P(0.08)){tone(t,52,40,0.18,'sine',0.05,AUD.bus.amb);tone(t+0.28,50,38,0.2,'sine',0.035,AUD.bus.amb)}if(P(0.006))moan(t);if(P(0.03))blip(300+Math.random()*500,0.01,0.3,'sine',AUD.bus.amb)}}
 function loopAmb(buf,type,freq,q){const C=AUD.ctx,s=C.createBufferSource();s.buffer=buf;s.loop=true;s.loopStart=Math.random();const f=C.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;const g=C.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(AUD.bus.amb);s.start(0,Math.random()*1.5);return {g,f}}
 function bellToll(t,v){for(const [m,k] of [[1,1],[2.01,0.5],[2.76,0.35],[5.4,0.12]])tone(t,98*m,null,4.5,'sine',v*k,AUD.bus.amb)}
@@ -162,6 +162,18 @@ function whisper(t){const C=AUD.ctx,s=C.createBufferSource(),f=C.createBiquadFil
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.03,t+0.1);g.gain.linearRampToValueAtTime(0.012,t+0.5);g.gain.linearRampToValueAtTime(0,t+1.1);s.start(t,Math.random());s.stop(t+1.2)}
 function caw(t,v){for(let i=0;i<1+Math.floor(Math.random()*3);i++){const s=t+i*0.42;tone(s,620,480,0.28,'sawtooth',v,AUD.bus.amb);noiseHit(s,0.25,'bandpass',1200,v*0.7,AUD.bus.amb,800)}}
 function squeakS(t,v){for(let i=0;i<2;i++)tone(t+i*0.09,3200+Math.random()*900,2800,0.06,'sine',v,AUD.bus.amb)}
+/* catacomb ambience: low echoing drips, stone settling, bone rattles, almost-words, a bell far below */
+function caveDrip(t){const f0=380+Math.random()*260,v=0.022+Math.random()*0.015,n=3+Math.floor(Math.random()*3),dl=0.17+Math.random()*0.2;
+  for(let i=0;i<n;i++){const s=t+i*dl,k=Math.pow(0.42,i);tone(s,f0*0.82,f0*1.35,0.09,'sine',v*k,AUD.bus.amb);noiseHit(s,0.04,'lowpass',700,v*k*0.5,AUD.bus.amb,300)}}
+function stoneGroan(t){const C=AUD.ctx,s=C.createBufferSource(),f=C.createBiquadFilter(),g=C.createGain(),d=2.5+Math.random()*2.5;s.buffer=AUD.brown;s.loop=true;f.type='bandpass';f.Q.value=6;
+  const b=55+Math.random()*40;f.frequency.setValueAtTime(b,t);f.frequency.linearRampToValueAtTime(b*1.7,t+d*0.45);f.frequency.linearRampToValueAtTime(b*0.8,t+d);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.09,t+d*0.3);g.gain.linearRampToValueAtTime(0,t+d);s.connect(f);f.connect(g);g.connect(AUD.bus.amb);s.start(t,Math.random()*2);s.stop(t+d+0.1);
+  if(Math.random()<0.5)noiseHit(t+d*0.8,0.5,'lowpass',260,0.025,AUD.bus.amb,90)}
+function boneRattle(t){const n=4+Math.floor(Math.random()*7);let s=t;for(let i=0;i<n;i++){s+=0.03+Math.random()*0.09*(1+i*0.15);const fr=700+Math.random()*900;noiseHit(s,0.025,'bandpass',fr,0.018*(1-i/(n+2)),AUD.bus.amb,fr*0.7)}}
+function deepWhisper(t){const C=AUD.ctx,syl=2+Math.floor(Math.random()*4);for(let i=0;i<syl;i++){const s=t+i*(0.22+Math.random()*0.16),src=C.createBufferSource(),f=C.createBiquadFilter(),f2=C.createBiquadFilter(),g=C.createGain(),d=0.16+Math.random()*0.18;
+  src.buffer=AUD.white;src.loop=true;f.type='bandpass';f.Q.value=9;const fr=500+Math.random()*700;f.frequency.setValueAtTime(fr,s);f.frequency.linearRampToValueAtTime(fr*(0.7+Math.random()*0.8),s+d);f2.type='lowpass';f2.frequency.value=1500;
+  g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(0.03,s+d*0.3);g.gain.linearRampToValueAtTime(0,s+d);src.connect(f);f.connect(f2);f2.connect(g);g.connect(AUD.bus.amb);src.start(s,Math.random()*1.5);src.stop(s+d+0.05)}}
+function deepBell(t){for(const [m,k] of [[1,1],[2.02,0.4],[2.71,0.3],[4.1,0.1]]){tone(t,46*m,null,6,'sine',0.03*k,AUD.bus.amb);tone(t+0.9,46*m,null,5,'sine',0.009*k,AUD.bus.amb)}}
 function scrape(t){noiseHit(t,1.4,'bandpass',300,0.03,AUD.bus.amb,700)}
 function gull(){const C=AUD.ctx,t=C.currentTime;for(let i=0;i<2;i++){const o=C.createOscillator(),g=C.createGain();o.type='triangle';o.frequency.setValueAtTime(1400,t+i*0.25);o.frequency.exponentialRampToValueAtTime(900,t+i*0.25+0.2);o.connect(g);g.connect(AUD.bus.amb);g.gain.setValueAtTime(0,t+i*0.25);g.gain.linearRampToValueAtTime(0.02,t+i*0.25+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t+i*0.25+0.22);o.start(t+i*0.25);o.stop(t+i*0.25+0.3)}}
 function noiseHit(t,dur,type,freq,v,bus,sweep){const C=AUD.ctx,s=C.createBufferSource(),f=C.createBiquadFilter(),g=C.createGain();s.buffer=AUD.white;f.type=type;f.frequency.setValueAtTime(freq,t);if(sweep)f.frequency.exponentialRampToValueAtTime(sweep,t+dur);

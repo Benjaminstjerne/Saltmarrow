@@ -143,7 +143,7 @@ const ENTS3={
     {x:1,y:39,id:'dc_h1',kind:'thing',n:'Something Glinting',spr:'glow',talk:'c_coin',when:()=>!fl('dcoin_dc_h1')},
     {x:53,y:4,id:'dc_h2',kind:'thing',n:'Something Glinting',spr:'glow',talk:'c_coin',when:()=>!fl('dcoin_dc_h2')}],
   hush:[
-    {x:22,y:26,id:'sec_shoe',kind:'thing',n:"A Child's Shoe",spr:'sack',talk:'c_shoe',when:()=>!fl('sec_shoe')},
+    {x:22,y:26,id:'sec_shoe',kind:'thing',n:"A Child's Shoe",spr:'shoe',talk:'c_shoe',when:()=>!fl('sec_shoe')},
     {x:58,y:2,id:'dc_u1',kind:'thing',n:'Something Glinting',spr:'glow',talk:'c_coin',when:()=>!fl('dcoin_dc_u1')},
     {x:73,y:28,id:'dc_u2',kind:'thing',n:'Something Glinting',spr:'glow',talk:'c_coin',when:()=>!fl('dcoin_dc_u2')}],
   catacombs:[

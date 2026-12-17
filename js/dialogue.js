@@ -139,7 +139,7 @@ who:{t:`"Ysmay Orrow. The Cartographer of Absences, on Lantern Row, east of the 
  on:()=>{if(qs('main')<15)sq('main',15);lore('cartographer')},xp:60,
  o:[{t:`"I'll find her."`,go:'END'},{t:`"How much did she pay?"`,go:'pay'}]},
 pay:{t:`"Forty silver and a map of my wife's grave the way it would have been if she had not become a moth. I keep it in my apron. It is the most beautiful empty plot of ground I have ever seen."`,xp:15,o:[{t:`"I'll find her."`,go:'END'}]},
-cart:{t:`"If Ysmay is not in her shop, she is somewhere she has mapped. That is how her kind travel." *The moth considers.* "Her apprentice, the ink-eyed boy, will know."`,o:[{t:`*Return.*`,go:'hub'}]},
+cart:{t:`"If Ysmay is not in her shop, she is somewhere she has mapped. That is how her kind travel." *The moth considers.* "Her apprentice, the ink-eyed boy, will know." *Ophel frowns.* "Odd. I have known Ysmay thirty years, and this morning I could not have told you which door on Lantern Row is hers. I had to look it up in the burial accounts."`,o:[{t:`*Return.*`,go:'hub'}]},
 gate:{t:`*The moth taps the glass twice — a sound like a clerk's stamp.* "The Hush. Of course she went there."
 
 "But the gate is shut by edict, {name}. Since the ink-plague the Ledger has sealed the catacombs. Nobody descends without a Writ of Descent, sealed by a Magistrate. Thrane sits in the Ledger Hall, north of the market. He signs Writs for people who are useful to him." *A dry flutter.* "Be useful to him. Or be clever. I am only a gravekeeper; I cannot see everything that happens behind my back."`,
@@ -193,7 +193,9 @@ forge:{t:`*Wick goes still. Then he grins, and ink runs from the corner of one e
 forge2:{t:`*He draws for nine minutes without lifting the nib, tongue between his teeth. The seal comes last: a perfect counting-wheel, slightly damp. When he blows on it, it blinks.*
 
 "Don't let it get wet. Or looked at too hard. Or read aloud." *He hands it over.* "Mistress would kill me. Then she'd frame it."`,on:()=>give('forgedwrit'),xp:40,o:[{t:`*Take it.*`,go:'END'}]},
-ysmay:{t:`"She's sixty-one. She takes her tea with salt. She draws with her eyes shut because she says eyes get in the way." *He scrubs at his inky cheek.* "She found me in the Narrows when I was six, drawing in the mud. She said: you draw what's missing. So do I. Come and be missing with me."`,xp:15,o:[{t:`*Leave him to his wick.*`,go:'END'}]},
+ysmay:{t:`"She's sixty-one. She takes her tea with salt. She draws with her eyes shut because she says eyes get in the way." *He scrubs at his inky cheek.* "She found me in the Narrows when I was six, drawing in the mud. She said: you draw what's missing. So do I. Come and be missing with me."
+
+*He frowns at the door.* "It's strange. The neighbours keep knocking to ask who lives here. Every day a few more of them. And her name's fading off the brass plate — I polish it and it comes back fainter." *He bites his lip.* "I think she's wiped out the way to her. I think it's starting to take the rest."`,xp:15,o:[{t:`*Leave him to his wick.*`,go:'END'}]},
 told:{t:`*Wick drops the scissors. For a moment his face does nothing at all. Then it does everything at once.*
 
 "I KNEW it. I knew she — " *He wipes his eyes with both fists; the ink smears to his ears.* "Here. She'd want you to have this. It's the trick she taught me first." *He presses a scrap of paper into your hand: a spell, written in a child's careful letters.*`,on:()=>{sf('wick_told');give('scroll_inkblot')},xp:60,o:[{t:`*Ruffle his hair.*`,go:'END'}]},
@@ -588,7 +590,7 @@ name:{t:`*A thousand hands riffle a thousand pages. The riffling goes on a long 
  xp:80,o:[{t:`"What does that mean?"`,go:'nofile'}]},
 nofile:{t:`"It means you have no past. Only the appearance of one. Like a stage set: very convincing from the front." *The pages shiver.* "I've seen it before. Rarely. Every few centuries the god dreams a person. They're very good. Very detailed. They feel everything. And on the last day of the dream — " *a hand makes a gesture like a page being turned.*
 
-"Ysmay Orrow knows more. She's been mapping you. Her Atlas Tower stands in the far south-east, past the long water." *The eye narrows.* "But she let herself be forgotten, to hide from what is coming, and a forgotten tower cannot be entered. Someone would have to remember her for it: her Name, her Pen, and her Reason. Her Name is filed here somewhere. Her Pen went out over the Mere with a knight nobody remembers. Her Reason is with the village nobody remembers either, Lesser Ashby, to the south-west."`,
+"Ysmay Orrow knows more. She's been mapping you. Her Atlas Tower stands in the far south-east, past the long water." *The eye narrows.* "But she has made herself unfindable, to hide from what is coming. Up in the city they still remember her face and her shop; nobody can remember where she went, and the forgetting is spreading. A tower nobody can find the way to cannot be entered. Someone would have to remember her for it: her Name, her Pen, and her Reason. Her Name is filed here somewhere. Her Pen went out over the Mere with a knight nobody remembers. Her Reason is with the village nobody remembers either, Lesser Ashby, to the south-west."`,
  on:()=>{lore('draft');sf('arch_told');if(qs('main')<50)sq('main',50)},xp:60,o:[{t:`"Tell me about the Hush."`,go:'hush'},{t:`"Goodbye."`,go:'END'}]},
 hush:{t:`"The Hush is the bottom drawer of creation. Lost names, unsung songs, the friend you meant to write to. The wind here is made of things people almost said." *A pause.* "The Forgettings are what happens to people who are completely forgotten. They want to be remembered. They'll settle for being noticed. Don't let them notice you."`,
  on:()=>lore('hush'),o:[{t:`"Goodbye."`,go:'END'}]},
@@ -596,7 +598,7 @@ war:{t:`*The hands dive, rummage, surface with a thin grey folder.*
 
 "The War of the Two Wells. Fought between the villages of Ashby and Lesser Ashby over who owned a spring. Lasted eleven years. Both villages emptied out to fight it. When it ended, there was no one left in either village to say who had won, and then the spring dried up anyway." *The eye closes.* "Nobody won, sergeant. Nobody remembered to."`,
  on:()=>sq('soldier',20),xp:80,o:[{t:`"Thank you."`,go:'END'}]},
-ysn:{t:`*The hands go still.* "Orrow, Ysmay. Yes. She filed herself, you know. Walked in, wrote her own card, put it in the heap and walked out lighter." *The eye blinks.* "I don't give names away. Names are all I am. But I'll exchange. A name for a name — or find it yourself, if you have the patience. The heap bites."`,
+ysn:{t:`*The hands go still.* "Orrow, Ysmay. Yes. She filed the way to herself, you know. Walked in, wrote her own card — not her face, not her shop, only where she could be found — put it in the heap and walked out lighter. Up above, they'll be losing her a little more every day." *The eye blinks.* "I don't give names away. Names are all I am. But I'll exchange. A name for a name — or find it yourself, if you have the patience. The heap bites."`,
  o:[{t:`*Dig through the heap yourself.*`,chk:['lore',13,'ysn_w','ysn_f'],retry:1},
     {t:`"File mine, then. Take my name in exchange."`,go:'ysn_self'},
     {t:`*Testify to her: describe Ysmay exactly as you saw her on the map-plates.*`,req:{cls:'witness'},go:'ysn_w'},

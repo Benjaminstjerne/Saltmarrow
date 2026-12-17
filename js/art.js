@@ -97,12 +97,12 @@ const FLESHSPR=[
 ];
 const CLIFFPAL={'#':214,'+':168,'-':112,'o':10,'.':46,':':78};
 ART.cliffC={};
-ART.cliff=function(side,tx,ty,kind){const fl=kind==='flesh',k=side+tx+'_'+ty+(fl?'f':'');if(ART.cliffC[k])return ART.cliffC[k];
-  const MAXD=96,c=mkC(16,8+MAXD+24),g=c.getContext('2d'),id=g.createImageData(16,8+MAXD+24),d=id.data,dark=side==='r'?0.62:1;
-  const set=(x,y,v)=>{if(x<0||x>15||y<0||y>=8+MAXD+24)return;const i=(y*16+x)*4;d[i]=d[i+1]=d[i+2]=Math.max(0,Math.min(255,v*dark));d[i+3]=255};
+ART.cliff=function(side,tx,ty,kind,o,ok){const fl=kind==='flesh',k=side+tx+'_'+ty+(fl?'f':'')+(ok||'');if(ART.cliffC[k])return ART.cliffC[k];
+  const PAD=o?8:0,MAXD=96,CH=8+MAXD+24+PAD*2,c=mkC(16,CH),g=c.getContext('2d'),id=g.createImageData(16,CH),d=id.data,dark=side==='r'?0.62:1;
+  const set=(x,y,v)=>{if(x<0||x>15||y<0||y>=CH)return;const i=(y*16+x)*4;d[i]=d[i+1]=d[i+2]=Math.max(0,Math.min(255,v*dark));d[i+3]=255};
   const U0=(tx-ty)*16+(side==='l'?-16:0);
   const depth=u=>40+28*vnoise(u/41,3.1,5)+16*vnoise(u/13,7.7,5)+(hash(Math.floor(u/4),2,9)>0.82?Math.max(0,1-Math.abs((u%4)-2)/2)*22:0);
-  for(let px=0;px<16;px++){const top=side==='l'?px*0.5:8-px*0.5,u=U0+px,D=depth(u);
+  for(let px=0;px<16;px++){const top=(side==='l'?px*0.5:8-px*0.5)+(o?PAD+o[px]:0),u=U0+px,D=depth(u);
     const warp=5*Math.sin(u/23)+4*vnoise(u/9,1,3);
     for(let y=Math.ceil(top);y<top+D;y++){const dd=y-top;let v;
       if(fl){// meat: fibres, fat, veins, wet sheen
@@ -133,7 +133,7 @@ ART.cliff=function(side,tx,ty,kind){const fl=kind==='flesh',k=side+tx+'_'+ty+(fl
   const SPR=fl?FLESHSPR:CLIFFSPR;
   if(pick<(fl?0.3:0.42)){let t=Math.floor(hash(tx,ty,side==='l'?31:37)*SPR.length);const nb=Math.floor(hash(side==='l'?tx-1:tx,side==='l'?ty:ty-1,side==='l'?31:37)*SPR.length);if(t===nb)t=(t+2)%SPR.length;
     const spr=SPR[t],w=Math.max(...spr.map(r=>r.length)),h=spr.length,minD=Math.min(depth(U0+3),depth(U0+12));
-    const ox=Math.max(0,Math.min(16-w,Math.floor(1+hash(tx,ty,41)*(16-w)))),top0=side==='l'?(ox+w/2)*0.5:8-(ox+w/2)*0.5;
+    const ox=Math.max(0,Math.min(16-w,Math.floor(1+hash(tx,ty,41)*(16-w)))),top0=(side==='l'?(ox+w/2)*0.5:8-(ox+w/2)*0.5)+(o?PAD+o[Math.min(15,Math.floor(ox+w/2))]:0);
     let oy;if(!fl&&t===13)oy=Math.round(top0+minD-3);else oy=Math.round(top0+14+hash(tx,ty,43)*Math.max(0,minD-h-24));
     for(let j=0;j<h;j++)for(let i=0;i<spr[j].length;i++){const ch=spr[j][i];if(ch===' ')continue;set(ox+i,oy+j,CLIFFPAL[ch]+hash(i,j,t)*10)}
     if(fl){}else if(t===8)for(let k=0;k<6;k++)set(ox+6,oy+6+k*2,90);// the drip
@@ -141,10 +141,10 @@ ART.cliff=function(side,tx,ty,kind){const fl=kind==='flesh',k=side+tx+'_'+ty+(fl
     if(!fl&&t===14){set(ox+2,oy,255)}}
   g.putImageData(id,0,0);ART.cliffC[k]=c;return c};
 // ---------- the sea pouring off the edge of the world ----------
-ART.fall=function(side,tx,ty,fr,kind){if(kind==='hush')return ART.mistfall(side,tx,ty,fr);const k=side+tx+'_'+ty+'_'+fr;if(ART.cliffC[k])return ART.cliffC[k];
-  const MAXD=110,c=mkC(16,8+MAXD),g=c.getContext('2d'),id=g.createImageData(16,8+MAXD),d=id.data,dark=side==='r'?0.7:1;
+ART.fall=function(side,tx,ty,fr,kind,o,ok){if(kind==='hush')return ART.mistfall(side,tx,ty,fr,o,ok);const k=side+tx+'_'+ty+'_'+fr+(ok||'');if(ART.cliffC[k])return ART.cliffC[k];
+  const PAD=o?8:0,MAXD=110,CH=8+MAXD+PAD*2,c=mkC(16,CH),g=c.getContext('2d'),id=g.createImageData(16,CH),d=id.data,dark=side==='r'?0.7:1;
   const U0=(tx-ty)*16+(side==='l'?-16:0);
-  for(let px=0;px<16;px++){const top=side==='l'?px*0.5:8-px*0.5,u=U0+px,D=70+30*vnoise(u/17,2,8),col=hash(u,0,21),sp=0.7+col*0.6;
+  for(let px=0;px<16;px++){const top=(side==='l'?px*0.5:8-px*0.5)+(o?PAD+o[px]:0),u=U0+px,D=70+30*vnoise(u/17,2,8),col=hash(u,0,21),sp=0.7+col*0.6;
     for(let y=Math.ceil(top);y<top+D;y++){const dd=y-top;
       if(dd>D-30&&hash(u,y+fr*7,9)<(dd-(D-30))/30)continue;// it frays into spray and falls apart
       const ph=(dd-fr*1.5+col*40)/9,st=Math.sin(ph*Math.PI*2+u*0.7);let v=dd<2?236:dd<5?200:70+col*50+(st>0.6?70:st<-0.7?-30:0);
@@ -153,20 +153,26 @@ ART.fall=function(side,tx,ty,fr,kind){if(kind==='hush')return ART.mistfall(side,
   g.putImageData(id,0,0);ART.cliffC[k]=c;return c};
 // the edge of the Hush does not drop into water: the lake thins into fog, and the fog pours over the brink,
 // carrying the things people stopped remembering with it (letters, pages, a photograph turning over)
-ART.mistfall=function(side,tx,ty,fr){const k='m'+side+tx+'_'+ty+'_'+fr;if(ART.cliffC[k])return ART.cliffC[k];
-  const MAXD=120,c=mkC(16,8+MAXD),g=c.getContext('2d'),id=g.createImageData(16,8+MAXD),d=id.data,dark=side==='r'?0.78:1;
-  const U0=(tx-ty)*16+(side==='l'?-16:0);
-  for(let px=0;px<16;px++){const top=side==='l'?px*0.5:8-px*0.5,u=U0+px,D=60+44*vnoise(u/23,3,12);
-    for(let y=Math.ceil(top);y<top+D;y++){const dd=y-top,f=dd/D;
-      const wisp=vnoise(u/9+Math.sin(dd/30)*0.6,(dd-fr*0.8)/14,31),a=(1-f)*(1-f)*(wisp*wisp*1.1);if(a<0.06)continue;
-      const v=(dd<3?210:96+wisp*110)*dark,i=(y*16+px)*4;d[i]=d[i+1]=d[i+2]=Math.max(0,Math.min(255,v));d[i+3]=Math.round(Math.min(1,a)*235)}}
+ART.mistfall=function(side,tx,ty,fr,o,ok){const k='m'+side+tx+'_'+ty+'_'+fr+(ok||'');if(ART.cliffC[k])return ART.cliffC[k];
+  /* fog pouring over the brink: thick curtains and thin threads, veils that tear loose and drop faster, gaps where it barely spills.
+     NF frames loop seamlessly (two noise phases cross-faded), so nothing visibly jumps back */
+  const NF=ART.MISTF,s0=fr/NF,PAD=o?8:0,MAXD=128,CH=8+MAXD+PAD*2,c=mkC(16,CH),g=c.getContext('2d'),id=g.createImageData(16,CH),d=id.data,dark=side==='r'?0.8:1;
+  const U0=(tx-ty)*16+(side==='l'?-16:0),sm=x=>x<0?0:x>1?1:x*x*(3-2*x);
+  const layer=(u,dd,L,sc,sd,sw,vs)=>{const xx=u/sc+Math.sin(dd/sw+u*0.03)*0.7,a=vnoise(xx,(dd-s0*L)/vs,sd)*0.7+vnoise(xx*2.1,(dd-s0*L)/vs*2.1,sd+1)*0.3,b=vnoise(xx,(dd-s0*L+L)/vs,sd)*0.7+vnoise(xx*2.1,(dd-s0*L+L)/vs*2.1,sd+1)*0.3;return a*(1-s0)+b*s0};
+  for(let px=0;px<16;px++){const top=(side==='l'?px*0.5:8-px*0.5)+(o?PAD+o[px]:0),u=U0+px;
+    const dens=0.18+1.1*sm((vnoise(u/64,0.5,41)-0.22)/0.6)*(0.55+0.45*vnoise(u/19,2.5,42)),D=34+88*vnoise(u/37,1.7,12)*(0.4+0.6*dens);
+    for(let y=Math.ceil(top);y<top+D&&y<CH;y++){const dd=y-top,f=dd/D;
+      const w1=layer(u,dd,36,14+10*vnoise(u/50,3,44),31,30,20),w2=layer(u,dd,72,7,33,18,11);
+      const tear=Math.max(0,w2-0.55)*2.2*(f>0.15?1:f/0.15);/* veils torn loose, dropping faster */
+      const body=sm((w1-0.28)/0.5);let a=(1-f)*(1-f*0.6)*body*1.05*dens+tear*(1-f*0.7)*0.55+(dd<10?(1-dd/10)*0.35*dens:0);if(dd<2)a=Math.max(a,0.5*dens+0.2);if(a<0.04)continue;
+      const v=(dd<2?226:150+body*70+tear*40-f*30)*dark,i=(y*16+px)*4;d[i]=d[i+1]=d[i+2]=Math.max(0,Math.min(255,v));d[i+3]=Math.round(Math.min(1,a)*230)}}
   g.putImageData(id,0,0);
-  // paper falling with it, tumbling: some caught at the lip, some halfway down
-  for(let j=0;j<3;j++){const h=hash(tx*7+j,ty*13,side==='l'?5:6);if(h<0.45)continue;const x=Math.floor(hash(tx,ty+j,17)*13),D=90;
-    const dd=((h*D)+fr*2.2)%D,y=Math.floor((side==='l'?x*0.5:8-x*0.5)+dd),flip=(fr+j)%3;
-    g.fillStyle=gr(Math.round((240-dd)*dark));if(flip===0)g.fillRect(x,y,3,2);else if(flip===1)g.fillRect(x+1,y,1,3);else g.fillRect(x,y+1,3,1);
-    if(flip===0&&dd<60){g.fillStyle=gr(110);g.fillRect(x+1,y,1,1)}}
+  /* now and then a page goes over with it, tumbling, fading in at the lip and out far below */
+  for(let j=0;j<2;j++){const h=hash(tx*7+j,ty*13,side==='l'?5:6);if(h<0.72)continue;const x=Math.floor(hash(tx,ty+j,17)*13),D=96;
+    const dd=((h*D)+s0*D)%D,y=Math.floor((side==='l'?x*0.5:8-x*0.5)+(o?PAD+o[x]:0)+dd),flip=(fr+j)%4,al=Math.min(1,dd/8,(D-dd)/20);
+    g.globalAlpha=al;g.fillStyle=gr(Math.round((236-dd)*dark));if(flip===0)g.fillRect(x,y,3,2);else if(flip===1)g.fillRect(x+1,y,1,3);else if(flip===2)g.fillRect(x,y+1,3,1);else g.fillRect(x,y,2,2);g.globalAlpha=1}
   ART.cliffC[k]=c;return c};
+ART.MISTF=16;
 // ---------- walls ----------
 ART.wall=function(type,variant){
   const key='w'+type+variant;if(ART.cache[key])return ART.cache[key];

@@ -42,6 +42,7 @@ marrow2:{t:`*She takes the marrow and holds it to her chest, and the salt runs o
 };
 
 // ---------------- THE BONE-ABBOT ----------------
+DLG.vaultgate={start:{t:()=>`*A portcullis of long bones, lashed with sinew and studded with knucklebones, closes the way into the Marrow Vault. A row of small skulls sits along the lintel. Through the bars you can see the cold glint of the vault beyond.*${qs('main')>=35?'\n\n*It has no lock and no handle. It opens for the Bone-Abbot, and for no one he has not spoken to.*':''}`,o:[{t:`*Step back.*`,go:'END'}]}};
 DLG.abbot = {
 entry:()=>fl('abbot_done')?'done':'start',
 done:{t:`*The Bone-Abbot stands aside from the vault, hands folded into his sleeves of rib.* "Go in. Take what was meant for the living. Leave what was meant for us."`,o:[{t:`*Bow.*`,go:'END'}]},

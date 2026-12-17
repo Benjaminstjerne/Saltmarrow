@@ -161,7 +161,7 @@ function render(){
       if(A||Bb){const ph=Math.sin(T*1.3+x*0.7+y*0.3);cx.fillStyle=gr(232);for(let k=0;k<8;k++){const u=(k+0.5)/8,off=2+ph*2+((k+x)%3);
         if(A)cx.fillRect(Math.round(sx+16+u*16-off*0.9),Math.round(sy+u*8+off*0.45),2,1);if(Bb)cx.fillRect(Math.round(sx+u*16+off*0.9),Math.round(sy+8-u*8+off*0.45),2,1)}}}
     const v=vis(x,y);
-    if(M.def.cliffs){const nb=T_(x,y+1),nr=T_(x+1,y),cl=!nb||nb.void,cr=!nr||nr.void;const wet=t.f==='water'||t.f==='shallow';if(cl)cx.drawImage(wet?ART.fall('l',x,y,Math.floor(T*10)%6,M.def.cliffs):ART.cliff('l',x,y,M.def.cliffs),sx,sy+8);if(cr)cx.drawImage(wet?ART.fall('r',x,y,Math.floor(T*10)%6,M.def.cliffs):ART.cliff('r',x,y,M.def.cliffs),sx+16,sy);
+    if(M.def.cliffs){const nb=T_(x,y+1),nr=T_(x+1,y),cl=!nb||nb.void,cr=!nr||nr.void;const wet=t.f==='water'||t.f==='shallow';if(cl||cr)EDGE.draw(cx,t,x,y,sx,sy,cl,cr,T);
       if(v&&(cl||cr)){vx.globalCompositeOperation='source-over';vx.fillStyle='#fff';if(cl)vx.fillRect(sx,sy+8,16,118);if(cr)vx.fillRect(sx+16,sy+8,16,118);CLF.push([x,y,sx,sy,cl,cr])}}
 vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff';vx.beginPath();vx.moveTo(sx+16,sy);vx.lineTo(sx+32,sy+8);vx.lineTo(sx+16,sy+16);vx.lineTo(sx,sy+8);vx.fill()}
   // exits
@@ -192,7 +192,7 @@ vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff
     if(p.k==='paper'){cx.fillStyle=gr(200);const f=Math.sin(T*8+p.s*20)>0;cx.fillRect(sx,sy,f?2:1,f?1:2)}
     else if(p.k==='bubbles'){cx.fillStyle=gr(150);cx.fillRect(sx,sy,1,1);if(p.s>0.7)cx.fillRect(sx+1,sy-1,1,1)}
     else{cx.fillStyle=gr(p.k==='dust'?160:120+p.s*80);cx.fillRect(sx,sy,1,1)}}
-  if(M.def.bg==='fog'){cx.globalAlpha=0.07;cx.fillStyle='#fff';for(let i=0;i<7;i++){const fx_=((i*97+T*6*(0.5+wind))%(W+160))-80,fy=(i*53)%H;cx.beginPath();cx.ellipse(fx_,fy,70,18,0,0,7);cx.fill()}cx.globalAlpha=1}
+  if(M.def.bg==='fog'&&WORLD.blob){for(let i=0;i<9;i++){const img=WORLD.blob('mist',i%3),sc=1.3+hash(i,7,3)*1.6,w=img.width*sc,h=img.height*sc*(0.7+hash(i,8,3)*0.6),sp=3+hash(i,9,3)*7,fx_=((hash(i,5,3)*(W+w)+T*sp*(0.5+wind))%(W+w))-w,fy=hash(i,6,3)*(H+h)-h*0.6+Math.sin(T*0.05+i*2.3)*14;cx.globalAlpha=0.16+0.08*Math.sin(T*0.09+i*1.7);if(i%2){cx.save();cx.translate(fx_+w,fy);cx.scale(-1,1);cx.drawImage(img,0,0,w,h);cx.restore()}else cx.drawImage(img,fx_,fy,w,h)}cx.globalAlpha=1}
   if(!title)WORLD.drawWeather(ox0,oy0);
   if(tapMark&&tapMark.t>0){const [wx,wy]=wpos(tapMark.x,tapMark.y),sx=wx+ox0,sy=wy+oy0;cx.strokeStyle=gr(200*tapMark.t);cx.lineWidth=1;cx.beginPath();cx.moveTo(sx,sy+1);cx.lineTo(sx+14,sy+8);cx.lineTo(sx,sy+15);cx.lineTo(sx-14,sy+8);cx.closePath();cx.stroke()}
   if(S&&S.combat&&S.combat.turn==='player'&&MODE==='play')drawMoveRange(ox0,oy0);
@@ -311,7 +311,7 @@ function spriteFor(e){const sp=humSpec(e);
   const spr=e.kind==='foe'?e.fd.spr:(e.def.foe?FOES[e.def.foe].spr:null);if(!spr)return null;
   const fr=e.moving?2+(Math.floor(T*7+e.ph)%2):Math.floor(T*1.6+e.ph)%2;return ART.foeFrame(spr,fr)}
 // how tall each kind of thing stands, so its name floats just above it
-const THINGH={heart:40,rib:14,tower:150,way:38,rift:36,cabinet:22,gate:28,grave_new:14,stair:10,shrine:26,hlamp:30,lectern:20,door:30,chest:12,sack:10,nest:10,book:8,note:6,fwell:14,pool:5,rockpool:5,shaft:42,mirror:30,
+const THINGH={bonegate:44,bonegatey:44,shoe:8,ferry:18,drawndoor:36,mural0:32,mural1:32,mural2:32,mural3:32,cairnsalt:18,bottle:7,sand:9,heart:40,rib:14,tower:150,way:38,rift:36,cabinet:22,gate:28,grave_new:14,stair:10,shrine:26,hlamp:30,lectern:20,door:30,chest:12,sack:10,nest:10,book:8,note:6,fwell:14,pool:5,rockpool:5,shaft:42,mirror:30,
   archivist:34,ghostship:44,statue_glass:36,glow:6,scribble:14,spear:34,salt:8,cracks:6,ledger:16,dice:14,sand:8,bottle:8,nineseal:22,orrery:26,sign:22,net:10};
 function spriteTop(img){try{const w=img.width,h=img.height,d=img.getContext?img.getContext('2d').getImageData(0,0,w,h).data:null;if(!d)return 0;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>40)return y}catch(err){}return 0}
@@ -368,7 +368,7 @@ const floats=[],bubbles=[];let lookT=0;
 function float(e,txt,kind){if(!e)return;floats.push({e,txt,kind:kind||0,t:0,dx:(R()-0.5)*10})}
 function bubble(e,txt,dur){for(let i=bubbles.length-1;i>=0;i--)if(bubbles[i].e===e)bubbles.splice(i,1);bubbles.push({e,txt,t:0,dur:dur||4})}
 // hidden extras: loose items, chests and caches, notes and scrawls
-const isSecret=e=>e.kind==='item'||e.kind==='chest'||e.spr==='note';
+const isSecret=e=>e.kind==='item'||e.kind==='chest'||e.spr==='note'||e.id==='note_shore';
 const LOOKLV={all:'everything, secrets too',nosecret:'everything but secrets',off:'off'};
 function applyLookOpt(){if(!LOOKLV[OPT.look])OPT.look='all';const b=document.querySelector('#bar [data-act="look"]');if(b)b.hidden=OPT.look==='off';if(OPT.look==='off')lookT=0}
 function wrapText(g,t,maxw){const words=t.split(' '),lines=[];let cur='';for(const w of words){const n=cur?cur+' '+w:w;if(g.measureText(n).width>maxw&&cur){lines.push(cur);cur=w}else cur=n}if(cur)lines.push(cur);return lines}

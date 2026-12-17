@@ -92,6 +92,14 @@ ART.thing=function(g,type,cx,cy,t,seed){const P=(x,y,w,h,v)=>P2(g,x,y,w,h,v);
     P(cx-1,cy-26,2,26,44);P(cx-3,cy-1,6,2,30);P(cx-4,cy-34,9,9,60);P(cx-3,cy-33,7,7,22);P(cx-3,cy-33,1,7,48);P(cx-4,cy-35,9,1,90);
     P(cx+5,cy-33,1,7,110);P(cx+6,cy-32,2,1,90);P(cx+6,cy-28,2,1,90);// the open door
     P(cx-1,cy-28,2,1,70);P(cx+1,cy-29,1,1,60);return}break;// a little moth-dust on the sill
+  case 'bonegate':case 'bonegatey':{/* half of the portcullis in front of the Marrow Vault: long bones for bars, a lintel of jaws, knucklebone studs */
+    const yy=type==='bonegatey',L=yy?[cx-8,cy+4]:[cx-8,cy-4],R=yy?[cx+8,cy-4]:[cx+8,cy+4],H=38,at=(k,h)=>[L[0]+(R[0]-L[0])*k,L[1]+(R[1]-L[1])*k-h];
+    BP.poly(g,[at(0,0),at(1,0),at(1,H),at(0,H)],14);/* the dark of the vault behind */
+    for(let i=0;i<5;i++){const k=(i+0.5)/5,[x,y]=at(k,0),bh=H-2-((i+seed)%2)*2;P(x-1,y-bh,2,bh,170+((i*37+seed)%3)*20);P(x-2,y-bh,4,2,210);P(x-2,y-2,4,2,190);P(x,y-bh+3,1,bh-6,120)}
+    for(const h of [10,22]){g.strokeStyle=gr(140);g.lineWidth=2;g.beginPath();const a=at(0,h),b=at(1,h);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();for(let i=0;i<4;i++){const [x,y]=at((i+1)/5,h);P(x-1,y-1,2,2,225)}}
+    const a=at(0,H),b=at(1,H);BP.poly(g,[[a[0],a[1]+1],[b[0],b[1]+1],[b[0],b[1]-5],[a[0],a[1]-5]],95);
+    for(let i=0;i<3;i++){const [x,y]=at((i+0.5)/3,H+2);P(x-2,y-3,5,4,200);P(x-1,y-2,1,1,30);P(x+1,y-2,1,1,30);P(x-1,y+1,3,1,150)}/* a row of little skulls on the lintel */
+    const gl=0.5+0.5*Math.sin(t*0.6+seed);if(gl>0.6){const [x,y]=at(0.5,16);P(x,y,1,1,Math.round(90+gl*60))}return}
   case 'pool':return;// the set piece is the pool; it keeps perfectly still
   case 'rockpool':{g.fillStyle=gr(30);g.beginPath();g.ellipse(cx,cy-2,14,7,0,0,7);g.fill();for(let i=0;i<3;i++){const r=((t*6+i*5)%15);g.strokeStyle=`rgba(200,200,200,${1-r/15})`;g.beginPath();g.ellipse(cx,cy-2,r,r/2,0,0,7);g.stroke()}return}
   case 'shaft':{// a square shaft into the god's cheek: iron rungs, brass plates, a winch, a heartbeat far down
