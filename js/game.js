@@ -225,6 +225,7 @@ vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff
     for(const e of M.ents){if(e.kind!=='foe'||e.dead||e.hidden||!isVis(e.x,e.y)||!e.awake)continue;const [wx,wy]=wpos(e.rx,e.ry),sx=Math.round(wx+ox0),sy=Math.round(wy+oy0)-(e.fd.boss?44:34);
       cx.fillStyle='#000';cx.fillRect(sx-8,sy,16,3);cx.fillStyle='#ddd';cx.fillRect(sx-7,sy+1,Math.max(1,Math.round(14*e.hp/e.maxhp)),1);
       if(S.combat&&S.combat.target===e){cx.fillStyle='#fff';cx.fillRect(sx-1,sy-4,2,2)}}
+    CB.overlay(ox0,oy0);
     drawFX(ox0,oy0);
     const g=OPT.guide!==false?goalEnt():null;if(g&&!g.hidden&&!g.dead){const [wx,wy]=wpos(g.rx,g.ry),sx=Math.round(wx+ox0),sy=Math.round(wy+oy0)-40+Math.round(Math.sin(T*4)*2);
       if(sx>0&&sy>0&&sx<W&&sy<H){cx.fillStyle='#000';cx.fillRect(sx-3,sy-1,7,5);cx.fillStyle='#fff';cx.fillRect(sx-2,sy,5,1);cx.fillRect(sx-1,sy+1,3,1);cx.fillRect(sx,sy+2,1,1)}}
@@ -528,7 +529,7 @@ function startCombat(){if(S.combat)return;for(const e of M.ents)if(e.kind==='foe
   MODE='play';sfx('combat');music('combat');log('— Combat —');beginPlayerTurn();cbar()}
 const moveAllow=()=>4+(S.pc.marks.includes('stride')?1:0);
 function beginPlayerTurn(){const c=S.combat;c.turn='player';c.moveLeft=PL.st.root?0:moveAllow();c.acted=false;c.sel=null;_reachCache=null;
-  tickStatus(PL);if(S.pc.marks.includes('tide'))healU(PL,2);if(!S.combat)return;
+  tickStatus(PL);if(S.pc.marks.includes('tide'))healU(PL,2);if(!S.combat)return;CB.playerTurn();CB.plan();
   if(PL.st.stun){log('You are stunned.');float(PL,'STUNNED');setTimeout(endPlayerTurn,700)}cbar();hud()}
 function tickStatus(u){for(const k in u.st){u.st[k]--;
     if(k==='burn'&&u.st[k]>=0)hurtU(u,roll(1,6)+(u.sv.burn||0),null,'fire');
@@ -546,7 +547,7 @@ function playerAttack(e){S.combat.acted=true;S.combat.target=e;const dx=(e.x-PL.
 function afterAction(){cbar();hud();if(checkCombatEnd())return;if(S.pc.hp<=0)return;if(S.combat.acted&&(S.combat.moveLeft<=0||PL.st.root))setTimeout(()=>{if(S.combat&&S.combat.turn==='player'&&!PL.moving)endPlayerTurn()},650)}
 function endPlayerTurn(){if(!S.combat)return;const c=S.combat;c.turn='foes';c.sel=null;cbar();
   const foes=M.ents.filter(e=>e.kind==='foe'&&e.awake&&!e.dead&&!e.hidden);let i=0;
-  const next=()=>{if(!S.combat||S.pc.hp<=0)return;if(i>=foes.length){c.round++;if(!checkCombatEnd())beginPlayerTurn();return}const f=foes[i++];if(f.dead||f.hidden){next();return}foeTurn(f,next)};setTimeout(next,250)}
+  const next=()=>{if(!S.combat||S.pc.hp<=0)return;if(i>=foes.length){c.round++;if(!checkCombatEnd())beginPlayerTurn();return}const f=foes[i++];if(f.dead||f.hidden){next();return}foeTurn(f,next)};CB.resolve();if(!S.combat||S.pc.hp<=0)return;setTimeout(next,250)}
 function foeTurn(f,done){tickStatus(f);if(f.dead){done();return}
   if(f.st.stun){float(f,'...');setTimeout(done,300);return}
   f.cd=(f.cd||0)+1;const sp=f.fd.sp;
@@ -556,6 +557,7 @@ function foeTurn(f,done){tickStatus(f);if(f.dead){done();return}
   const d=()=>cheb(f,PL);
   if(PL.st.vanish){f.path=[];setTimeout(done,200);return}
   if(d()>14){f.awake=0;done();return}
+  if(f.intent&&CB.turn(f,done))return;
   const rng=f.fd.rng||1;
   const canHit=()=>d()<=rng&&(rng===1||los(f.x,f.y,PL.x,PL.y));
   if(canHit()){setTimeout(()=>{attackU(f,PL);setTimeout(done,420)},200);return}
@@ -566,16 +568,16 @@ function foeTurn(f,done){tickStatus(f);if(f.dead){done();return}
 function unitAC(u){return u.isPlayer?pcAC():u.fd.ac+stMod(u,'ac')}
 function unitAtk(u){return u.isPlayer?pcAtk():u.fd.atk+DF().atk+stMod(u,'atk')-(S.pc.marks.includes('dread')?1:0)}
 function anim(u,k,to){u.anim={k,t:0,d:k==='atk'?0.32:0.3,to}}
-function attackU(a,t,o={}){const r=1+ri(20),tot=r+unitAtk(a)+(o.atk||0),ac=unitAC(t);anim(a,'atk',t);const dx=(t.x-a.x)-(t.y-a.y);if(dx)a.face=dx>0?1:-1;a.back=(t.x-a.x)+(t.y-a.y)<0;
+function attackU(a,t,o={}){o=CB.preAttack(a,t,o);const r=1+ri(20),tot=r+unitAtk(a)+(o.atk||0),ac=unitAC(t);anim(a,'atk',t);const dx=(t.x-a.x)-(t.y-a.y);if(dx)a.face=dx>0?1:-1;a.back=(t.x-a.x)+(t.y-a.y)<0;
   if(a.fd&&a.fd.rng)fx('bolt',a,t);else fx('slash',null,t);
-  if(r===1||(tot<ac&&r!==20)){sfx('miss');float(t,'miss');log(`${a.isPlayer?'You miss':a.name+' misses'} ${t.isPlayer?'you':t.name}. (${r}+${tot-r} vs ${ac})`);return false}
+  if(!o.auto&&(r===1||(tot<ac&&r!==20))){sfx('miss');float(t,'miss');log(`${a.isPlayer?'You miss':a.name+' misses'} ${t.isPlayer?'you':t.name}. (${r}+${tot-r} vs ${ac})`);return false}
   if(t.isPlayer&&PL.st.mirror&&R()<0.5){float(t,'mirror');log(`${a.name} strikes your reflection. It shatters, politely.`);sfx('miss');return false}
   const crit=r===20;let dmg=a.isPlayer?pcDmg(crit):Math.round((roll(a.fd.dmg[0]*(crit?2:1),a.fd.dmg[1])+(a.fd.boss?1:0))*DF().dmg);if(o.dmg)dmg+=o.dmg;if(o.mult)dmg*=o.mult;dmg=Math.max(1,dmg);
   log(`${a.isPlayer?'You hit':a.name+' hits'} ${t.isPlayer?'you':t.name}${crit?' — CRITICAL':''} for ${dmg}.`);sfx(crit?'crit':'hit');hurtU(t,dmg,a);
   if(!a.isPlayer&&t.isPlayer&&!t.dead){if(a.fd.sp==='drain'){S.pc.will=Math.max(0,S.pc.will-2);float(PL,'-2 will',1)}if(a.fd.sp==='stun'&&R()<0.22&&!PL.st.stun){PL.st.stun=1;float(PL,'STUNNED',1);log('You are frozen rigid.')}}
   return true}
 function hurtU(t,n,src,kind){if(t.isPlayer){if(PL.st.laststand&&S.pc.hp-n<1)n=S.pc.hp-1;S.pc.hp-=n;float(PL,'-'+n,1);PL.flash=0.35;anim(PL,'hurt');shake=4;hud();if(S.pc.hp<=0)playerDeath();return}
-  t.hp-=n;float(t,'-'+n);t.flash=0.35;if(!t.anim||t.anim.k!=='atk')anim(t,'hurt');t.awake=1;if(t.hp<=0)killFoe(t,src)}
+  t=CB.redirect(t,src);n=CB.dmgMod(t,n,src,kind);if(t.dead||t.dying)return;t.hp-=n;float(t,'-'+n);t.flash=0.35;CB.phase(t);if(!t.anim||t.anim.k!=='atk')anim(t,'hurt');t.awake=1;if(t.hp<=0)killFoe(t,src)}
 function healU(u,n){if(u.isPlayer){S.pc.hp=Math.min(maxHP(),S.pc.hp+n);float(PL,'+'+n,2);hud()}else{u.hp=Math.min(u.maxhp,u.hp+n);float(u,'+'+n,2)}}
 function killFoe(f,src){if(f.dead||f.dying)return;f.dying=0.001;sfx('foedie');log(`${f.name} is destroyed.`);xp(f.fd.xp);
   setTimeout(()=>{f.dead=1;f.dying=0;if(!f.summoned)es(f).dead=1;_reachCache=null},500);
@@ -605,7 +607,7 @@ function playerDeath(){S.combat=null;cbar();MODE='dead';S.coh--;sfx('death');mus
 // ---------- abilities API (G) ----------
 const G={get pc(){return S.pc},get S(){return S},get player(){return PL},roll,stat,
   heal:(u,n)=>{healU(u,n);fx('spark',u);sfx('heal')},hurt:(t,n,src,k)=>{if(t&&!t.dead)hurtU(t,n,src,k)},attack:(a,t,o)=>attackU(a,t,o),
-  status:(u,k,n,v)=>{u.st[k]=n;if(v!=null)u.sv[k]=v},float:(u,txt)=>float(u,txt,2),log:t=>log(t),
+  status:(u,k,n,v)=>{u.st[k]=n;if(v!=null)u.sv[k]=v;if(k==='named'&&u.foe&&CB.WEAK[u.foe]){CB.know(u.foe);log(u.name+': '+CB.weakText(u.foe)+'.')}},float:(u,txt)=>float(u,txt,2),log:t=>log(t),
   save:(t,dc)=>1+ri(20)+(t.fd&&t.fd.boss?5:2)>=dc,
   adjFoes:u=>M.ents.filter(e=>e.kind==='foe'&&!e.dead&&!e.hidden&&cheb(e,u)<=1),
   foesNear:(t,r)=>M.ents.filter(e=>e.kind==='foe'&&!e.dead&&!e.hidden&&cheb(e,t)<=r).sort((a,b)=>cheb(a,t)-cheb(b,t)),
@@ -670,7 +672,7 @@ function fade(fn){const f=$('fade');f.classList.add('on');setTimeout(()=>{fn();s
 function cbar(){const el=$('cbar'),inPlay=MODE==='play'&&S&&S.started;if(!S||!S.combat){el.hidden=true;$('bar').hidden=!inPlay;$('track').hidden=!inPlay||$('track').textContent==='';return}
   el.hidden=false;$('bar').hidden=true;$('track').hidden=true;const c=S.combat;
   const ab=abilities().map(id=>{const a=ABIL[id],r=abRank(id);return `<button data-ab="${id}" class="${c.sel===id?'sel':''}" ${S.pc.will<a.cost||c.acted||c.turn!=='player'?'disabled':''}>${esc(a.n)}${r>1?' '+['','I','II','III'][r]:''}<small>${a.cost} will${a.ent?' · +'+a.ent+' ent':''}</small></button>`}).join('');
-  el.innerHTML=`<div class="cstat">${c.turn==='player'?`Round ${c.round} · Your turn · move ${PL.st.root?0:c.moveLeft} · ${c.acted?'action used':'action ready'}`:'Enemies act…'}${c.sel?' — tap a target':''}</div><div class="crow">${ab}<button data-act="citems" ${c.acted||c.turn!=='player'?'disabled':''}>Item<small>uses action</small></button><button data-act="endturn" class="end" ${c.turn!=='player'?'disabled':''}>End turn</button></div>`}
+  el.innerHTML=`<div class="cstat">${c.turn==='player'?`Round ${c.round} · Your turn · move ${PL.st.root?0:c.moveLeft} · ${c.acted?'action used':'action ready'}`:'Enemies act…'}${c.sel?' — tap a target':''}</div>${(()=>{const sm=CB.summary();return sm?`<div class="cstat" style="color:#9a978f;margin-top:-3px">${esc(sm)}</div>`:''})()}<div class="crow">${ab}${(()=>{const pt=c.turn==='player'?CB.parleyTarget():null;return pt?`<button data-act="parley">Parley<small>${esc(pt.name)}</small></button>`:''})()}<button data-act="citems" ${c.acted||c.turn!=='player'?'disabled':''}>Item<small>uses action</small></button><button data-act="endturn" class="end" ${c.turn!=='player'?'disabled':''}>End turn</button></div>`}
 
 // ---------- dialogue ----------
 let DLGST=null;
@@ -780,7 +782,7 @@ function openJournal(){const tabs=['q:Quests','f:Factions','c:Codex','b:Bestiary
     const word=v=>v>=4?'devoted':v>=2?'trusting':v>=0?'neutral':v>=-2?'wary':'hostile';
     h=F.map(([k,n,w])=>`<div class="rep"><span><b>${n}</b><br><small>${w}</small></span><i>${word(S.rep[k]||0)} (${(S.rep[k]||0)>=0?'+':''}${S.rep[k]||0})</i></div>`).join('')+`<p class="dim">What you do is remembered. Factions open doors — and close them.</p>`}
   if(jTab==='c')h=S.lore.map(k=>`<details><summary>${esc(LORE[k].n)}</summary><p>${esc(LORE[k].t)}</p></details>`).join('')||'<p class="dim">You know nothing yet. That is not unusual.</p>';
-  if(jTab==='b')h=S.seenFoes.map(k=>{const f=FOES[k];return `<details><summary>${esc(f.n)}</summary><p>${esc(f.d)}</p><p class="stats">HP ${Math.round(f.hp*DF().hp)} · Armour ${f.ac} · Attack +${f.atk+DF().atk} · Damage ${f.dmg[0]}d${f.dmg[1]}${f.undead?' · undead':''}${f.rng?' · ranged':''}</p></details>`}).join('')||'<p class="dim">You have met nothing hostile. Yet.</p>';
+  if(jTab==='b')h=S.seenFoes.map(k=>{const f=FOES[k];return `<details><summary>${esc(f.n)}</summary><p>${esc(f.d)}</p><p class="stats">HP ${Math.round(f.hp*DF().hp)} · Armour ${f.ac} · Attack +${f.atk+DF().atk} · Damage ${f.dmg[0]}d${f.dmg[1]}${f.undead?' · undead':''}${f.rng?' · ranged':''}</p>${CB.known(k)&&CB.weakText(k)?`<p class="stats">${esc(CB.weakText(k))}</p>`:CB.WEAK[k]?'<p class="dim">Weaknesses unknown. Name it, or find out the hard way.</p>':''}</details>`}).join('')||'<p class="dim">You have met nothing hostile. Yet.</p>';
   panel('Journal',h,tabs)}
 function openMap(){const planes=(S.visited||[]).map(k=>`<div class="plane ${k===M.id?'here':''}"><b>${esc(PLANES[k].n)}</b><small>${esc(PLANES[k].p)}</small><p>${esc(PLANES[k].d)}</p></div>`).join('');
   panel('Map',`<canvas id="mapc"></canvas><p class="dim">${esc(M.def.n)} — explored areas.${WORLD.sky()?` It is ${WORLD.clockName()}${({clear:'',mist:', misty',rain:', raining',storm:', storming',gale:', a gale blowing',pages:', and pages are falling'})[WORLD.weather().k]||''}.`:' No sky reaches here.'} The white dot is you; the square is your tracked goal; white squares are ways in and out.</p><div class="row">${guideBtns()}</div><h3>Planes visited</h3>${planes}`);
@@ -1010,6 +1012,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     case 'close':closePanel();break;
     case 'equip':equip(invSel);break;case 'use':useItem(invSel);if(MODE==='panel')openInv();break;
     case 'drop':{const x=S.inv[invSel];if(x.q>1)x.q--;else S.inv.splice(invSel,1);invSel=null;openInv();break}
+    case 'parley':if(S.combat&&S.combat.turn==='player'&&!PL.moving)CB.parley();break;
     case 'endturn':if(S.combat&&S.combat.turn==='player'&&!PL.moving){PL.path=[];endPlayerTurn()}break;
     case 'citems':openCItems();break;
     case 'rest':doRest();break;
