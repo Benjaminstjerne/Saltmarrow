@@ -82,6 +82,7 @@ start:{t:`*The Tallyman's notched rod stops mid-swing. Its iron face tilts. A sm
 
 "ACCOUNT?"`,
  o:[{t:`"Settle it." *(25 chits)*`,if:()=>S.chits>=25,do:()=>{chits(-25);CB.spareGroup(PF(),'The Tallymen make a mark, close their chests, and walk away in step.');rep('ledger',1)},go:'END'},
+    {t:`"Look me up. My account is in good standing."`,req:{rep:{ledger:3}},do:()=>CB.spareGroup(PF(),'Pages flick. "ACCOUNT IN GOOD STANDING. PROCEED." The Tallymen step aside.'),go:'END'},
     {t:`"Check your figures. I'm already listed as dead."`,chk:['persuade',14,'dead_w','dead_f'],retry:1},
     {t:`*Keep fighting.*`,go:'END'}]},
 dead_w:{t:`*Pages flick. A long pause. "...DECEASED PARTIES ARE NOT BILLABLE." It closes its chest with an offended clang and walks away. The others follow.*`,on:()=>CB.spareGroup(PF()),xp:40,o:[{t:`*Watch them go.*`,go:'END'}]},
@@ -90,6 +91,7 @@ dead_f:{t:`"YOU ARE BREATHING. BREATHING IS BILLABLE."`,o:[{t:`*Fight.*`,go:'END
 DLG.p_acolyte={
 start:{t:`*The drowned acolyte is singing as it fights — a hymn with water in it. It keeps stopping on the same phrase, as if it has forgotten how it goes on.*`,
  o:[{t:`*Sing the phrase back to it.*`,do:()=>CB.game('echo',{title:'The Hymn',text:'Sing it back, note for note.',listen:'It sings…',answer:'Sing.',win:'The hymn closes, the way a door closes.',rounds:[3,4]},f=>{CB.spareGroup(f,'The acolytes bow their heads and sink back into the water, satisfied.');rep('choir',1)},f=>CB.punish(f,roll(1,6),'Wrong note. Water fills your mouth.')),go:'END'},
+    {t:`"I am promised to the Choir. Let me pass."`,req:{rep:{choir:3}},do:()=>CB.spareGroup(PF(),'The acolytes recognise something in your voice. They sink back into the water.'),go:'END'},
     {t:`*Keep fighting.*`,go:'END'}]}};
 
 DLG.p_forget={

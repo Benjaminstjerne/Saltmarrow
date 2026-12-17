@@ -71,7 +71,7 @@ function buildMap(id){
     if(tile.light)m.lights.push({x,y,r:1.8,i:0.5,win:1});
     tile.opaque=!!tile.w;m.t[y*w+x]=tile}
   m.big=bigParts(def,m);
-  for(const d of def.ents){
+  for(const d of def.ents.concat(REACT.ENTS[id]||[])){
     if(d.kind==='start'){m.start={x:d.x,y:d.y};continue}
     const e=Object.assign({},d,{def:d,id:d.id||(id+'_'+d.x+'_'+d.y),rx:d.x,ry:d.y,ph:hash(d.x,d.y,3)*7,st:{},sv:{},face:d.face||1,hx:d.x,hy:d.y});
     if(e.kind==='foe')setupFoe(e,d.foe);
@@ -515,7 +515,7 @@ const FOLKBARK={
   forgotten:["I had a name. It was something soft. Like a door closing.","Do you remember me? Anyone? Even a little?","The war ended. Didn't it? Somebody won. Somebody must have.","There's a boy here nobody named. He draws in the mud.","Ashby. Lesser Ashby. Or was it the other one."],
   drowned:["…sleep…","…the sea is over you…","…the dark is kind…","…don't wake…"],
   act4:["Did you see the eye? Over the Brow. It doesn't blink.","The Ledger's taxing prayers now. The Choir's drowning volunteers. And the Unwritten are cheering.","My daughter's tears came out as salt this morning.","They say someone's going into the god. Someone who was never born."]};
-function folkTalk(e){const pool=(fl('act4')&&R()<0.4&&e.def.fk!=='drowned'&&e.def.fk!=='forgotten')?FOLKBARK.act4:FOLKBARK[e.def.fk]||FOLKBARK.market;const t=pool[ri(pool.length)];bubble(e,t,5);sfx('bark');
+function folkTalk(e){const pool=(fl('act4')&&R()<0.4&&e.def.fk!=='drowned'&&e.def.fk!=='forgotten')?FOLKBARK.act4:FOLKBARK[e.def.fk]||FOLKBARK.market;const rb=R()<0.5?REACT.bark(e):null;const t=rb||pool[ri(pool.length)];bubble(e,t,5);sfx('bark');
   const d2=(PL.x-e.x)-(PL.y-e.y);if(d2)e.face=d2>0?1:-1;e.back=(PL.x-e.x)+(PL.y-e.y)<0}
 
 // ---------- aggro / combat ----------
@@ -780,7 +780,8 @@ function openJournal(){const tabs=['q:Quests','f:Factions','c:Codex','b:Bestiary
     h=(act.map(qh).join('')||'<p class="dim">Nothing pressing. Suspicious.</p>')+(done.length?'<h3 class="dim">Completed</h3>'+done.map(qh).join(''):'')}
   if(jTab==='f'){const F=[['ledger','The Ledger','Magistrate Thrane, the Ledger Hall'],['choir','The Hollow Choir','Deacon Vesk, the Choir chapel'],['unwritten','The Unwritten','Calla Ashgrave, the printshop on Brine Row']];
     const word=v=>v>=4?'devoted':v>=2?'trusting':v>=0?'neutral':v>=-2?'wary':'hostile';
-    h=F.map(([k,n,w])=>`<div class="rep"><span><b>${n}</b><br><small>${w}</small></span><i>${word(S.rep[k]||0)} (${(S.rep[k]||0)>=0?'+':''}${S.rep[k]||0})</i></div>`).join('')+`<p class="dim">What you do is remembered. Factions open doors — and close them.</p>`}
+    h=F.map(([k,n,w])=>`<div class="rep"><span><b>${n}</b><br><small>${w}</small></span><i>${word(S.rep[k]||0)} (${(S.rep[k]||0)>=0?'+':''}${S.rep[k]||0})</i></div>`).join('')+`<p class="dim">What you do is remembered. Factions open doors — and close them.</p>`+(()=>{const fx=[];const r=REACT.r;if(r('ledger')>=3)fx.push('Tallymen will accept that your account is in good standing.');if(r('ledger')<=-3)fx.push('The Ledger has posted a notice about you in the market.');if(r('choir')>=3)fx.push('The drowned acolytes will let you pass in peace, if you ask.');if(r('unwritten')!==0)fx.push(r('unwritten')>0?'Quillon Brass gives you the Unwritten price.':'Quillon Brass charges you extra.');if(r('unwritten')>=3)fx.push('Quillon keeps a few things under the counter for you.');
+      const ti=REACT.title();return (ti?`<h3>In the streets</h3><p>They call you <em>${esc(ti)}</em>.</p>`:'')+(fx.length?`<h3>What it means</h3><ul class="dim">${fx.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul>`:'')})()}
   if(jTab==='c')h=S.lore.map(k=>`<details><summary>${esc(LORE[k].n)}</summary><p>${esc(LORE[k].t)}</p></details>`).join('')||'<p class="dim">You know nothing yet. That is not unusual.</p>';
   if(jTab==='b')h=S.seenFoes.map(k=>{const f=FOES[k];return `<details><summary>${esc(f.n)}</summary><p>${esc(f.d)}</p><p class="stats">HP ${Math.round(f.hp*DF().hp)} · Armour ${f.ac} · Attack +${f.atk+DF().atk} · Damage ${f.dmg[0]}d${f.dmg[1]}${f.undead?' · undead':''}${f.rng?' · ranged':''}</p>${CB.known(k)&&CB.weakText(k)?`<p class="stats">${esc(CB.weakText(k))}</p>`:CB.WEAK[k]?'<p class="dim">Weaknesses unknown. Name it, or find out the hard way.</p>':''}</details>`}).join('')||'<p class="dim">You have met nothing hostile. Yet.</p>';
   panel('Journal',h,tabs)}
@@ -794,9 +795,9 @@ function openMap(){const planes=(S.visited||[]).map(k=>`<div class="plane ${k===
   const gp=OPT.miniGuide!==false?goalPoint():null;if(gp){const [sx,sy]=pt(gp.x,gp.y);g.strokeStyle='#fff';g.lineWidth=1.5;g.strokeRect(sx-4,sy+sc/4-4,8,8)}
   const [px,py]=pt(PL.x,PL.y);g.fillStyle='#fff';g.beginPath();g.arc(px,py+sc/4,3.5,0,7);g.fill();g.strokeStyle='#000';g.stroke()}
 let shopWho='quillon';
-function openShop(who){shopWho=who||shopWho;const list=SHOP[shopWho]||SHOP.quillon;const buy=list.filter((v,i,a)=>a.indexOf(v)===i).map(i=>{const it=ITEMS[i];return `<button class="item" data-buy="${i}" ${S.chits<it.v?'disabled':''}><span>${esc(it.n)}</span><small>${it.v} chits</small></button>`}).join('');
+function openShop(who){shopWho=who||shopWho;const list=(SHOP[shopWho]||SHOP.quillon).concat(REACT.extraStock(shopWho));const buy=list.filter((v,i,a)=>a.indexOf(v)===i&&ITEMS[v]).map(i=>{const it=ITEMS[i],pr=REACT.price(it,shopWho);return `<button class="item" data-buy="${i}" ${S.chits<pr?'disabled':''}><span>${esc(it.n)}</span><small>${pr} chits</small></button>`}).join('');
   const sell=S.inv.map((x,k)=>{const it=ITEMS[x.id];if(!it.v||it.slot==='key')return '';return `<button class="item" data-sell="${k}"><span>${esc(it.n)}${x.q>1?' ×'+x.q:''}</span><small>sell ${Math.ceil(it.v/2)}</small></button>`}).join('');
-  panel(shopWho==='oddny'?'The Second Wind — Bar':'Quillon Brass — Unlikely Things',`<p class="dim">You have ${S.chits} chits.</p><h3>Buy</h3><div class="inv">${buy}</div><h3>Sell</h3><div class="inv">${sell||'<p class="dim">Nothing worth selling.</p>'}</div>`)}
+  panel(shopWho==='oddny'?'The Second Wind — Bar':'Quillon Brass — Unlikely Things',`<p class="dim">You have ${S.chits} chits.${REACT.priceNote(shopWho)}</p><h3>Buy</h3><div class="inv">${buy}</div><h3>Sell</h3><div class="inv">${sell||'<p class="dim">Nothing worth selling.</p>'}</div>`)}
 function openRest(e){if(S.combat)return;MODE='panel';S.rest={map:M.id,x:PL.x,y:PL.y};S.atShrine=1;
   panel(e.n||'Shrine',`<p><em>You sit by the small flame. The wind drops. For a while nothing wants anything from you.</em></p><div class="row"><button data-act="rest">Rest (restore HP & Will, clear Entropy, save)</button></div><p class="dim">If you come apart, you will be rewritten here.</p>`)}
 function doRest(){S.pc.hp=maxHP();S.pc.will=maxWill();S.ent=0;S.pc.tmp={};PL.st={};PL.sv={};saveSlot('auto');sfx('rest');closePanel();toast('You rest. Saved.');hud();
@@ -948,7 +949,7 @@ function update(dt){T+=dt;
   if(!S.combat&&S.ent>0){S._ed=(S._ed||0)+dt;if(S._ed>4){S._ed=0;S.ent--;hud()}}
   miniT-=dt;if(miniT<=0){miniT=0.25;drawMini()}
   stepParts(dt);WORLD.stepLife(dt)}
-function folkTalkAmbient(e){const pool=(fl('act4')&&R()<0.5&&e.def.fk!=='drowned'&&e.def.fk!=='forgotten')?FOLKBARK.act4:FOLKBARK[e.def.fk]||FOLKBARK.market;bubble(e,pool[ri(pool.length)],4.5)}
+function folkTalkAmbient(e){if(R()<0.4){const rb=REACT.bark(e);if(rb){bubble(e,rb,4.5);return}}const pool=(fl('act4')&&R()<0.5&&e.def.fk!=='drowned'&&e.def.fk!=='forgotten')?FOLKBARK.act4:FOLKBARK[e.def.fk]||FOLKBARK.market;bubble(e,pool[ri(pool.length)],4.5)}
 function afterMove(){if(!S.combat)return;cbar();if(S.combat.acted&&S.combat.moveLeft<=0)setTimeout(()=>{if(S.combat&&S.combat.turn==='player'&&!PL.moving)endPlayerTurn()},350)}
 // on slow phones: if a frame takes too long to draw, draw every other frame (the game still updates every frame)
 let rEMA=0,rSkip=0;
@@ -983,7 +984,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(d.useab){useAbility(d.useab);openChar();return}
   if(d.jt){jTab=d.jt;openJournal();return}
   if(d.track){S.track=d.track;_goalCache.t=-1;updateTrack();openJournal();return}
-  if(d.buy){const it=ITEMS[d.buy];if(S.chits>=it.v){S.chits-=it.v;give(d.buy);openShop()}return}
+  if(d.buy){const it=ITEMS[d.buy],pr=REACT.price(it,shopWho);if(S.chits>=pr){S.chits-=pr;give(d.buy);openShop()}return}
   if(d.sell!=null){const x=S.inv[+d.sell],it=ITEMS[x.id];S.chits+=Math.ceil(it.v/2);sfx('coin');if(x.q>1)x.q--;else S.inv.splice(+d.sell,1);openShop();return}
   if(d.save){saveSlot(+d.save);openMenu();return}
   if(d.load){loadSlot(d.load);return}
