@@ -83,7 +83,8 @@ function buildMap(id){
   return m;
 }
 function setupFoe(e,foeId){const f=FOES[foeId],D=DF();Object.assign(e,{kind:'foe',foe:foeId,fd:f,name:f.n,maxhp:Math.round(f.hp*D.hp),undead:f.undead,truename:f.truename,cd:0});e.hp=e.maxhp}
-function refreshConds(){if(!M)return;dirtyConds=false;for(const e of M.ents){let h=!!e.gone;if(!h&&e.def.when){try{h=!e.def.when()}catch(err){h=false}}e.hidden=h}_reachCache=null}
+function refreshConds(){if(!M)return;dirtyConds=false;for(const e of M.ents){let h=!!e.gone;if(!h&&e.def.when){try{h=!e.def.when()}catch(err){h=false}}
+    if(!h&&e.folk){const away=WORLD.folkAway(e);if(e._away==null||!(PL&&isVis(e.x,e.y)&&cheb(e,PL)<9))e._away=away;h=e._away}e.hidden=h}_reachCache=null}
 const T_=(x,y)=>(x<0||y<0||x>=M.w||y>=M.h)?null:M.t[y*M.w+x];
 const entAt=(x,y)=>M.ents.find(e=>!e.dead&&!e.hidden&&e.x===x&&e.y===y);
 function blocked(x,y,ign){const t=T_(x,y);if(!t||t.block)return true;if(PL&&PL.x===x&&PL.y===y&&ign!==PL)return true;const e=entAt(x,y);return !!(e&&e!==ign&&e.kind!=='item')}
@@ -182,7 +183,9 @@ vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff
       c._strips.forEach((st,s)=>{if(!st)return;const j=j0+s,dx=j*16+ox0;if(dx<-16||dx>W)return;const dy=top+oy0+st.y0,h=st.y1-st.y0;if(dy>H||dy+h<0)return;const d=bigDepth(B,j);
         D.push({d:d+0.45,k:1,f:()=>{const fade=PL&&!title&&pd<d&&psx>dx-12&&psx<dx+28&&psy>dy&&psy-46<dy+h;if(fade)cx.globalAlpha=0.45;cx.drawImage(c,s*16,st.y0,16,h,dx,dy,16,h);cx.globalAlpha=1;
           vx.globalCompositeOperation=vv?'source-over':'destination-out';vx.fillStyle='#fff';vx.fillRect(dx,dy,16,h)}})})}}
+  if(!title)WORLD.addLife(D,ox0,oy0);
   D.sort((a,b)=>a.d-b.d||a.k-b.k);
+  if(!title)WORLD.shadows(ox0,oy0,x0,x1,y0,y1);
   if(PL&&!title)drawShadows(ox0,oy0);
   for(const d of D)d.f();
   for(const p of parts){const sx=Math.round(p.x+ox0),sy=Math.round(p.y+oy0-p.z);if(sx<0||sy<0||sx>=W||sy>=H)continue;
@@ -190,10 +193,11 @@ vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff
     else if(p.k==='bubbles'){cx.fillStyle=gr(150);cx.fillRect(sx,sy,1,1);if(p.s>0.7)cx.fillRect(sx+1,sy-1,1,1)}
     else{cx.fillStyle=gr(p.k==='dust'?160:120+p.s*80);cx.fillRect(sx,sy,1,1)}}
   if(M.def.bg==='fog'){cx.globalAlpha=0.07;cx.fillStyle='#fff';for(let i=0;i<7;i++){const fx_=((i*97+T*6*(0.5+wind))%(W+160))-80,fy=(i*53)%H;cx.beginPath();cx.ellipse(fx_,fy,70,18,0,0,7);cx.fill()}cx.globalAlpha=1}
+  if(!title)WORLD.drawWeather(ox0,oy0);
   if(tapMark&&tapMark.t>0){const [wx,wy]=wpos(tapMark.x,tapMark.y),sx=wx+ox0,sy=wy+oy0;cx.strokeStyle=gr(200*tapMark.t);cx.lineWidth=1;cx.beginPath();cx.moveTo(sx,sy+1);cx.lineTo(sx+14,sy+8);cx.lineTo(sx,sy+15);cx.lineTo(sx-14,sy+8);cx.closePath();cx.stroke()}
   if(S&&S.combat&&S.combat.turn==='player'&&MODE==='play')drawMoveRange(ox0,oy0);
   // ---- lighting ----
-  const br=OPT.bright||1,amb=Math.min(255,M.def.amb*br);
+  const br=OPT.bright||1,amb=Math.min(255,M.def.amb*br*(title?1:WORLD.ambK()));
   gx.globalCompositeOperation='source-over';gx.fillStyle=gr(amb*0.5);gx.fillRect(0,0,W,H);gx.globalCompositeOperation='lighter';
   const flick=1+0.035*Math.sin(T*7.3)+0.025*Math.sin(T*13.1);
   const addLight=(sx,sy,r,inten)=>{if(sx<-r||sy<-r||sx>W+r||sy>H+r)return;gx.save();gx.translate(sx,sy);gx.scale(1,0.55);const g=gx.createRadialGradient(0,0,0,0,0,r);inten=Math.min(1.2,inten*br);
@@ -201,7 +205,7 @@ vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff
   if(title)addLight(W/2,H/2+10,170,0.9);
   else if(PL){const [wx,wy]=wpos(PL.rx,PL.ry);addLight(wx+ox0,wy+oy0+8,lightR()*23*flick,1.1)}
   for(const L of M.lights){const lx_=L.e?L.e.rx:L.x,ly_=L.e?L.e.ry:L.y;if(L.e&&(L.e.dead||L.e.hidden))continue;
-    if(!title&&!isSeen(lx_|0,ly_|0))continue;const [wx,wy]=wpos(lx_,ly_);const f=L.win?1:0.85+0.15*Math.sin(T*(5+lx_)+ly_);addLight(wx+ox0,wy+oy0+(L.dy!=null?L.dy:L.e?0:L.win?-8:-6),L.r*21,L.i*f)}
+    if(!title&&!isSeen(lx_|0,ly_|0))continue;const [wx,wy]=wpos(lx_,ly_);const f=L.win?1:0.85+0.15*Math.sin(T*(5+lx_)+ly_);addLight(wx+ox0,wy+oy0+(L.dy!=null?L.dy:L.e?0:L.win?-8:-6),L.r*21,L.i*f*(title?1:WORLD.lightK(L)))}
   // cliff faces hang below the light pools: give each the light its lip receives
   if(CLF.length&&!title){const lr=lightR(),srcs=[[PL.rx,PL.ry,lr*0.95,1]];for(const L of M.lights){if(L.e)continue;srcs.push([L.x,L.y,L.r*1.1,L.i])}
     gx.globalCompositeOperation='lighter';for(const [x,y,sx,sy,cl,cr] of CLF){let k=0;for(const [lx_,ly_,r,i] of srcs){const d=Math.hypot(x-lx_,y-ly_);if(d<r)k+=(1-d/r)*i}
@@ -214,6 +218,7 @@ vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff
   cx.globalCompositeOperation='destination-over';drawBG();
   cx.globalCompositeOperation='source-over';
   const vg=cx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.max(W,H)*0.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,0.6)');cx.fillStyle=vg;cx.fillRect(0,0,W,H);
+  if(!title)WORLD.drawFlash();
   if(OPT.dither){const id=cx.getImageData(0,0,W,H);ditherData(id.data,W,H,RAMP);cx.putImageData(id,0,0)}
   // crisp overlays
   if(!title){
@@ -269,19 +274,21 @@ function drawRibs(){const key=W+'x'+H;
   if(!RIBC||RIBC.key!==key){const sn=H/340,sf=H*0.72/340;
     RIBC={key,bg:mkC(W,H),near:[ribSprite(sn,0.82,3),ribSprite(sn,0.72,11)],far:[ribSprite(sf,0.4,5),ribSprite(sf,0.34,17)],spN:spineSprite(sn,0.8),spF:spineSprite(sf,0.4)}}
   const R_=RIBC,g=R_.bg.getContext('2d');g.globalCompositeOperation='source-over';g.globalAlpha=1;
-  const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#0c0c0c');sky.addColorStop(0.5,'#050505');sky.addColorStop(1,'#000');g.fillStyle=sky;g.fillRect(0,0,W,H);
+  const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#0c0c0c');sky.addColorStop(0.5,'#050505');sky.addColorStop(1,'#000');g.fillStyle=sky;g.fillRect(0,0,W,H);WORLD.skyDraw(g,W,H,cam.x);
   const row=(arr,sp,par,top,spn,sy)=>{const sw_=arr[0].width,n=Math.ceil((W+sw_)/sp)+1,span=n*sp;
     for(let i=0;i<n;i++){const x=((i*sp-cam.x*par)%span+span)%span-sw_;const img=arr[i%2];g.drawImage(img,Math.round(x),Math.round(top))}
     const vw=spn.width,m=Math.ceil(W/vw)+2;for(let i=0;i<m;i++){const x=((i*vw-cam.x*par)%(m*vw)+m*vw)%(m*vw)-vw;g.drawImage(spn,Math.round(x),Math.round(sy))}};
   const py=-cam.y*0.04;
   row(R_.far,Math.round(H*0.2),0.08,H*0.1+py*0.5,R_.spF,H*0.1+py*0.5-R_.spF.height*0.45);
   row(R_.near,Math.round(H*0.36),0.2,py,R_.spN,py-R_.spN.height*0.5);
+  WORLD.skyTint(g,W,H);
   cx.drawImage(R_.bg,0,0)}
 function drawBG(){
   cx.fillStyle='#000';
   if(M.def.bg==='ribs'){drawRibs();return}
   if(M.def.bg==='skull'){const bx=W*0.5-cam.x*0.12,by=H*0.15-cam.y*0.1;cx.fillStyle=gr(22);cx.beginPath();cx.ellipse(bx,by,220,120,0,0,7);cx.fill();cx.fillStyle='#000';cx.beginPath();cx.ellipse(bx-80,by+40,40,30,0,0,7);cx.fill();cx.beginPath();cx.ellipse(bx+80,by+40,40,30,0,0,7);cx.fill();
     if(fl('watcher_up')&&!fl('watcher_dead')){cx.fillStyle=gr(60);cx.beginPath();cx.ellipse(bx,by-60,50,22,0,0,7);cx.fill();cx.fillStyle='#000';cx.beginPath();cx.arc(bx+Math.sin(T*0.5)*10,by-60,12,0,7);cx.fill()}cx.fillStyle='#000'}
+  if(M.def.bg==='skull'||M.def.bg==='fog'){WORLD.skyDraw(cx,W,H,cam.x,true);cx.fillStyle='#000'}
   if(M.def.bg==='deep'){for(let i=0;i<5;i++){cx.strokeStyle=gr(18);cx.lineWidth=2;cx.beginPath();cx.arc(W/2-cam.x*0.1,H*1.2-cam.y*0.1,120+i*40,Math.PI*1.1,Math.PI*1.9);cx.stroke()}}
   cx.fillRect(0,0,W,H);
 }
@@ -330,7 +337,7 @@ function drawPlayer(ox0,oy0){const [wx,wy]=wpos(PL.rx,PL.ry);let sx=Math.round(w
   if(PL.flash>0){cx.globalAlpha=Math.min(1,PL.flash*3);cx.drawImage(whiteOf(img),-HUMW/2,sy-img.height+4)}
   cx.restore();cx.globalAlpha=1;
   vx.globalCompositeOperation='source-over';vx.fillStyle='#fff';vx.fillRect(sx-14,sy-50,28,54)}
-function drawShadows(ox0,oy0){const [pwx,pwy]=wpos(PL.rx,PL.ry),lr=lightR();cx.fillStyle='rgba(0,0,0,0.42)';
+function drawShadows(ox0,oy0){const [pwx,pwy]=wpos(PL.rx,PL.ry),lr=lightR();cx.fillStyle=`rgba(0,0,0,${(0.42*(WORLD.sky()?1-0.8*WORLD.time().dl:1)).toFixed(3)})`;
   const cast=(x,y,rx_,ry_,h,w)=>{if(!isVis(x,y))return;const dx=rx_-PL.rx,dy=ry_-PL.ry,dist=Math.hypot(dx,dy);if(dist<0.6||dist>lr+1)return;
     const [wx,wy]=wpos(rx_,ry_),sx=wx+ox0,sy=wy+oy0+8;const vx_=(wx-pwx),vy_=(wy-pwy),vl=Math.hypot(vx_,vy_)||1,ux=vx_/vl,uy=vy_/vl;
     const len=Math.min(44,h*(0.35+dist*0.22)),nx=-uy*w,ny=ux*w*0.5;
@@ -776,7 +783,7 @@ function openJournal(){const tabs=['q:Quests','f:Factions','c:Codex','b:Bestiary
   if(jTab==='b')h=S.seenFoes.map(k=>{const f=FOES[k];return `<details><summary>${esc(f.n)}</summary><p>${esc(f.d)}</p><p class="stats">HP ${Math.round(f.hp*DF().hp)} · Armour ${f.ac} · Attack +${f.atk+DF().atk} · Damage ${f.dmg[0]}d${f.dmg[1]}${f.undead?' · undead':''}${f.rng?' · ranged':''}</p></details>`}).join('')||'<p class="dim">You have met nothing hostile. Yet.</p>';
   panel('Journal',h,tabs)}
 function openMap(){const planes=(S.visited||[]).map(k=>`<div class="plane ${k===M.id?'here':''}"><b>${esc(PLANES[k].n)}</b><small>${esc(PLANES[k].p)}</small><p>${esc(PLANES[k].d)}</p></div>`).join('');
-  panel('Map',`<canvas id="mapc"></canvas><p class="dim">${esc(M.def.n)} — explored areas. The white dot is you; the square is your tracked goal; white squares are ways in and out.</p><div class="row">${guideBtns()}</div><h3>Planes visited</h3>${planes}`);
+  panel('Map',`<canvas id="mapc"></canvas><p class="dim">${esc(M.def.n)} — explored areas.${WORLD.sky()?` It is ${WORLD.clockName()}${({clear:'',mist:', misty',rain:', raining',storm:', storming',gale:', a gale blowing',pages:', and pages are falling'})[WORLD.weather().k]||''}.`:' No sky reaches here.'} The white dot is you; the square is your tracked goal; white squares are ways in and out.</p><div class="row">${guideBtns()}</div><h3>Planes visited</h3>${planes}`);
   const c=$('mapc'),sc=Math.max(3,Math.min(7,Math.floor(1100/(M.w+M.h)))),w=(M.w+M.h)*sc/2+8,h=(M.w+M.h)*sc/4+8;c.width=w*2;c.height=h*2;const g=c.getContext('2d');g.scale(2,2);
   const pt=(x,y)=>[(x-y)*sc/2+M.h*sc/2+4,(x+y)*sc/4+4];
   for(let y=0;y<M.h;y++)for(let x=0;x<M.w;x++){if(!M.seen[y*M.w+x])continue;const t=M.t[y*M.w+x];if(t.void)continue;const [sx,sy]=pt(x,y);
@@ -938,7 +945,7 @@ function update(dt){T+=dt;
     hesTimer-=dt;if(hesTimer<=0&&!S.combat&&MODE==='play'){hesTimer=80+R()*70;speech('Hesper',hesperLine())}}
   if(!S.combat&&S.ent>0){S._ed=(S._ed||0)+dt;if(S._ed>4){S._ed=0;S.ent--;hud()}}
   miniT-=dt;if(miniT<=0){miniT=0.25;drawMini()}
-  stepParts(dt)}
+  stepParts(dt);WORLD.stepLife(dt)}
 function folkTalkAmbient(e){const pool=(fl('act4')&&R()<0.5&&e.def.fk!=='drowned'&&e.def.fk!=='forgotten')?FOLKBARK.act4:FOLKBARK[e.def.fk]||FOLKBARK.market;bubble(e,pool[ri(pool.length)],4.5)}
 function afterMove(){if(!S.combat)return;cbar();if(S.combat.acted&&S.combat.moveLeft<=0)setTimeout(()=>{if(S.combat&&S.combat.turn==='player'&&!PL.moving)endPlayerTurn()},350)}
 // on slow phones: if a frame takes too long to draw, draw every other frame (the game still updates every frame)
