@@ -68,7 +68,7 @@ function buildSaltmarrow(){
   b.prop(34,25,'well');b.prop(34,21,'statue');
   for(const [x,y] of [[26,20],[29,20],[39,20],[43,21],[26,30],[30,31],[41,30]])b.prop(x,y,'stall');
   b.prop(22,17,'lamp');b.prop(46,17,'lamp');b.prop(22,33,'lamp');b.prop(46,33,'lamp');b.prop(34,29,'lamp');
-  b.prop(24,27,'statue');b.prop(45,26,'crate');b.prop(45,27,'barrel');b.prop(23,22,'barrel');b.prop(37,32,'crate');b.prop(31,18,'laundry');
+  b.prop(24,27,'statue');for(const [x,y,v] of [[23,23,0],[22,24,1],[22,26,2],[23,28,3],[26,23,1],[21,25,0],[21,27,2]])b.prop(x,y,'saint:'+v);b.prop(24,25,'saltchips');// Benedek's saints, all with the same faceb.prop(45,26,'crate');b.prop(45,27,'barrel');b.prop(23,22,'barrel');b.prop(37,32,'crate');b.prop(31,18,'laundry');
   // ---- Hollow Choir chapel (W)
   b.room(2,22,17,33,'C','q',[[17,27],[17,28]]);b.fill(4,27,15,28,'r');
   b.prop(3,27,'organ');b.prop(3,24,'candles');b.prop(3,31,'candles');b.prop(10,23,'candles');b.prop(14,32,'candles');
@@ -76,11 +76,11 @@ function buildSaltmarrow(){
   b.prop(16,23,'urn');b.prop(16,32,'urn');b.prop(19,24,'banner');b.prop(19,31,'banner');
   // ---- Tavern
   b.house(50,19,69,31,[[50,25],[50,26],[60,31]]);
-  for(let y=21;y<=24;y++)b.prop(64,y,'table');for(let y=21;y<=25;y++)b.prop(68,y,'barrel');
+  for(let y=21;y<=24;y++)b.prop(64,y,'hull:'+(y-21));// the bar is the hull of an upturned boatfor(let y=21;y<=25;y++)b.prop(68,y,'barrel');
   b.prop(56,23,'table');b.prop(54,24,'stool');b.prop(57,21,'stool');b.prop(59,28,'table');b.prop(60,29,'stool');b.prop(55,28,'table');b.prop(55,27,'stool');
-  b.prop(62,26,'table');b.prop(52,20,'candles');b.prop(67,30,'candles');b.prop(52,30,'barrel');b.prop(66,28,'crate');b.prop(48,23,'sign');
+  b.prop(62,26,'table');b.prop(52,20,'candles');b.prop(67,30,'candles');b.prop(52,30,'barrel');b.prop(54,30,'table');b.prop(66,28,'crate');b.prop(48,23,'sign');
   // ---- Teethe's alley
-  b.fill(51,32,70,35,'.');b.prop(69,33,'cage');b.prop(63,35,'cage');b.prop(57,33,'barrel');b.prop(54,35,'crate');b.prop(70,35,'lamp');
+  b.fill(51,32,70,35,'.');b.prop(69,33,'cage');b.prop(65,33,'maskstall');// a little stall hung with masksb.prop(63,35,'cage');b.prop(57,33,'barrel');b.prop(54,35,'crate');b.prop(70,35,'lamp');
   // ---- South Ward
   b.house(2,40,11,47,[[11,43],[11,44]]);b.prop(3,46,'bed');b.prop(7,41,'table');b.prop(9,46,'barrel');b.prop(4,41,'candles');
   b.room(16,40,32,49,'Z',':',[[24,40],[19,40],[32,45]]);b.fill(22,42,27,47,'g');
@@ -119,9 +119,9 @@ function buildSaltmarrow(){
   E(61,8,{id:'wick',kind:'npc',n:'Wick',spr:'wick',talk:'wick',beh:'sit',face:-1});
   E(56,9,{id:'hesperlamp',kind:'thing',n:'A Muttering Lamp',spr:'hlamp',talk:'hesper_lamp',light:2.5});
   b.folk(51,9,'lantern',{beh:'wander'});b.folk(66,9,'lantern',{beh:'wander'});
-  E(32,26,{id:'ama',kind:'npc',n:'Old Ama',spr:'ama',talk:'ama',beh:'sit'});
+  E(32,26,{id:'ama',kind:'npc',n:'Old Ama',spr:'ama',talk:'ama',beh:'sit',seat:'crate'});
   E(41,27,{id:'quillon',kind:'npc',n:'Quillon Brass',spr:'quillon',talk:'quillon',beh:'still',face:-1});
-  E(25,25,{id:'benedek',kind:'npc',n:'Benedek Varr, Sculptor',spr:'benedek',talk:'benedek',beh:'wander'});
+  E(25,25,{id:'benedek',kind:'npc',n:'Benedek Varr, Sculptor',spr:'benedek',talk:'benedek',beh:'sit',seat:'block',face:-1});
   E(24,18,{id:'shrine_m',kind:'shrine',n:'Market Lamp-Shrine',spr:'shrine',light:3});
   for(const [x,y] of [[28,23],[37,23],[30,28],[40,24],[27,32],[43,31],[33,19]])b.folk(x,y,'market',{beh:'wander'});
   E(5,24,{id:'ottilie',kind:'npc',n:'Saint Ottilie',spr:'ottilie',talk:'ottilie',beh:'still',when:()=>qs('saint')<20});
@@ -133,13 +133,13 @@ function buildSaltmarrow(){
   E(58,28,{id:'lusk',kind:'npc',n:'Clerk Lusk',spr:'lusk',talk:'lusk',beh:'sit',face:1,ghost:1,when:()=>qs('lusk')<100});
   E(53,29,{id:'jem',kind:'npc',n:'Sallow Jem',spr:'jem',talk:'jem',beh:'sit',face:1});
   b.folk(61,25,'dock',{beh:'sit',face:1});b.folk(63,28,'market',{beh:'still',face:-1});
-  E(66,33,{id:'teethe',kind:'npc',n:'Mr. Teethe',spr:'teethe',talk:'teethe',foe:'teethe',beh:'still',face:-1});
+  E(66,33,{id:'teethe',kind:'npc',n:'Mr. Teethe',spr:'teethe',talk:'teethe',foe:'teethe',beh:'sit',face:-1});
   E(7,43,{id:'kesh',kind:'npc',n:'Mother Kesh',spr:'kesh',talk:'kesh',beh:'wander'});
   E(4,45,{id:'tobin',kind:'npc',n:'Tobin',spr:'tobin',talk:'tobin',beh:'lie',when:()=>qs('kesh')<100});
   E(25,44,{id:'rib413',kind:'thing',n:'The Four Hundred and Thirteenth Rib',spr:'rib',talk:'rib413'});
   E(24,46,{id:'edda',kind:'npc',n:'Edda, the Sleeper',spr:'edda',talk:'edda',beh:'lie',light:1.2,when:()=>!fl('edda_gone')});
   E(22,46,{id:'mira',kind:'npc',n:'Mira',spr:'mira',talk:'mira',beh:'kneel'});
-  E(28,45,{id:'vesk',kind:'npc',n:'Deacon Vesk',spr:'vesk',talk:'vesk',beh:'still',face:-1,when:()=>!fl('vesk_home')});
+  E(28,45,{id:'vesk',kind:'npc',n:'Deacon Vesk',spr:'vesk',talk:'vesk',beh:'still',stand:'crate',face:-1,when:()=>!fl('vesk_home')});
   b.folk(26,42,'choir',{beh:'kneel'});b.folk(23,48,'south',{beh:'still'});
   E(43,44,{id:'calla',kind:'npc',n:'Calla Ashgrave',spr:'calla',talk:'calla',beh:'wander'});
   b.folk(39,43,'unwritten',{beh:'still'});b.folk(44,46,'unwritten',{beh:'wander'});

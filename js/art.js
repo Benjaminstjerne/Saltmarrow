@@ -497,7 +497,7 @@ const HUM={
   captain:{skin:200,coat:80,coat2:170,len:'long',hat:'tricorne',beard:2,hairc:200,h:37,ghost:1,body:'broad',buttons:1,prop:'bell'},
   ferryman:{skin:90,coat:24,len:'robe',hood:1,hoodc:20,h:40,body:'tall',face:'hollow',prop:'staff'},
   nameless:{skin:190,coat:150,len:'short',hair:'wild',hairc:60,h:25,body:'slight',face:'blank'},
-  benedek:{skin:150,coat:110,len:'short',hair:'wild',hairc:220,beard:2,h:33,body:'stooped',apron:150,prop:'brush'},
+  benedek:{skin:150,coat:110,len:'short',hair:'wild',hairc:220,beard:2,h:33,body:'stooped',apron:150,prop:'knife'},
   mira:{skin:120,coat:90,len:'dress',hair:'braided',hairc:20,h:33,body:'thin',scarf:1,scarfc:180,prop:'net'},
   vane:{skin:170,coat:50,len:'long',hat:'wide',h:36,body:'thin',acc:'mask',cloak:1,cloakc:30},
   greave:{skin:130,coat:120,len:'short',armor:'plate',helm:'plume',helmc:110,face:'slit',h:37,body:'broad',prop:'rod'},
@@ -777,17 +777,34 @@ ART.portrait=function(cv,sp){
     case 'glow':P(x-2,ey-1,4,3,30);P(x-1,ey,2,1,255);break;
     case 'ink':P(x-2,ey-1,4,3,6);P(x,ey-1,1,1,140);break;
     case 'slit':P(x-3,ey,6,1,4);break;
-    default:{const c=sp.race==='cinderling'?255:20;P(x-2,ey,4,1,skin*0.45);P(x-1,ey,2,1,c);P(x,ey,1,1,sp.race==='cinderling'?255:230);P(x-2,ey-3,5,1,(sp.hairc??40))}}};
+    default:{const c=sp.race==='cinderling'?255:20,X=sp.expr,inn=x<cx?1:-1,bc=(sp.hairc??40);
+      if(X==='happy'){P(x-2,ey,4,1,skin*0.4);P(x-1,ey-1,2,1,skin*0.35)}
+      else if(X==='afraid'){P(x-2,ey-1,4,3,235);P(x-1,ey,2,1,c)}
+      else{P(x-2,ey,4,1,skin*0.45);P(x-1,ey,2,1,c);P(x,ey,1,1,sp.race==='cinderling'?255:230)}
+      // brows carry most of the feeling
+      if(X==='angry'){for(let i=0;i<5;i++){const xx=x-2+i,dn=(inn>0?i:4-i)>2?1:0;P(xx,ey-3+dn+((inn>0?i:4-i)>3?1:0),1,1,bc)}}
+      else if(X==='afraid'||X==='sad'){for(let i=0;i<5;i++){const xx=x-2+i,up=(inn>0?i:4-i)>2?1:0;P(xx,ey-3-up-(X==='afraid'?1:0),1,1,bc)}}
+      else P(x-2,ey-3,5,1,bc)}}};
   eye(cx-es);eye(cx+es);
   if(sp.mouth!=='smile'&&sp.eyes!=='skull'){P(cx+1,ey+2,1,6,skin*0.55);P(cx-1,ey+7,3,1,skin*0.5)}
   if(sp.eyes==='skull'){P(cx-1,ey+5,3,3,10)}
   const my=cy+8;
   switch(sp.mouth){
     case 'sewn':P(cx-4,my,8,1,50);for(let i=0;i<4;i++)P(cx-3+i*2,my-1,1,3,20);break;
-    case 'smile':{g.fillStyle=gr(245);g.beginPath();g.ellipse(cx,my-2,rx-1,5,0,0,Math.PI);g.fill();for(let i=0;i<9;i++)P(cx-rx+3+i*2,my-2,1,4,60);P(cx-rx+1,my-2,(rx-1)*2,1,30);break}
+    case 'smile':{// a grin too wide for the face: crescent of small pointed teeth, curling up into the cheeks
+      const hw=Math.round(rx)-1;for(let x=-hw;x<=hw;x++){const u=x/hw,top=Math.round(my-3-3*u*u),bot=Math.round(my+3-5*u*u);if(bot<=top)continue;
+        P(cx+x,top-1,1,1,skin*0.35);P(cx+x,top,1,bot-top,16);P(cx+x,bot,1,1,skin*0.4);
+        const tooth=((x+hw)%3)!==2;if(tooth){P(cx+x,top,1,Math.min(2,bot-top),236);if(bot-top>3)P(cx+x,bot-1,1,1,200)}
+        if(((x+hw)%3)===1&&bot-top>2)P(cx+x,top+2,1,1,190)}
+      P(cx-hw-1,my-7,1,2,skin*0.4);P(cx+hw+1,my-7,1,2,skin*0.4);P(cx-hw-2,my-8,1,1,skin*0.5);P(cx+hw+2,my-8,1,1,skin*0.5);break}
     case 'teeth':for(let i=0;i<5;i++)P(cx-5+i*2,my-1,1,3,200);P(cx-6,my,12,1,30);break;
     case 'none':break;
-    default:P(cx-3,my,7,1,skin*0.4);P(cx-2,my+2,5,1,skin*0.75);
+    default:{const X=sp.expr;
+      if(X==='happy'){P(cx-3,my,7,1,skin*0.4);P(cx-4,my-1,1,1,skin*0.4);P(cx+4,my-1,1,1,skin*0.4);P(cx-2,my+2,5,1,skin*0.8)}
+      else if(X==='angry'){P(cx-3,my,7,1,skin*0.3);P(cx-4,my+1,1,1,skin*0.35);P(cx+4,my+1,1,1,skin*0.35);P(cx-3,ey+5,1,2,skin*0.6);P(cx+3,ey+5,1,2,skin*0.6)}
+      else if(X==='afraid'){P(cx-2,my-1,4,3,skin*0.25);P(cx-1,my,2,1,10)}
+      else if(X==='sad'){P(cx-2,my,5,1,skin*0.4);P(cx-3,my+1,1,1,skin*0.4);P(cx+3,my+1,1,1,skin*0.4)}
+      else{P(cx-3,my,7,1,skin*0.4);P(cx-2,my+2,5,1,skin*0.75)}}
   }
   if(sp.scar)P(cx-es-3,ey-5,1,11,skin*1.25);
   if(sp.tattoo){for(let i=0;i<5;i++)P(cx+es+2,ey-4+i*3,2,1,30);P(cx-es-4,ey+4,2,2,30)}
@@ -823,7 +840,7 @@ ART.portrait=function(cv,sp){
   if(sp.acc==='specs'){g.strokeStyle=gr(220);g.lineWidth=1;g.beginPath();g.arc(cx-es,ey,3.5,0,7);g.stroke();g.beginPath();g.arc(cx+es,ey,3.5,0,7);g.stroke();P(cx-1,ey-1,2,1,200)}
   if(sp.acc==='patch'){P(cx+es-3,ey-3,7,6,10);g.strokeStyle=gr(10);g.beginPath();g.moveTo(cx-rx,ey-8);g.lineTo(cx+rx,ey+2);g.stroke()}
   if(sp.acc==='mask'){g.fillStyle=gr(205);g.beginPath();g.moveTo(cx-rx+1,ey-5);g.lineTo(cx+rx-1,ey-5);g.lineTo(cx+3,cy+16);g.lineTo(cx-3,cy+16);g.closePath();g.fill();P(cx-es-2,ey-1,4,3,10);P(cx+es-2,ey-1,4,3,10);P(cx-1,ey+4,2,12,160)}
-  switch(sp.extra){
+  for(const xx of [].concat(sp.extra||[]))switch(xx){
     case 'jar':P(36,44,12,16,180);P(37,45,10,14,90);P(36,43,12,2,220);ART.moth(g,42,51,sp.t||0.3,230);break;
     case 'moth':for(let i=0;i<3;i++)ART.moth(g,10+i*16,10+((i*7)%9),i,220);break;
     case 'scribble':g.strokeStyle=gr(20);g.lineWidth=1;for(let i=0;i<10;i++){g.beginPath();g.moveTo(cx-rx+r()*rx*2,cy-ry+r()*ry*2);g.lineTo(cx-rx+r()*rx*2,cy-ry+r()*ry*2);g.stroke()}break;
@@ -836,6 +853,13 @@ ART.portrait=function(cv,sp){
     case 'embers':for(let i=0;i<9;i++)P(r()*W,r()*30,1,1,255);break;
     case 'ledger':P(4,50,16,14,40);P(6,52,12,10,200);for(let i=0;i<4;i++)P(7,53+i*2,10,1,90);break;
     case 'bell':P(40,46,10,10,170);P(43,56,4,2,240);break;
+    // signature objects, the same ones the characters carry on the map
+    case 'bottle':P(41,44,6,16,60);P(42,45,4,14,110);P(43,40,2,5,70);P(43,39,2,1,200);P(42,49,1,6,200);break;
+    case 'saltfish':g.fillStyle=gr(230);g.beginPath();g.ellipse(41,53,8,4,0,0,7);g.fill();g.beginPath();g.moveTo(48,53);g.lineTo(53,49);g.lineTo(53,57);g.fill();P(37,52,1,1,30);
+      for(let i=0;i<4;i++)P(39+i*2,55,1,1,170);P(33,57,9,2,90);P(42,57,2,1,200);break;
+    case 'net':g.strokeStyle=gr(170);g.lineWidth=1;for(let i=0;i<5;i++){g.beginPath();g.moveTo(36+i*4,44);g.lineTo(32+i*4,64);g.stroke();g.beginPath();g.moveTo(34,46+i*4);g.lineTo(54,48+i*4);g.stroke()}break;
+    case 'needles':P(38,44,1,16,220);P(44,43,1,17,220);P(37,43,3,2,180);P(43,42,3,2,180);for(let i=0;i<5;i++)P(36+i*2,56+(i%2),3,3,130);break;
+    case 'apron':P(cx-9,50,18,14,sp.apronc??200);P(cx-9,50,18,1,(sp.apronc??200)+30);P(cx-10,48,1,4,(sp.apronc??200)-40);P(cx+9,48,1,4,(sp.apronc??200)-40);break;
   }
   finishP(cv,g,W,H);
 };
@@ -870,15 +894,15 @@ function drawIcon(g,ic,W,H){
 ART.PORT={
   ophel:{seed:3,skin:140,coat:60,hair:'cropped',hairc:30,mouth:'sewn',extra:'jar',eyes:'normal'},
   wick:{seed:5,skin:180,coat:90,hair:'wild',hairc:30,eyes:'ink',extra:'inktears'},
-  kesh:{seed:8,skin:160,coat:110,hair:'bun',hairc:70,scarf:1,scarfc:90,wide:2},
+  kesh:{seed:8,skin:160,coat:110,hair:'bun',hairc:70,scarf:1,scarfc:90,wide:2,extra:'apron',apronc:170},
   tobin:{seed:11,skin:210,coat:150,hair:'short',hairc:60,race:'saltborn'},
   teethe:{seed:13,skin:180,coat:150,hat:'top',mouth:'smile',coat2:60,buttons:1},
   corvin:{seed:17,skin:170,coat:50,hair:'short',hairc:30,eyes:'none',mouth:'none',extra:'pipe',collar:200},
   corvin2:{seed:17,skin:170,coat:50,hair:'short',hairc:30,extra:'pipe',collar:200},
-  ama:{seed:19,skin:150,coat:110,hood:1,hoodc:90,eyes:'glow'},
+  ama:{seed:19,skin:150,coat:110,hood:1,hoodc:90,eyes:'glow',extra:'needles'},
   quillon:{seed:23,skin:140,coat:70,hat:'wide',acc:'specs'},
-  hask:{seed:29,skin:130,coat:170,hair:'bun',hairc:20,scar:1,coat2:60,buttons:1},
-  jem:{seed:31,skin:140,coat:100,hair:'wild',hairc:170,beard:3},
+  hask:{seed:29,skin:130,coat:170,hair:'bound',hairc:20,scar:1,coat2:60,buttons:1},
+  jem:{seed:31,skin:140,coat:100,hair:'wild',hairc:170,beard:3,extra:'bottle'},
   cauldwell:{seed:37,skin:220,coat:200,hair:'bald',ghost:1,bg:110,collar:250},
   sergeant:{seed:41,skin:120,coat:110,helm:1,helmc:100,eyes:'slit',mouth:'none',bg:90},
   cartographer:{seed:43,skin:165,coat:60,hair:'bun',hairc:200,acc:'specs',cloak:1},
@@ -893,12 +917,12 @@ ART.PORT={
   edda:{seed:97,skin:210,coat:230,hair:'long',hairc:220,eyes:'glow',extra:'glow',bg:90},
   lusk:{seed:101,skin:200,coat:150,coat2:220,hair:'cropped',hairc:120,acc:'specs',ghost:1,bg:100},
   ottilie:{seed:103,skin:210,coat:220,hood:1,hoodc:230,race:'glasswight',eyes:'glow',extra:'cracks',bg:110},
-  oddny:{seed:107,skin:160,coat:140,hair:'bun',hairc:90,wide:2,freckles:1},
-  captain:{seed:109,skin:200,coat:80,coat2:170,hat:'tricorne',beard:2,hairc:200,ghost:1,buttons:1,bg:90},
+  oddny:{seed:107,skin:160,coat:140,hair:'bun',hairc:90,wide:2,freckles:1,extra:['apron','bottle']},
+  captain:{seed:109,skin:200,coat:80,coat2:170,hat:'tricorne',beard:2,hairc:200,ghost:1,buttons:1,bg:90,extra:['drip','bell']},
   ferryman:{seed:113,skin:90,coat:24,hood:1,hoodc:20,eyes:'hollow',bg:40},
   nameless:{seed:127,skin:190,coat:150,hair:'wild',hairc:60,eyes:'none',mouth:'none',bg:110},
-  benedek:{seed:131,skin:150,coat:110,hair:'wild',hairc:220,beard:2},
-  mira:{seed:137,skin:120,coat:90,hair:'braided',hairc:20,scarf:1,scarfc:180},
+  benedek:{seed:131,skin:150,coat:110,hair:'wild',hairc:220,beard:2,extra:['apron','saltfish'],apronc:150},
+  mira:{seed:137,skin:120,coat:90,hair:'braided',hairc:20,scarf:1,scarfc:180,extra:'net'},
   vane:{seed:139,skin:170,coat:50,hat:'wide',acc:'mask',cloak:1},
   greave:{seed:149,skin:130,coat:120,helm:'plume',helmc:110,eyes:'slit',mouth:'none',armor:1},
   pilgrim:{seed:151,skin:160,coat:170,hood:1,hoodc:150},

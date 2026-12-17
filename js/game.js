@@ -70,7 +70,7 @@ function buildMap(id){
     let pr=def.props[x+','+y];if(pr){if(pr.includes(':')){const q=pr.split(':');pr=q[0];tile.pv=+q[1]}tile.prop=pr;if(!ART.propPass[pr])tile.block=1;const L=LIGHTPROP[pr];if(L)m.lights.push({x,y,r:L[0],i:L[1]})}
     if(tile.light)m.lights.push({x,y,r:1.8,i:0.5,win:1});
     tile.opaque=!!tile.w;m.t[y*w+x]=tile}
-  m.big=bigParts(def,m);
+  ART.growth(m,def);m.big=bigParts(def,m);
   for(const d of def.ents.concat(REACT.ENTS[id]||[])){
     if(d.kind==='start'){m.start={x:d.x,y:d.y};continue}
     const e=Object.assign({},d,{def:d,id:d.id||(id+'_'+d.x+'_'+d.y),rx:d.x,ry:d.y,ph:hash(d.x,d.y,3)*7,st:{},sv:{},face:d.face||1,hx:d.x,hy:d.y});
@@ -310,6 +310,11 @@ function spriteFor(e){const sp=humSpec(e);
     const flt=sp.cloak||sp.scarf||sp.hair==='long'?Math.floor(T*(3+wind*5)+e.ph)%4:0;return ART.humFrame(key,sp,frameOf(e,e.kind==='foe'?null:e.def.beh),flt,e.back)}
   const spr=e.kind==='foe'?e.fd.spr:(e.def.foe?FOES[e.def.foe].spr:null);if(!spr)return null;
   const fr=e.moving?2+(Math.floor(T*7+e.ph)%2):Math.floor(T*1.6+e.ph)%2;return ART.foeFrame(spr,fr)}
+// how tall each kind of thing stands, so its name floats just above it
+const THINGH={heart:40,rib:46,tower:48,way:38,rift:36,cabinet:22,gate:28,grave_new:14,stair:10,shrine:26,hlamp:30,lectern:20,door:30,chest:12,sack:10,nest:10,book:8,note:6,fwell:16,pool:5,shaft:10,mirror:30,
+  archivist:34,ghostship:44,statue_glass:36,glow:6,scribble:14,spear:34,salt:8,cracks:6,ledger:16,dice:14,sand:8,bottle:8,nineseal:22,orrery:26,sign:22,net:10};
+function spriteTop(img){try{const w=img.width,h=img.height,d=img.getContext?img.getContext('2d').getImageData(0,0,w,h).data:null;if(!d)return 0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>40)return y}catch(err){}return 0}
 function drawEnt(e,ox0,oy0,v){const [wx,wy]=wpos(e.rx,e.ry);let sx=Math.round(wx+ox0),sy=Math.round(wy+oy0+8);
   let hgt=30;
   if(e.kind==='item'){const b=Math.sin(T*3+e.ph)*1;cx.fillStyle=gr(240);cx.fillRect(sx-1,sy-5+b,3,3);cx.fillStyle=gr(120);cx.fillRect(sx-2,sy-1,5,1);cx.fillStyle=`rgba(255,255,255,${0.3+0.3*Math.sin(T*4)})`;cx.fillRect(sx,sy-8+b,1,1);hgt=8}
@@ -319,13 +324,18 @@ function drawEnt(e,ox0,oy0,v){const [wx,wy]=wpos(e.rx,e.ry);let sx=Math.round(wx
       cx.fillStyle='rgba(0,0,0,0.45)';cx.beginPath();cx.ellipse(sx,sy,img.width>40?12:6,2.5,0,0,7);cx.fill();
       const ghost=e.ghost||e.def.ghost||(HUM[e.spr]&&HUM[e.spr].ghost);if(ghost)alpha*=0.55+0.15*Math.sin(T*2);
       const fy=(e.kind==='foe'&&['eye','wraith','bigeye'].includes(e.fd.spr))?Math.sin(T*2+e.ph)*1.5:0;
+      // a seat under those who sit, a crate under the preacher: nobody hovers on nothing
+      const sitting=e.kind==='npc'&&!e.moving&&!e.anim&&(e.def.beh==='sit'||e.def.stand),seat=sitting?(e.def.stand||e.def.seat||'stool'):null;let lift=0;
+      if(seat&&!(T_(e.x,e.y)||{}).prop){ART.seat(cx,seat,sx-(e.def.stand?0:(e.face<0?-2:2)),sy+1);if(e.def.stand)lift=ART.seatH[seat]||0}
       cx.globalAlpha=alpha;cx.save();cx.translate(sx,0);if(e.face<0)cx.scale(-1,1);
-      const lying=img.width===HUMH;cx.drawImage(img,-Math.floor(img.width/2),sy-img.height+(lying?6:4)+fy);
-      if(e.flash>0){cx.globalAlpha=Math.min(1,e.flash*3)*alpha;cx.drawImage(whiteOf(img),-Math.floor(img.width/2),sy-img.height+4+fy)}
-      cx.restore();cx.globalAlpha=1;hgt=img.height-6;
+      const lying=img.width===HUMH;cx.drawImage(img,-Math.floor(img.width/2),sy-img.height+(lying?6:4)+fy-lift);
+      if(e.flash>0){cx.globalAlpha=Math.min(1,e.flash*3)*alpha;cx.drawImage(whiteOf(img),-Math.floor(img.width/2),sy-img.height+4+fy-lift)}
+      cx.restore();cx.globalAlpha=1;hgt=img.height-6+lift;
+      // where the name sits: just above the highest drawn pixel of this sprite
+      if(img._top===undefined)img._top=spriteTop(img);e._top=(lying?14:12)-img.height+img._top+fy-lift;
       if(e.st&&e.st.stun){cx.fillStyle=gr(230);for(let i=0;i<3;i++)cx.fillRect(sx-5+i*4+Math.round(Math.sin(T*4+i)*2),sy-hgt-2,1,1)}
       if(e.st&&e.st.burn&&ri(3)===0){cx.fillStyle=gr(255);cx.fillRect(sx-4+ri(8),sy-hgt*0.6+ri(8),1,1)}}
-    else{if(!e.def.hidden)ART.thing(cx,e.spr,sx,sy,T,e.ph*10|0);hgt={heart:40,rib:46,tower:48,way:38,rift:36,cabinet:22,gate:28}[e.spr]||30}}
+    else{if(!e.def.hidden)ART.thing(cx,e.spr,sx,sy,T,e.ph*10|0);hgt=THINGH[e.spr]||ART.propH[e.spr]||24;e._top=8-hgt}}
   vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff';vx.fillRect(sx-14,sy-hgt-6,28,hgt+8)}
 function drawPlayer(ox0,oy0){const [wx,wy]=wpos(PL.rx,PL.ry);let sx=Math.round(wx+ox0),sy=Math.round(wy+oy0+8);
   const sp=PL.spec,fr=frameOf(PL),flt=sp.cloak||sp.scarf?Math.floor(T*(3+wind*5))%4:0;
@@ -370,12 +380,12 @@ function drawOverlay(ox0,oy0){const w=ov.width,h=ov.height;ox.clearRect(0,0,w,h)
   for(const e of M.ents){if(e.dead||e.hidden||e.kind==='foe'&&!lookT)continue;const vis_=isVis(e.x,e.y)||(e.kind!=='npc'&&e.kind!=='foe'&&isSeen(e.x,e.y));if(!vis_)continue;
     const near=PL&&cheb(e,PL)<=6;let show=lookT>0&&(!e.folk||near)&&(OPT.look!=='nosecret'||!isSecret(e));if(e.kind==='portal'&&near)show=true;if(!show)continue;
     const nm=e.kind==='foe'?e.name:e.kind==='item'?ITEMS[e.item].n:(e.n||e.name||'');if(!nm)continue;
-    const [sx,sy]=toS(e,e.kind==='item'?-10:-44);ox.globalAlpha=e.kind==='portal'&&!lookT?0.75:1;ox.lineWidth=3*DPR;ox.strokeStyle='#000';ox.strokeText(nm,sx,sy);ox.fillStyle=e.kind==='portal'?'#fff':e.kind==='foe'?'#bbb':'#e8e8e8';ox.fillText(nm,sx,sy)}
+    const [sx,sy]=toS(e,e.kind==='item'?-10:e._top!=null?Math.min(-10,e._top-3):e.kind==='portal'?-30:-44);ox.globalAlpha=e.kind==='portal'&&!lookT?0.75:1;ox.lineWidth=3*DPR;ox.strokeStyle='#000';ox.strokeText(nm,sx,sy);ox.fillStyle=e.kind==='portal'?'#fff':e.kind==='foe'?'#bbb':'#e8e8e8';ox.fillText(nm,sx,sy)}
   ox.globalAlpha=1;
   // bubbles
   ox.font=`italic ${Math.round(13*DPR)}px 'IM Fell English', Georgia, serif`;
   for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];b.t+=1/60;if(b.t>b.dur||b.e.dead||b.e.hidden){bubbles.splice(i,1);continue}
-    const [sx,sy]=toS(b.e,-48);const lines=wrapText(ox,b.txt,170*DPR);const lh=15*DPR;let mw=0;for(const l of lines)mw=Math.max(mw,ox.measureText(l).width);
+    const [sx,sy]=toS(b.e,b.e._top!=null?Math.min(-14,b.e._top-6):-48);const lines=wrapText(ox,b.txt,170*DPR);const lh=15*DPR;let mw=0;for(const l of lines)mw=Math.max(mw,ox.measureText(l).width);
     const top=sy-lines.length*lh-6*DPR;ox.globalAlpha=Math.min(1,(b.dur-b.t)*2,b.t*6);ox.fillStyle='rgba(0,0,0,.78)';ox.fillRect(sx-mw/2-6*DPR,top-2*DPR,mw+12*DPR,lines.length*lh+8*DPR);
     ox.fillStyle='#e8e6e1';lines.forEach((l,k)=>ox.fillText(l,sx,top+lh*(k+1)-2*DPR))}
   ox.globalAlpha=1;
@@ -693,13 +703,20 @@ function portFor(ent){if(!ent)return {icon:'book'};let p=ART.PORT[ent.id]||ART.P
   if(ent.folk){const s=ent.spec;return {seed:ent.def.seed,skin:s.skin,coat:s.coat,coat2:s.coat2,hair:s.hair,hairc:s.hairc,beard:s.beard,hat:s.hat,hood:s.hood,acc:s.acc,scarf:s.scarf,scarfc:s.scarfc,race:s.race,eyes:ent.def.fk==='drowned'?'hollow':null}}
   if(HUM[ent.spr]){const s=HUM[ent.spr];return {seed:7,skin:s.skin,coat:s.coat,hair:s.hair,hairc:s.hairc,hat:s.hat,hood:s.hood}}
   return {icon:ent.kind==='portal'?'stair':ent.kind==='chest'?'chest':'book'}}
+// the portrait follows the mood of what is being said: read from the narration, not set by hand
+const EXPR=[['angry',/\b(snarl|snaps|snapped|glares?|glaring|scowl|furious|anger|angry|hiss(es)?|spits|bares|slams|growls?|jaw tightens|teeth clenched|livid)\b/],
+  ['afraid',/\b(flinch(es)?|pales|goes pale|trembl\w*|shaking|afraid|fear(ful)?|terrif\w*|frighten\w*|backs away|swallows hard|wide-eyed|panic\w*)\b/],
+  ['sad',/\b(tears?|weep\w*|cries|crying|sobs?|grief|griev\w*|mourn\w*|eyes are wet|sorrow\w*|bows (his|her|their) head)\b/],
+  ['happy',/\b(smiles?|smiling|laugh\w*|grins?|grinning|beams|chuckles?|delight\w*|warmly|brightens)\b/]];
+function exprOf(t){t=String(t||'').toLowerCase();for(const [k,re] of EXPR)if(re.test(t))return k;return null}
 function openDlg(id,ent){const D=DLG[id];if(!D)return;let node=D.entry?D.entry():(fl('met_'+id)&&D.hub&&D.hub.o.length?'hub':'start');
-  DLGST={id,ent,extra:''};MODE='dlg';if(PL)PL.path=[];
-  ART.portrait($('dport'),portFor(ent));$('dname').textContent=ent?ent.n||ent.name:'';$('dlg').hidden=false;$('bar').hidden=true;$('track').hidden=true;showNode(node);sfx('open')}
+  DLGST={id,ent,extra:'',port:portFor(ent),ex:null};MODE='dlg';if(PL)PL.path=[];
+  ART.portrait($('dport'),DLGST.port);$('dname').textContent=ent?ent.n||ent.name:'';$('dlg').hidden=false;$('bar').hidden=true;$('track').hidden=true;showNode(node);sfx('open')}
 function showNode(nid){const D=DLG[DLGST.id];if(nid==='hub'&&D.hub&&!D.hub.o.length)nid='start';let n=D[nid];if(!n){closeDlg();return}
   DLGST.node=nid;sf('met_'+DLGST.id);
   if(n.on)n.on();if(!DLGST)return;const xk='x:'+DLGST.id+':'+nid;if(n.xp&&!fl(xk)){sf(xk);xp(n.xp)}
   const txt=typeof n.t==='function'?n.t():n.t;
+  {const ex=n.ex!==undefined?n.ex:exprOf(txt);if(ex!==DLGST.ex&&!DLGST.port.icon){DLGST.ex=ex;ART.portrait($('dport'),ex?Object.assign({},DLGST.port,{expr:ex}):DLGST.port)}}
   $('dtext').innerHTML=(DLGST.extra?`<div class="roll">${esc(DLGST.extra)}</div>`:'')+fmt(txt);DLGST.extra='';
   const opts=(n.o||[]).filter(o=>{try{return !o.if||o.if()}catch(e){return false}});
   if(!opts.length)opts.push({t:'*Leave.*',go:'END'});
