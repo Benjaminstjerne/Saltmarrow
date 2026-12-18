@@ -71,7 +71,7 @@ let S_IDLE=0;setInterval(()=>{if(!S||!M||M.id!=='hush'||MODE!=='play'||S.combat|
 // a letter that knows what time it is where you are
 DLG.s_letter={start:{t:()=>{const d=new Date(),h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0');
    const when=h<5?`It is ${h}:${m} where you are. That is very late. Whoever you are reading this to, they are asleep.`:h<9?`It is ${h}:${m} where you are. Early. Have you eaten? You haven't. Nobody does, at ${h}:${m}.`:h<17?`It is ${h}:${m} where you are, in the middle of the day, and you are standing inside a dead god's head reading a letter. I'm not judging.`:h<22?`It is ${h}:${m} where you are. Evening. The light where you are is going the colour of weak tea.`:`It is ${h}:${m} where you are. You should be in bed. So should I. I'm a letter.`;
-   return `*A letter pinned to the soft wall with a fish-bone, the paper gone translucent with damp. The handwriting is unhurried.*\n\n*"To whoever is reading this.\n\n${when}\n\nI don't know how I know. I just do, the way you know when someone's behind you. I think the god is dreaming you from somewhere with clocks. Look after it."*\n\n*It isn't signed.*`},
+   return `*A letter pinned to the soft wall with a fish-bone, the paper gone translucent with damp. The handwriting is unhurried.*\n\n"To whoever is reading this.\n\n${when}\n\nI don't know how I know. I just do, the way you know when someone's behind you. I think the god is dreaming you from somewhere with clocks. Look after it."\n\n*It isn't signed.*`},
   on:()=>{if(!fl('s_letter')){sf('s_letter');xp(40)}},o:[{t:`*Pin it back up.*`,go:'END'}]}};
 
 // a gull that counts
