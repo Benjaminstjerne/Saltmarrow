@@ -640,6 +640,9 @@ ART.propO=function(g,type,cx,cy,t,wind,seed,lit){
       if(x1<0){x0=y0=0;x1=y1=0}c=mkC(x1-x0+1,y1-y0+1);c.getContext('2d').drawImage(tmp,-x0,-y0);c._ox=x0-56;c._oy=y0-88;tmp.width=0;ART.put(k,c)}
     g.drawImage(c,X+c._ox,Y+c._oy);return}
   const B=ART.propBox[type];propBake(type,seed,lit,t,wind,B);composeProp(g,X-56,Y-88,B)};
+// the silhouette of the moving prop just drawn (still in the bake canvases), for the visibility mask
+ART.propSil=function(g,type,cx,cy){const B=ART.propBox[type]||FULLBOX,X=Math.round(cx)-56,Y=Math.round(cy)-88,d=(c,dx,dy)=>g.drawImage(c,B.x,B.y,B.w,B.h,X+B.x+dx,Y+B.y+dy,B.w,B.h);
+  d(PSK,-1,0);d(PSK,1,0);d(PSK,0,-1);d(PSK,0,1);d(PSC,0,0)};
 const TREES={};
 function treeShape(seed,dead){const k=seed+(dead?'d':'');if(TREES[k])return TREES[k];const r=rnd(seed),br=[];
   (function grow(x,y,a,len,w,d){const x2=x+Math.cos(a)*len,y2=y+Math.sin(a)*len;br.push([x,y,x2,y2,w,d]);

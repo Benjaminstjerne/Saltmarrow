@@ -5,6 +5,18 @@ let S=null, M=null, PL=null, MODE='title';
 const cv=$('game'), cx=cv.getContext('2d',{willReadFrequently:true});
 const ov=$('ov'), ox=ov.getContext('2d');
 const VC=mkC(1,1),vx=VC.getContext('2d'),GC=mkC(1,1),gx=GC.getContext('2d'),LC=mkC(1,1),lx=LC.getContext('2d');
+// The visibility mask (VC) decides where light may fall. Each thing marks exactly its own silhouette in it, lit when
+// it stands in view and dark when not, so nothing out of view can black out what stands in front of it.
+// (In view, a box is enough: it only lets light fall where the thing already stands.)
+const SIL=mkC(160,320),sg=SIL.getContext('2d');
+// the screen box of everything marked as in view so far this frame: out of it, there is nothing to darken
+const VB=[1e9,1e9,-1e9,-1e9],vbAdd=(x,y,w,h)=>{if(x<VB[0])VB[0]=x;if(y<VB[1])VB[1]=y;if(x+w>VB[2])VB[2]=x+w;if(y+h>VB[3])VB[3]=y+h};
+function visMark(v,x,y,w,h,draw){if(v){vx.globalCompositeOperation='source-over';vx.fillStyle='#fff';vx.fillRect(x,y,w,h);vbAdd(x,y,w,h);return}
+  if(x>VB[2]||y>VB[3]||x+w<VB[0]||y+h<VB[1])return;x=Math.floor(x);y=Math.floor(y);w=Math.min(w,SIL.width);h=Math.min(h,SIL.height);
+  sg.setTransform(1,0,0,1,0,0);sg.globalAlpha=1;sg.globalCompositeOperation='source-over';sg.clearRect(0,0,w,h);sg.translate(-x,-y);draw(sg);
+  sg.setTransform(1,0,0,1,0,0);sg.globalAlpha=1;sg.globalCompositeOperation='source-over';
+  vx.globalCompositeOperation=v?'source-over':'destination-out';vx.drawImage(SIL,0,0,w,h,x,y,w,h)}
+function visImg(v,img,sx,sy,flip){if(v)vbAdd(sx-img.width/2,sy,img.width,img.height);vx.globalCompositeOperation=v?'source-over':'destination-out';vx.save();vx.translate(sx,0);if(flip)vx.scale(-1,1);vx.drawImage(img,-Math.floor(img.width/2),sy);vx.restore()}
 let W=200,H=200,PS=2,DPR=1;
 const cam={x:0,y:0};
 let T=0, wind=0.6, gust=0, gustT=0, dirtyConds=false;
@@ -142,7 +154,7 @@ function render(){
   const ox0=Math.round(W/2-cam.x),oy0=Math.round(H/2-cam.y);
   // reset all context state: a single bad frame must never leave a stray transform/alpha behind
   for(const g of [cx,vx,gx,lx]){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.lineCap='butt'}
-  cx.clearRect(0,0,W,H);vx.clearRect(0,0,W,H);
+  cx.clearRect(0,0,W,H);vx.clearRect(0,0,W,H);VB[0]=VB[1]=1e9;VB[2]=VB[3]=-1e9;
   if(!M)return;
   const title=MODE==='title';
   const vis=(x,y)=>title||isVis(x,y), seen=(x,y)=>title||isSeen(x,y);
@@ -162,8 +174,8 @@ function render(){
         if(A)cx.fillRect(Math.round(sx+16+u*16-off*0.9),Math.round(sy+u*8+off*0.45),2,1);if(Bb)cx.fillRect(Math.round(sx+u*16+off*0.9),Math.round(sy+8-u*8+off*0.45),2,1)}}}
     const v=vis(x,y);
     if(M.def.cliffs){const nb=T_(x,y+1),nr=T_(x+1,y),cl=!nb||nb.void,cr=!nr||nr.void;const wet=t.f==='water'||t.f==='shallow';if(cl||cr)EDGE.draw(cx,t,x,y,sx,sy,cl,cr,T);
-      if(v&&(cl||cr)){vx.globalCompositeOperation='source-over';vx.fillStyle='#fff';if(cl)vx.fillRect(sx,sy+8,16,118);if(cr)vx.fillRect(sx+16,sy+8,16,118);CLF.push([x,y,sx,sy,cl,cr])}}
-vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff';vx.beginPath();vx.moveTo(sx+16,sy);vx.lineTo(sx+32,sy+8);vx.lineTo(sx+16,sy+16);vx.lineTo(sx,sy+8);vx.fill()}
+      if(v&&(cl||cr)){vx.globalCompositeOperation='source-over';vx.fillStyle='#fff';if(cl)vx.fillRect(sx,sy+8,16,118);if(cr)vx.fillRect(sx+16,sy+8,16,118);vbAdd(sx,sy+8,32,118);CLF.push([x,y,sx,sy,cl,cr])}}
+if(v)vbAdd(sx,sy,32,16);vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff';vx.beginPath();vx.moveTo(sx+16,sy);vx.lineTo(sx+32,sy+8);vx.lineTo(sx+16,sy+16);vx.lineTo(sx,sy+8);vx.fill()}
   // exits
   if(!title)for(const e of M.ents){if(e.kind!=='portal'||e.hidden||!isSeen(e.x,e.y))continue;const [wx,wy]=wpos(e.x,e.y),sx=wx+ox0,sy=wy+oy0;const a=0.25+0.2*Math.sin(T*3);
     cx.strokeStyle=`rgba(255,255,255,${a})`;cx.beginPath();cx.moveTo(sx,sy-1);cx.lineTo(sx+18,sy+8);cx.lineTo(sx,sy+17);cx.lineTo(sx-18,sy+8);cx.closePath();cx.stroke()}
@@ -182,7 +194,7 @@ vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff
       if(left+ox0>W||left+ox0+c.width<0||top+oy0>H||top+oy0+c.height<0)continue;
       c._strips.forEach((st,s)=>{if(!st)return;const j=j0+s,dx=j*16+ox0;if(dx<-16||dx>W)return;const dy=top+oy0+st.y0,h=st.y1-st.y0;if(dy>H||dy+h<0)return;const d=bigDepth(B,j);
         D.push({d:d+0.45,k:1,f:()=>{const fade=PL&&!title&&pd<d&&psx>dx-12&&psx<dx+28&&psy>dy&&psy-46<dy+h;if(fade)cx.globalAlpha=0.45;cx.drawImage(c,s*16,st.y0,16,h,dx,dy,16,h);cx.globalAlpha=1;
-          vx.globalCompositeOperation=vv?'source-over':'destination-out';vx.fillStyle='#fff';vx.fillRect(dx,dy,16,h)}})})}}
+          if(vv)vbAdd(dx,dy,16,h);vx.globalCompositeOperation=vv?'source-over':'destination-out';vx.drawImage(c,s*16,st.y0,16,h,dx,dy,16,h)}})})}}
   if(!title)WORLD.addLife(D,ox0,oy0);
   D.sort((a,b)=>a.d-b.d||a.k-b.k);
   if(!title)WORLD.shadows(ox0,oy0,x0,x1,y0,y1);
@@ -296,12 +308,16 @@ function drawBG(){
 function drawWall(t,x,y,ox0,oy0,cut,v){const [wx,wy]=wpos(x,y),sx=wx+ox0-16,sy=wy+oy0-WH;const img=ART.wall(t.w,t.var);
   const h=cut?8:WH;
   if(cut)cx.drawImage(img,0,WH-8,TW,TH+8,sx,sy+WH-8,TW,TH+8);else cx.drawImage(img,sx,sy);
-  vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff';vx.beginPath();
+  if(v)vbAdd(sx,sy+WH-h,32,h+16);vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff';vx.beginPath();
   vx.moveTo(sx+16,sy+WH-h);vx.lineTo(sx+32,sy+WH-h+8);vx.lineTo(sx+32,sy+WH+8);vx.lineTo(sx+16,sy+WH+16);vx.lineTo(sx,sy+WH+8);vx.lineTo(sx,sy+WH-h+8);vx.closePath();vx.fill()}
 function drawProp(t,x,y,ox0,oy0,v){const [wx,wy]=wpos(x,y),sx=wx+ox0,sy=wy+oy0+8;
   const near=PL&&x>=PL.x&&y>=PL.y&&(x-PL.x)+(y-PL.y)<=2&&(x-PL.x)+(y-PL.y)>0&&(ART.propH[t.prop]||0)>20;if(near)cx.globalAlpha=0.45;
   ART.propO(cx,t.prop,sx,sy,T,wind,t.pv!=null?t.pv+60*(x*7+y*13):x*7+y*13,v);cx.globalAlpha=1;
-  const h=ART.propH[t.prop]||20;vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff';vx.fillRect(sx-14,sy-h-2,28,h+4)}
+  const seed=t.pv!=null?t.pv+60*(x*7+y*13):x*7+y*13,h=ART.propH[t.prop]||20,B=ART.propBox[t.prop];
+  if(v)visMark(true,sx-14,sy-h-2,28,h+4);
+  else if(t.prop==='tree'||t.prop==='deadtree'||(!ART.propPass[t.prop]&&ART.propStatic[t.prop]===true)){vx.globalCompositeOperation='destination-out';ART.propO(vx,t.prop,sx,sy,T,wind,seed,v)}/* baked: one drawImage */
+  else if(!ART.propPass[t.prop]){vx.globalCompositeOperation='destination-out';ART.propSil(vx,t.prop,sx,sy)}
+  else if(B)visMark(false,sx-57+B.x,sy-89+B.y,B.w+2,B.h+2,g=>ART.propO(g,t.prop,sx,sy,T,wind,seed,v));else visMark(false,sx-32,sy-h-14,64,h+20,g=>ART.propO(g,t.prop,sx,sy,T,wind,seed,v))}
 function humSpec(e){if(e.folk)return e.spec;if(HUM[e.spr])return HUM[e.spr];if(FOEHUM[e.spr])return FOEHUM[e.spr];if(e.kind==='foe'&&FOEHUM[e.fd.spr])return FOEHUM[e.fd.spr];return null}
 function frameOf(u,beh){if(u.anim){const k=u.anim.k;return k==='atk'?6:k==='hurt'?7:0}if(u.moving)return 2+(Math.floor(T*8+u.ph)%4);if(beh==='sit')return 8;if(beh==='kneel')return 9;return Math.floor(T*1.2+u.ph)%2}
 function spriteFor(e){const sp=humSpec(e);
@@ -328,15 +344,17 @@ function drawEnt(e,ox0,oy0,v){const [wx,wy]=wpos(e.rx,e.ry);let sx=Math.round(wx
       const sitting=e.kind==='npc'&&!e.moving&&!e.anim&&(e.def.beh==='sit'||e.def.stand),seat=sitting?(e.def.stand||e.def.seat||'stool'):null;let lift=0;
       if(seat&&!(T_(e.x,e.y)||{}).prop){ART.seat(cx,seat,sx-(e.def.stand?0:(e.face<0?-2:2)),sy+1);if(e.def.stand)lift=ART.seatH[seat]||0}
       cx.globalAlpha=alpha;cx.save();cx.translate(sx,0);if(e.face<0)cx.scale(-1,1);
-      const lying=img.width===HUMH;cx.drawImage(img,-Math.floor(img.width/2),sy-img.height+(lying?6:4)+fy-lift);
+      const lying=img.width===HUMH;cx.drawImage(img,-Math.floor(img.width/2),sy-img.height+(lying?6:4)+fy-lift);e._vimg=[img,sy-img.height+(lying?6:4)+fy-lift,e.face<0];
       if(e.flash>0){cx.globalAlpha=Math.min(1,e.flash*3)*alpha;cx.drawImage(whiteOf(img),-Math.floor(img.width/2),sy-img.height+4+fy-lift)}
       cx.restore();cx.globalAlpha=1;hgt=img.height-6+lift;
       // where the name sits: just above the highest drawn pixel of this sprite
       if(img._top===undefined)img._top=spriteTop(img);e._top=(lying?14:12)-img.height+img._top+fy-lift;
       if(e.st&&e.st.stun){cx.fillStyle=gr(230);for(let i=0;i<3;i++)cx.fillRect(sx-5+i*4+Math.round(Math.sin(T*4+i)*2),sy-hgt-2,1,1)}
       if(e.st&&e.st.burn&&ri(3)===0){cx.fillStyle=gr(255);cx.fillRect(sx-4+ri(8),sy-hgt*0.6+ri(8),1,1)}}
-    else{if(!e.def.hidden)ART.thing(cx,e.spr,sx,sy,T,e.ph*10|0);hgt=THINGH[e.spr]||ART.propH[e.spr]||24;e._top=8-hgt}}
-  vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff';vx.fillRect(sx-14,sy-hgt-6,28,hgt+8)}
+    else{if(!e.def.hidden)ART.thing(cx,e.spr,sx,sy,T,e.ph*10|0);hgt=THINGH[e.spr]||ART.propH[e.spr]||24;e._top=8-hgt;
+      if(v)visMark(true,sx-14,sy-hgt-6,28,hgt+8);else if(!e.def.hidden){const hh=Math.min(316,hgt+48);visMark(false,sx-64,sy-hh+16,128,hh,g=>ART.thing(g,e.spr,sx,sy,T,e.ph*10|0))}return}}
+  if(e.kind==='item'){vx.globalCompositeOperation=v?'source-over':'destination-out';vx.fillStyle='#fff';vx.fillRect(sx-2,sy-9,5,10);return}
+  if(e._vimg){const [img,iy,flip]=e._vimg;e._vimg=null;visImg(v,img,sx,iy,flip)}}
 function drawPlayer(ox0,oy0){const [wx,wy]=wpos(PL.rx,PL.ry);let sx=Math.round(wx+ox0),sy=Math.round(wy+oy0+8);
   const sp=PL.spec,fr=frameOf(PL),flt=sp.cloak||sp.scarf?Math.floor(T*(3+wind*5))%4:0;
   const img=ART.humFrame('pc'+S.pc.look.v,sp,fr,flt,PL.back);
@@ -347,7 +365,7 @@ function drawPlayer(ox0,oy0){const [wx,wy]=wpos(PL.rx,PL.ry);let sx=Math.round(w
   if(PL.st.mirror){cx.globalAlpha=0.35;cx.drawImage(img,-HUMW/2+10,sy-img.height+4)}
   if(PL.flash>0){cx.globalAlpha=Math.min(1,PL.flash*3);cx.drawImage(whiteOf(img),-HUMW/2,sy-img.height+4)}
   cx.restore();cx.globalAlpha=1;
-  vx.globalCompositeOperation='source-over';vx.fillStyle='#fff';vx.fillRect(sx-14,sy-50,28,54)}
+  visImg(true,img,sx-HUMW/2+Math.floor(img.width/2),sy-img.height+4,PL.face<0)}
 function drawShadows(ox0,oy0){const [pwx,pwy]=wpos(PL.rx,PL.ry),lr=lightR();cx.fillStyle=`rgba(0,0,0,${(0.42*(WORLD.sky()?1-0.8*WORLD.time().dl:1)).toFixed(3)})`;
   const cast=(x,y,rx_,ry_,h,w)=>{if(!isVis(x,y))return;const dx=rx_-PL.rx,dy=ry_-PL.ry,dist=Math.hypot(dx,dy);if(dist<0.6||dist>lr+1)return;
     const [wx,wy]=wpos(rx_,ry_),sx=wx+ox0,sy=wy+oy0+8;const vx_=(wx-pwx),vy_=(wy-pwy),vl=Math.hypot(vx_,vy_)||1,ux=vx_/vl,uy=vy_/vl;
