@@ -152,3 +152,12 @@ REACT.NEWS.push(
   [()=>fl('rit_saved')||fl('rit_spared'),["Wenna Crale's back on the beach mending nets. The Choir's furious. She's singing louder than ever."]],
   [()=>fl('rit_lost'),["They tuned Wenna Crale. The nets on the Skull-Shore are going unmended."]],
   [()=>fl('bonetide_done'),["The monks say someone opened a reliquary in the Lower Charnel. They had to stack the whole hall again. They are not happy."]]);
+
+// a clerks' stove with sleeve-guards drying on the rail
+(function(){const base=ART.thing;ART.thing=function(g,type,cx,cy,t,seed){if(type!=='stove')return base(g,type,cx,cy,t,seed);
+  const P=(x,y,w,h,v)=>{g.fillStyle=gr(v);g.fillRect(Math.round(x),Math.round(y),w,h)};
+  P(cx-9,cy-3,18,4,18);P(cx-7,cy-20,14,18,40);P(cx-7,cy-20,14,1,90);P(cx-7,cy-20,1,18,70);P(cx+6,cy-20,1,18,22);
+  P(cx-4,cy-13,8,6,12);const f=0.5+0.5*Math.sin(t*6+seed);P(cx-3,cy-10,6,3,120+f*120|0);P(cx-1,cy-12,2,2,170+f*80|0);
+  P(cx-2,cy-30,4,10,34);P(cx-2,cy-30,1,10,70);
+  P(cx-12,cy-22,24,1,110);P(cx-10,cy-21,3,7,175);P(cx-6,cy-21,3,9,160);P(cx+5,cy-21,3,6,150);P(cx-6,cy-12,3,1,60);
+  const d=((t*1.3+seed)%1);P(cx-5,cy-12+d*10,1,1,200)}})();

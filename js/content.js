@@ -83,6 +83,8 @@ Object.assign(ITEMS,{
   starlens:{n:'Orrery Lens',slot:'trinket',m:{int:1,light:1},v:50,d:"A disc of smoky crystal that shows the stars even at noon. +1 Intelligence, and a little more light."},
   coinchain:{n:'Chain of Drowned Coins',slot:'trinket',m:{luck:1,cha:1},v:70,d:"Seven coins nobody spent, strung on fishing line. They clink like a very small applause. +1 Charisma, +1 to every skill check."},
   oddfish:{n:'Fish With a Human Eye',slot:'use',heal:6,v:4,d:"It looks at you with a mild, disappointed expression. Edible. Restores a little health."},
+  seftonletter:{n:"Sefton's Letter",slot:'key',d:"\"Io. If anything happens it was not the Choir. Look at who signs for the tide-tax. Then look higher.\""},
+  tidepage:{n:'A Page of the Tide-Tax',slot:'key',d:"Two columns, both signed by Grell. Four thousand chits walking from one to the other and never arriving. At the bottom, one heavy initial: T. Approved."},
   keeperletter:{n:"Lighthouse Keeper's Letter",slot:'key',d:"\"If you find this, the light still works. I just can't remember which way the sea is.\""}});
 Object.assign(QUESTS,{
   wellclerk:{n:'The Clerk in the Well',s:{10:"A junior Ledger clerk, Sefton Vane, was pulled out of the market well this morning. The Ledger blames the Hollow Choir — drowning is what they do. Constable Pim of the Lamplighters asks me to look before someone hangs for it. I should examine the body, the well, Sefton's desk in the Ledger Hall, and find anyone who saw something.",
@@ -90,7 +92,8 @@ Object.assign(QUESTS,{
       100:"Auditor Grell drowned Sefton Vane to hide four thousand missing chits. The Constable marched him through the market in chains, in front of everyone.",
       101:"Auditor Grell drowned Sefton Vane. I handed him quietly to the Magistrate. The Ledger has thanked me in writing, in triplicate.",
       102:"I named the wrong culprit. A drowned acolyte was taken in chains while Auditor Grell watched from the Ledger steps.",
-      103:"I took Grell's money. Sefton Vane's death goes on the Choir's account."},g:{10:{m:'saltmarrow',e:'sefton'},20:{m:'saltmarrow',e:'pim'}}},
+      103:"I took Grell's money. Sefton Vane's death goes on the Choir's account.",
+      104:"Grell is in the cells. The tide-tax page, with the Magistrate's initial on it, is pasted on every wall in the city. Nobody can say they didn't know now."},g:{10:{m:'saltmarrow',e:'sefton'},20:{m:'saltmarrow',e:'pim'}}},
   breath:{n:'A Breath in a Jar',s:{10:"On the Skull-Shore, Widow Marl holds her husband's last breath in a corked jar. A Choir brother wants it for the god's song. She cannot decide what to do with it, and she has asked me.",
       100:"Harl's last breath was given to the Hollow Choir, to be sung into the god.",101:"Marl and I opened the jar at the water's edge. Harl said what he had to say.",102:"I bought the jar from Marl. She did not look at me when she took the money.",103:"Marl kept the jar. Some things aren't for deciding."},g:{10:{m:'shore',e:'marl'}}},
   coins:{n:'Seven Drowned Coins',s:{10:"Saffi the mudlark collects drowned coins — the old ones, from before the city, that wash up in odd corners of every place the god dreams. She says there are seven worth having. I should look in the quiet, empty places.",
@@ -100,12 +103,16 @@ Object.assign(LORE,{
   case_rim:{n:'Casebook: The Well-Rim',t:"Wedged in a crack of the well-rim: a stub of red pencil, Ledger-issue, stamped AUDIT. Only auditors carry red."},
   case_memo:{n:'Casebook: The Memo',t:"In Sefton's desk: a memo about four thousand chits missing from the tide-tax. Auditor Grell signed both columns."},
   case_witness:{n:'Casebook: The Lamplighter',t:"Fennick the lamplighter saw a tall man at the well in the small hours — grey coat, sleeve-guards, no Choir robe. He was counting under his breath."},
+  case_kell:{n:'Casebook: Brother Kell',t:"A Choir acolyte met Sefton at the well at midnight to buy his memo. Sefton sent him away, alive, saying someone was coming who would help him. On the steps Kell passed a tall man in a grey coat, counting."},
+  case_guards:{n:'Casebook: The Sleeve-Guards',t:"On the stove rail in the Ledger Hall: Grell's sleeve-guards, his name stitched in red, soaked to the elbow in well-water."},
+  case_letter:{n:'Casebook: The Letter',t:"Sefton left a letter with Iolanthe Marsh, the singer at the Second Wind: it was not the Choir; look at who signs for the tide-tax, then look higher; there is an initial at the bottom of the page that shouldn't be there."},
+  case_page:{n:'Casebook: The Page',t:"Torn from the tide-tax book in the Magistrate's back room: two columns, both signed by Grell, four thousand chits between them, and at the bottom one initial, T., marked approved."},
   case_grell:{n:'Casebook: Auditor Grell',t:"Grell wears a grey coat and the sleeve-guards of a clerk who never gets ink on himself. He counts under his breath when he is nervous. His red pencil is missing."},
   orrery:{n:'The Drowned Orrery',t:"Before the city, the fishers steered by five stars: the Fish, the Lamp, the Hook, the Eye and the Hand. The Hand was struck from the charts when it pointed, one night, at the god."},
   coinlore:{n:'Drowned Coins',t:"Coins from before Saltmarrow: stamped with a face that is neither king nor god, and worn smooth by a sea that wasn't there yet. Nobody knows who minted them. Mudlarks say they turn up wherever the god is dreaming hardest."}});
-const CASE=['ev_body','ev_rim','ev_memo','ev_witness','ev_grell'];
+const CASE=['ev_body','ev_rim','ev_memo','ev_witness','ev_grell','ev_kell','ev_guards','ev_letter','ev_page'];
 const caseN=()=>CASE.filter(k=>fl(k)).length;
-const caseUp=k=>{if(fl(k))return;sf(k);lore({ev_body:'case_body',ev_rim:'case_rim',ev_memo:'case_memo',ev_witness:'case_witness',ev_grell:'case_grell'}[k]);if(qs('wellclerk')<10)sq('wellclerk',10);if(caseN()>=3)sq('wellclerk',20)};
+const caseUp=k=>{if(fl(k))return;sf(k);lore({ev_body:'case_body',ev_rim:'case_rim',ev_memo:'case_memo',ev_witness:'case_witness',ev_grell:'case_grell',ev_kell:'case_kell',ev_guards:'case_guards',ev_letter:'case_letter',ev_page:'case_page'}[k]);if(qs('wellclerk')<10)sq('wellclerk',10);if(caseN()>=3)sq('wellclerk',20)};
 const coinN=()=>S.f.dcoins|0;
 const coinTake=id=>{sf('dcoin_'+id);S.f.dcoins=coinN()+1;hideEnt(id);lore('coinlore');toast(`Drowned coin (${coinN()}/7)`);sfx('chest')};
 
@@ -117,7 +124,9 @@ Object.assign(HUM,{
   marl:{skin:165,coat:30,len:'dress',hair:'bound',hairc:20,h:31,body:'avg',prop:'jar',scarf:1,scarfc:120,apron:60},
   ossian:{skin:120,coat:200,len:'robe',hair:'shaved',h:35,body:'thin',prop:'censer'},
   saffi:{skin:150,coat:90,len:'short',hair:'braided',hairc:40,h:25,body:'slight',prop:'rod',legc:150},
-  sefton:{skin:118,coat:70,coat2:200,len:'long',hair:'short',hairc:30,h:33,body:'thin'}});
+  sefton:{skin:118,coat:70,coat2:200,len:'long',hair:'short',hairc:30,h:33,body:'thin'},
+  iolanthe:{skin:95,coat:110,len:'dress',hair:'bound',hairc:20,h:34,body:'tall',scarf:1,scarfc:210},
+  kell:{skin:175,coat:200,len:'robe',hair:'shaved',h:32,body:'slight'}});
 Object.assign(ART.PORT,{
   pim:{seed:301,skin:150,coat:40,hair:'cropped',hairc:150,hat:'cap'},
   grell:{seed:302,skin:185,coat:150,hair:'bald',acc:'specs'},
@@ -125,7 +134,9 @@ Object.assign(ART.PORT,{
   marl:{seed:304,skin:165,coat:30,hair:'bound',hairc:20,scarf:1,scarfc:120},
   ossian:{seed:305,skin:120,coat:200,hair:'shaved'},
   saffi:{seed:306,skin:150,coat:90,hair:'braided',hairc:40,freckles:1},
-  sefton:{seed:307,skin:118,coat:70,hair:'short',hairc:30}});
+  sefton:{seed:307,skin:118,coat:70,hair:'short',hairc:30},
+  iolanthe:{seed:308,skin:95,coat:110,hair:'bound',hairc:20,scarf:1,scarfc:210},
+  kell:{seed:309,skin:175,coat:200,hair:'shaved'}});
 
 // ---------------- where it all is ----------------
 const ENTS3={
@@ -135,6 +146,10 @@ const ENTS3={
     {x:35,y:24,id:'wellrim',kind:'thing',n:'The Well-Rim',spr:'cracks',talk:'c_rim',when:()=>!fl('ev_rim')&&qs('wellclerk')<100},
     {x:34,y:9,id:'vanedesk',kind:'thing',n:"Sefton Vane's Desk",spr:'ledger',talk:'c_desk'},
     {x:33,y:6,id:'grell',kind:'npc',n:'Auditor Grell',spr:'grell',talk:'c_grell',beh:'still',when:()=>qs('wellclerk')<100||qs('wellclerk')===102||qs('wellclerk')===103},
+    {x:60,y:26,id:'iolanthe',kind:'npc',n:'Iolanthe Marsh',spr:'iolanthe',talk:'c_iolanthe',beh:'sit',face:-1},
+    {x:47,y:23,id:'kell',kind:'npc',n:'Brother Kell',spr:'kell',talk:'c_kell',beh:'still',when:()=>qs('wellclerk')>=10&&qs('wellclerk')<100&&!fl('ev_kell')},
+    {x:42,y:12,id:'cloakstove',kind:'thing',n:'The Cloakroom Stove',spr:'stove',talk:'c_cloak'},
+    {x:39,y:3,id:'tidebook',kind:'thing',n:'The Tide-Tax Book',spr:'ledger',talk:'c_tidebook',when:()=>qs('wellclerk')>=10},
     {x:55,y:10,id:'fennick',kind:'npc',n:'Fennick the Lamplighter',spr:'fennick',talk:'c_fennick',beh:'still'},
     {x:31,y:51,id:'saffi',kind:'npc',n:'Saffi the Mudlark',spr:'saffi',talk:'c_saffi',beh:'wander'},
     {x:30,y:52,id:'fish_dock',kind:'thing',n:'A Good Spot for Fishing',spr:'net',talk:'c_fish'},
@@ -168,68 +183,169 @@ for(const k in ENTS3)REACT.ENTS[k]=(REACT.ENTS[k]||[]).concat(ENTS3[k]);
 QUESTS.wellclerk.g[20]={m:'saltmarrow',e:'pim'};
 
 // ---------------- THE CLERK IN THE WELL ----------------
-DLG.c_body={start:{t:()=>`*Sefton Vane lies on the cobbles beside the well under a borrowed sail-cloth. Young. Ink-stained fingers. His mouth is a little open, as if he were about to correct someone.*${fl('ev_body')?'\n\n*You have already examined him.*':''}`,
+// A noir in nine pieces of evidence. Three are enough to name a killer. All nine show who signed for him.
+DLG.c_body={start:{t:()=>`*Sefton Vane lies on the cobbles beside the well under a borrowed sail-cloth. Twenty-two, maybe. Ink on his fingers, the cheap blue-black the junior clerks buy by the gallon. His mouth is a little open, like he had one more correction to make and nobody let him.*
+
+*The market goes on around him. Fish, candles, gossip. A dead clerk is a slow morning's entertainment in Saltmarrow, and the morning is nearly over.*${fl('ev_body')?'\n\n*You have already been over him. He has nothing more to tell you, which makes two of you.*':''}`,
   on:()=>{if(qs('wellclerk')<10)sq('wellclerk',10)},
   o:[{t:`*Examine him properly.*`,if:()=>!fl('ev_body'),go:'exam'},{t:`*Cover his face again.*`,go:'END'}]},
- exam:{t:`*You kneel. Three things.*
+ exam:{t:`*You kneel on the wet stone and do it properly. Dead men don't lie, people say. They just leave a lot out.*
 
-*His lips and lungs: fresh water — well-water, sweet and cold. No salt crust at all. Whatever the Choir does, it does in the sea.*
+*His mouth and throat: fresh water. Sweet, cold, well-water. No salt crust anywhere. The Choir does its drowning in the sea and it is proud of the salt.*
 
-*His wrists: bruised, both of them, in the shape of long fingers. Someone held him under.*
+*His wrists: bruised, both of them, in the shape of long fingers. Somebody held him under and took their time.*
 
-*His nails: under them, a smear of* red *ink. The Ledger's clerks write in blue-black. Red is for corrections.*`,on:()=>caseUp('ev_body'),xp:30,o:[{t:`*Stand up.*`,go:'END'}]}};
-DLG.c_rim={start:{t:`*The old stone rim of the market well, worn smooth by ten thousand buckets. In a crack on the inside lip something is wedged — something small and red.*`,
+*His nails: under them, a smear of red ink. The clerks write in blue-black. Red is for corrections, and only auditors carry it.*`,on:()=>caseUp('ev_body'),xp:30,o:[{t:`*Stand up. Your knees are wet. So is everything.*`,go:'END'}]}};
+DLG.c_rim={start:{t:`*The old stone rim of the market well, worn smooth by a few hundred years of buckets. On the inside lip, in a crack, something small and red is wedged where a man might have braced himself with his hip while he leaned over.*`,
   o:[{t:`*Work it loose.*`,go:'got'},{t:`*Leave it.*`,go:'END'}]},
- got:{t:`*A stub of red pencil, chewed at the end, stamped down the side in tiny capitals: AUDIT.*`,on:()=>{give('redpencil');caseUp('ev_rim')},xp:20,o:[{t:`*Pocket it.*`,go:'END'}]}};
-DLG.c_desk={start:{t:()=>`*A clerk's desk like every other clerk's desk in the Ledger Hall, except that this one is empty, and the clerks either side of it are working very hard at not looking at it.*${fl('ev_memo')?'\n\n*You have already been through it.*':''}`,
-  o:[{t:`*Search the drawers while nobody looks.*`,if:()=>!fl('ev_memo'),chk:['stealth',12,'memo','caught'],retry:1},
-     {t:`"I'm here on the Constable's business. Open it."`,if:()=>!fl('ev_memo')&&qs('wellclerk')>=10,chk:['intimidate',13,'memo','caught'],retry:1},
-     {t:`*Leave it.*`,go:'END'}]},
- memo:{t:`*Under a stack of tide-tax returns, folded small, a memo in a careful young hand. You read it twice.*`,on:()=>{give('vanememo');caseUp('ev_memo')},xp:30,o:[{t:`*Take it.*`,go:'END'}]},
- caught:{t:`*A senior clerk clears his throat at you, very precisely. You step away from the desk. You can try again when he has stopped looking.*`,o:[{t:`*Step away.*`,go:'END'}]}};
-DLG.c_fennick={start:{t:()=>`*A stooped old man in a tall battered hat, a lamp-pole over his shoulder like a fishing rod. He smells of oil and lavender.*
+ got:{t:`*A stub of red pencil, chewed at the end by someone who thinks with his teeth. Down the side in tiny capitals: AUDIT.*
 
-"Fennick. I light 'em, I snuff 'em, I see everything in between." ${qs('wellclerk')>=10&&!fl('ev_witness')?'*He glances toward the market.* "That poor lad at the well, eh."':'"Mind the third lamp. It bites."'}`,
+*Somebody lost this here. People lose things when they are busy with both hands.*`,on:()=>{give('redpencil');caseUp('ev_rim')},xp:20,o:[{t:`*Pocket it.*`,go:'END'}]}};
+DLG.c_desk={start:{t:()=>`*A clerk's desk like every other clerk's desk in the Ledger Hall, except this one is empty and the clerks either side are working very hard at not looking at it. Dead men's desks get cleared fast in the Ledger. Paper is expensive.*${fl('ev_memo')?'\n\n*You have already been through it.*':''}`,
+  o:[{t:`*Search the drawers while nobody looks.*`,if:()=>!fl('ev_memo'),chk:['stealth',12,'memo','caught'],retry:1},
+     {t:`"Constable's business. Open it."`,if:()=>!fl('ev_memo')&&qs('wellclerk')>=10,chk:['intimidate',13,'memo','caught'],retry:1},
+     {t:`*Leave it.*`,go:'END'}]},
+ memo:{t:`*Under a stack of tide-tax returns, folded small, a memo in a careful young hand. The kind of hand they teach you at the counting-school, before the work wears it down.*
+
+*"Tide-tax, quarter three: 4,000 chits unaccounted. Auditor Grell has signed BOTH columns. I must tell someone. Who do you tell, when the one you'd tell is him?"*
+
+*You read it twice. The second time it reads like a note left on a door.*`,on:()=>{give('vanememo');caseUp('ev_memo')},xp:30,o:[{t:`*Take it.*`,go:'END'}]},
+ caught:{t:`*A senior clerk clears his throat at you with great precision. You step away from the desk. He goes back to his figures. You can try again when he stops looking, and he will.*`,o:[{t:`*Step away.*`,go:'END'}]}};
+DLG.c_fennick={start:{t:()=>`*A stooped old man in a tall battered hat, a lamp-pole over his shoulder like a fishing rod. He smells of lamp-oil and lavender, in that order.*
+
+"Fennick. I light 'em and I snuff 'em, and in between I see everything the city does when it thinks nobody's got a light on it." ${qs('wellclerk')>=10&&!fl('ev_witness')?'*He glances toward the market.* "That poor lad at the well."':'"Mind the third lamp. It bites."'}`,
   o:[{t:`"Were you at the market last night?"`,if:()=>qs('wellclerk')>=10&&!fl('ev_witness'),go:'saw'},
      {t:`"Anything strange on your rounds?"`,go:'rounds'},{t:`*Leave.*`,go:'END'}]},
- saw:{t:`"Small hours. Second round." *He squints, remembering.* "A man at the well. Tall. Grey coat, them sleeve-guards the counting-clerks wear. No robe — weren't no Choir. And he was counting. Under his breath, like. One-two-three-four, one-two-three-four." *He shivers.* "Like he was keeping time for something."`,on:()=>caseUp('ev_witness'),xp:25,o:[{t:`"Thank you, Fennick."`,go:'END'}]},
- rounds:{t:()=>{const T0=WORLD.time();return T0.night?`"The lamps are lit, the names are said. Quiet night. Too quiet, my mother used to say, but she said it about every night, and she died in her sleep at ninety."`:`"Daytime. Nothing to light. I just walk the row and look at the lamps and they look at me." *He pats the pole.* "Come back after dark. The row's a different street at night."`},o:[{t:`*Nod.*`,go:'END'}]}};
-DLG.c_grell={start:{t:()=>`*A very tall, very thin auditor with a bald head and round spectacles, sleeve-guards pulled up to the elbow over a grey coat. His desk is the tidiest thing you have ever seen. His fingers drum: one-two-three-four.*${qs('wellclerk')>=100?'\n\n*He does not look up.*':''}
+ saw:{t:`"Small hours. Second round." *He squints back at it.* "A man at the well. Tall, thin as a tally-stick. Grey coat. Them sleeve-guards the counting-clerks wear so the ink don't spoil the cuffs. No robe on him. He weren't Choir."
+
+*He rubs his jaw.*
+
+"And he was counting. Under his breath. One-two-three-four, one-two-three-four. Like he was keeping time." *A pause.* "I didn't go over. I've got sixty lamps and one neck. You understand."`,on:()=>caseUp('ev_witness'),xp:25,o:[{t:`"I understand. Thank you, Fennick."`,go:'END'}]},
+ rounds:{t:()=>{const T0=WORLD.time();return T0.night?`"Lamps lit, names said. Quiet night. Too quiet, my mother used to say. She said it every night for ninety years and then she died in her sleep, so maybe she had a point."`:`"Daytime. Nothing to light. I walk the row and look at the lamps and they look back." *He pats the pole.* "Come after dark. It's a different street at night. Most of 'em are."`},o:[{t:`*Nod.*`,go:'END'}]}};
+
+// a singer who knew him
+DLG.c_iolanthe={entry:()=>fl('ev_letter')?'after':'start',
+ start:{t:`*She sings at the Second Wind three nights a week and on the other four she sits where she is sitting now, at the end of the bar with a glass of something brown, in a green dress that has been mended so well you'd need a lens to find it. Iolanthe Marsh. The barman says her name like it costs extra.*
+
+"You've got the look," *she says without turning round.* "The one people get when they've been asking about Sefton. Sit down. You're making the drunks nervous."`,
+  o:[{t:`"You knew him."`,go:'knew'},{t:`*Leave her to her drink.*`,go:'END'}]},
+ knew:{t:`"Every Thursday. He'd sit at the front, drink one small beer for three hours and clap in the wrong places." *She turns the glass.* "He wasn't in love with me. He was in love with being twenty-two in a city that has a singer in it. It's different. It's nicer."
+
+*She looks at you properly for the first time.*
+
+"He gave me something to keep. The night before. Said if anything happened, I should give it to someone who wasn't the Ledger and wasn't the Choir." *She almost smiles.* "You're neither. You're not much of anything yet, are you."`,
+  o:[{t:`"I'm working for Constable Pim. I want whoever did it."`,chk:['persuade',13,'give','nogive'],retry:1},
+     {t:`"I know he found the four thousand chits."`,if:()=>fl('ev_memo'),go:'give'},
+     {t:`*Leave her to it.*`,go:'END'}]},
+ nogive:{t:`"Everyone wants whoever did it. Then they find out who it was and they want something else." *She turns back to the bar.* "Come back when you know more than I do."`,o:[{t:`*Leave.*`,go:'END'}]},
+ give:{t:`*She reaches into her glove and hands you an envelope, warm, folded twice.*
+
+*Inside, in Sefton's careful hand:* "Io. If anything happens it was not the Choir, whatever the Ledger says. Look at who signs for the tide-tax. Then look higher. There's an initial on the bottom of the page that shouldn't be there. I'm going to show it to someone at the well tonight. I think he wants to help. S."
+
+*Iolanthe finishes her drink.*
+
+"He thought somebody wanted to help him. That's what twenty-two looks like." *She stands, smoothing the dress.* "I'm on in ten minutes. I'll sing something for him. It'll be the wrong song, he'd like that."`,on:()=>{give('seftonletter');caseUp('ev_letter')},xp:40,o:[{t:`*Stay for the song.*`,go:'END'}]},
+ after:{t:`*Iolanthe raises her glass an inch when she sees you, which from her is a speech.*`,o:[{t:`*Nod back.*`,go:'END'}]}};
+
+// the Choir's man at the well, who did not do it
+DLG.c_kell={entry:()=>fl('ev_kell')?'after':'start',
+ start:{t:`*A young acolyte of the Hollow Choir stands in the lee of a wall with his hood up, wet to the knees, the way they all are. He is watching the well from a distance, the way people watch a place they were at when they shouldn't have been.*
+
+"Brother Kell. If you're here to say the Choir did it, the Ledger said it first and louder."`,
+  o:[{t:`"You were at the well last night."`,if:()=>caseN()>=2,chk:['perception',12,'admit','deny'],retry:1},
+     {t:`"Did the Choir drown Sefton Vane?"`,go:'deny'},{t:`*Leave.*`,go:'END'}]},
+ deny:{t:`"The Choir drowns people in the sea, with singing, and everyone comes to watch. That's the whole point." *He pulls his hood further down.* "Whoever did this did it in the dark, in fresh water, alone. That's not us. That's someone who's ashamed."`,o:[{t:`*Leave.*`,go:'END'}]},
+ admit:{t:`*He looks at you for a while, then at his own wet hands.*
+
+"Yes. Midnight. The Deacon sent me to buy the boy's memo. The Choir has its own accounts the Ledger would like to see, and we thought he might be... persuadable." *A thin laugh.* "He wasn't. He told me to go home. He said someone else was coming who would actually help him."
+
+"I left. I was halfway down the steps when I passed him. Tall, grey coat, those sleeve-guards. Counting under his breath. He didn't even look at me." *Kell swallows.* "I should have gone back. I've been standing here all morning because I didn't go back."`,on:()=>caseUp('ev_kell'),xp:35,o:[{t:`"Tell Constable Pim what you told me."`,go:'pim'},{t:`*Leave him to it.*`,go:'END'}]},
+ pim:{t:`"And have the Ledger say the Choir bought a witness?" *He shakes his head, then stops.* "No. You're right. I'll go. Someone should be braver than me today and it might as well be me."`,o:[{t:`*Leave.*`,go:'END'}]},
+ after:{t:`*Brother Kell is gone from the wall. There is a wet patch where he stood all morning.*`,o:[{t:`*Leave.*`,go:'END'}]}};
+
+// the cloakroom stove in the Ledger Hall
+DLG.c_cloak={start:{t:()=>`*A cast-iron stove in the corner of the hall, where the clerks dry their gloves and their sleeve-guards on wet mornings. It is a wet morning. It is always a wet morning.*${fl('ev_guards')?'\n\n*Grell\'s sleeve-guards are still hanging there. Nobody has moved them. Nobody will.*':''}`,
+  o:[{t:`*Look along the rail.*`,if:()=>!fl('ev_guards'),chk:['perception',11,'guards','noguards'],retry:1},{t:`*Warm your hands and go.*`,go:'END'}]},
+ guards:{t:`*One pair of sleeve-guards is longer than the rest, made for very long arms. Stitched inside the cuff, in red thread: GRELL.*
+
+*They are soaked to the elbow. You put one to your nose. No salt. Just the flat cold smell of well-water, and under it, faintly, red ink.*`,on:()=>caseUp('ev_guards'),xp:30,o:[{t:`*Hang them back up, exactly as they were.*`,go:'END'}]},
+ noguards:{t:`*Gloves, cuffs, a scarf someone will miss. Nothing that talks to you. Yet.*`,o:[{t:`*Go.*`,go:'END'}]}};
+
+// the tide-tax book in the Magistrate's back room
+DLG.c_tidebook={start:{t:()=>`*A tall book chained to a lectern in the back room of the Magistrate's office. TIDE-TAX, QUARTER THREE, in gold that has mostly worn off. The chain is long enough to read it and short enough to remind you whose it is.*${fl('ev_page')?'\n\n*There is a neat gap in the binding where a page used to be.*':''}`,
+  o:[{t:`*Find the page Sefton meant.*`,if:()=>!fl('ev_page'),chk:['lore',13,'page','nopage'],retry:1},{t:`*Leave it.*`,go:'END'}]},
+ page:{t:`*It takes a while. Every figure on every page is right, in the way that only figures nobody checks are right. Then you find it. Two columns on one page, both signed by Grell, and four thousand chits that walk out of one and never arrive in the other.*
+
+*At the bottom, in a different ink, in a heavy confident hand, one initial: T. And beside it the word* approved.
+
+*You take the page. It comes away from the binding very quietly, as if it had been waiting.*`,on:()=>{give('tidepage');caseUp('ev_page');sf('knows_t')},xp:50,o:[{t:`*Fold it into your coat.*`,go:'END'}]},
+ nopage:{t:`*Columns, columns, columns. After a while the numbers stop being numbers. You'll need a clearer head, or a better idea of what you're looking for.*`,o:[{t:`*Step back.*`,go:'END'}]}};
+
+DLG.c_grell={start:{t:()=>`*A very tall, very thin auditor with a bald head and round spectacles, sleeve-guards pulled up to the elbow over a grey coat. His desk is the tidiest object in Saltmarrow. His fingers drum on it: one-two-three-four.*${qs('wellclerk')>=100?'\n\n*He does not look up. He has learned not to.*':''}
 
 "Yes? Appointments are made in writing."`,
   on:()=>{if(qs('wellclerk')>=10&&!fl('ev_grell'))caseUp('ev_grell')},
   o:[{t:`"Did you know Sefton Vane?"`,if:()=>qs('wellclerk')>=10&&qs('wellclerk')<100,go:'vane'},
+     {t:`"Your sleeve-guards are still wet, Auditor."`,if:()=>fl('ev_guards')&&qs('wellclerk')<100&&!fl('grell_sweated'),go:'sweat'},
      {t:`*Put the red pencil on his desk.*`,if:()=>has('redpencil')&&qs('wellclerk')<100,go:'pencil'},
      {t:`*Leave.*`,go:'END'}]},
  vane:{t:`"Vane. Junior. Adequate penmanship." *Drum, drum, drum, drum.* "A tragedy. The Choir, I'm told. They have always been careless with other people's lungs."`,o:[{t:`*Leave.*`,go:'END'}]},
+ sweat:{t:`*For the first time his fingers stop. He looks at his own cuffs, which are dry, and then at you.*
+
+"The stove in this building has not worked properly since the flood of eighty-one." *A long breath through the nose.* "You think this is theft. Four thousand chits. It is a rounding. Every quarter there are roundings, and every quarter somebody above me initials them, and the city goes on. Vane could not understand that a column can be right and also wrong. He wanted to show the page to the one man in the building who..."
+
+*He stops. Takes his spectacles off. Puts them back on.*
+
+"Appointments," *he says, "are made in writing."*`,on:()=>{sf('grell_sweated');sf('knows_t')},xp:40,o:[{t:`*Leave him counting.*`,go:'END'}]},
  pencil:{t:()=>`*He looks at the pencil for a long moment. His fingers stop drumming.*
 
-"I lose a great many pencils."${caseN()>=3?` *Then, very quietly, without looking up:* "Sixty chits. Today. And the Choir pays for it, as the Choir pays for everything. That is how accounts balance."`:''}`,
+"I lose a great many pencils."${caseN()>=3?` *Then, very quietly, without looking up:* "Sixty chits. Today. And the Choir pays for it, the way the Choir pays for everything. That is how accounts balance in this city. Ask anyone who signs them."`:''}`,
   o:[{t:`*Take the sixty chits.*`,if:()=>caseN()>=3,do:()=>{chits(60);sq('wellclerk',103);sf('took_grell');rep('choir',-2);rep('ledger',1)},go:'END'},
      {t:`"Keep your money. Pim will want to meet you."`,if:()=>caseN()>=3,go:'END'},
      {t:`*Take the pencil back and leave.*`,go:'END'}]}};
-DLG.c_pim={start:{t:()=>{const q=qs('wellclerk');if(q>=100)return `*Constable Pim touches the brim of their cap to you.* "${q===100?'Saw him walked through the market myself. First time the Lamplighters ever arrested a Ledger man. Won\'t be the last.':q===101?'The Magistrate handled it. Very quiet. Very tidy. I\'m sure justice was done somewhere I can\'t see.':q===102?'They took the acolyte this morning. Didn\'t struggle. They never struggle.':'Sefton Vane. Drowned by the Choir, the record says. The record is very clear.'}"`;
-   return `*A slight, sharp-eyed Lamplighter in a peaked cap, a lit lamp hanging from their belt at noon. Constable Pim of the Lamplighters' Watch.*
+DLG.c_pim={start:{t:()=>{const q=qs('wellclerk');if(q>=100)return `*Constable Pim touches the brim of their cap to you.* "${q===100?'Saw him walked through the market myself. First Ledger man the Lamplighters ever put in irons. Won\'t be the last, if I have anything to do with it. I probably won\'t.':q===101?'The Magistrate handled it. Very quiet. Very tidy. I\'m sure justice was done somewhere I\'m not allowed to see.':q===102?'They took the acolyte this morning. He didn\'t struggle. They never struggle. That\'s what I can\'t stand.':q===104?'Grell\'s in the cells and that initial is on every wall in the city. The Magistrate hasn\'t been seen in two days. I\'ve never slept better or worse.':'Sefton Vane. Drowned by the Choir, the record says. The record is very clear. The record usually is.'}"`;
+   return `*A slight, sharp-eyed Lamplighter in a peaked cap, a lit lamp hanging from their belt at noon because the Watch never knows when it'll need one. Constable Pim of the Lamplighters' Watch. They have the face of someone who has been told how a story ends before it starts, many times.*
 
-"The Ledger wants an acolyte for this by sundown. Drowning's what the Choir does, they say. Neat." *Pim does not sound like they like neat.* "I'd like it to be true, if it's going to be anything. Look at him. Look at the well. Ask around. Then come and tell me who."`},
+"The Ledger wants an acolyte for this by sundown. Drowning's what the Choir does, they say. Neat." *Pim does not like neat.* "If it's going to be anything I'd like it to be true. Look at him. Look at the well. Ask around. Come back and tell me who. And bring me more than a feeling. I've got plenty of those."`},
   on:()=>{if(qs('wellclerk')<10)sq('wellclerk',10)},
   o:[{t:`"Here's what I have so far."`,if:()=>qs('wellclerk')>=10&&qs('wellclerk')<100,go:'case'},
+     {t:`"Where would you look next?"`,if:()=>qs('wellclerk')>=10&&qs('wellclerk')<100,go:'hint'},
      {t:`*Leave.*`,go:'END'}]},
- case:{t:()=>{const L=[];if(fl('ev_body'))L.push('fresh well-water, bruised wrists, red ink under his nails');if(fl('ev_rim'))L.push('an auditor\'s red pencil in the well-rim');if(fl('ev_memo'))L.push('a memo about four thousand chits and Grell\'s signature');if(fl('ev_witness'))L.push('a tall clerk at the well, counting under his breath');if(fl('ev_grell'))L.push('Grell himself: grey coat, sleeve-guards, drumming one-two-three-four');
-   return L.length?`*You lay it out. Pim listens, nodding, writing nothing down.*\n\n*${L.join('; ')}.*\n\n"${L.length>=3?'That\'s a case. So. Who?':'That\'s a start. Not a case. Not yet.'}"`:`"Nothing yet? Then go and look."`},
-  o:[{t:`"The Hollow Choir drowned him."`,if:()=>caseN()>=1,go:'choir'},{t:`"A Tallyman — the Ledger's own enforcers."`,if:()=>caseN()>=1,go:'tally'},
-     {t:`"Auditor Grell. He was stealing from the tide-tax, and Sefton found out."`,if:()=>caseN()>=3,go:'grell'},{t:`"I need more."`,go:'END'}]},
- choir:{t:`"The Choir." *Pim looks at you for a long moment.* "That's what they wanted. All right. I'll tell them."
+ hint:{t:()=>{const h=[];if(!fl('ev_body'))h.push('the body, properly, on your knees');if(!fl('ev_rim'))h.push('the well itself');if(!fl('ev_witness'))h.push('Fennick, who lights the market lamps');if(!fl('ev_memo'))h.push('the boy\'s desk in the Ledger Hall');if(!fl('ev_letter'))h.push('the singer at the Second Wind. He went every Thursday');if(!fl('ev_kell'))h.push('the Choir boy who\'s been staring at the well all morning');if(!fl('ev_guards'))h.push('anything wet in that Ledger Hall');if(!fl('ev_page')&&(fl('ev_letter')||fl('knows_t')))h.push('the tide-tax book in the Magistrate\'s back room. Carefully');
+   return h.length?`"If I were you, which nobody pays me to be..." *Pim counts on their fingers.* "${h.slice(0,3).join('. ')}."`:`"You've turned over every stone in this city that'll turn. Now the hard part. Deciding what to do with what's underneath."`},o:[{t:`*Nod.*`,go:'start'}]},
+ case:{t:()=>{const L=[];if(fl('ev_body'))L.push('well-water in his lungs, bruised wrists, red ink under his nails');if(fl('ev_rim'))L.push('an auditor\'s red pencil wedged in the well-rim');if(fl('ev_memo'))L.push('a memo about four thousand chits and two columns with Grell\'s name on both');if(fl('ev_witness'))L.push('Fennick\'s tall clerk at the well, counting');if(fl('ev_grell'))L.push('Grell himself: grey coat, sleeve-guards, drumming one-two-three-four');if(fl('ev_kell'))L.push('a Choir boy who left Sefton alive at midnight and passed the tall man on the steps');if(fl('ev_guards'))L.push('Grell\'s sleeve-guards, soaked in well-water');if(fl('ev_letter'))L.push('Sefton\'s letter: look at who signs, then look higher');if(fl('ev_page'))L.push('the tide-tax page, initialled T., approved');
+   return L.length?`*You lay it out on the edge of the well. Pim listens and writes nothing down. Pim never writes anything down. Things written down go missing in this city.*\n\n*${L.join('; ')}.*\n\n"${L.length>=6?'That\'s not a case any more. That\'s a map. So. Who, and how far up?':L.length>=3?'That\'s a case. So. Who?':'That\'s a start. It isn\'t a case. Not yet.'}"`:`"Nothing yet? Then go and look."`},
+  o:[{t:`"The Hollow Choir drowned him."`,if:()=>caseN()>=1,go:'choir'},{t:`"A Tallyman. The Ledger's own muscle."`,if:()=>caseN()>=1,go:'tally'},
+     {t:`"Auditor Grell. He was stealing from the tide-tax, and Sefton found out."`,if:()=>caseN()>=3,go:'grell'},
+     {t:`"Grell held him under. Somebody higher signed for it."`,if:()=>caseN()>=3&&(fl('ev_page')||fl('knows_t')),go:'higher'},{t:`"I need more."`,go:'END'}]},
+ choir:{t:`"The Choir." *Pim looks at you for a long moment, like they're memorising your face for later.* "That's what they wanted. All right. I'll tell them."
 
-*By evening a drowned acolyte is led through the market in chains. It does not struggle. On the Ledger steps, a tall man in a grey coat watches, and drums his fingers.*`,on:()=>{sq('wellclerk',102);rep('choir',-2);rep('ledger',1)},o:[{t:`*Watch.*`,go:'END'}]},
- tally:{t:`"A Tallyman?" *Pim shakes their head.* "Tallymen don't drown people. They itemise them. And they don't use red pencil." *A pause.* "Think again. Someone's going to hang for this either way."`,o:[{t:`*Think again.*`,go:'case'}]},
- grell:{t:`*Pim is quiet a moment. Then lets out a long breath.* "Grell. Of course it's Grell. Counting the strokes while he held the boy under." *They look up the hill toward the Ledger Hall.*
+*By evening a drowned acolyte is led through the market in chains. He does not struggle. On the Ledger steps a tall man in a grey coat watches with his hands behind his back, and his fingers drum on his own wrist.*`,on:()=>{sq('wellclerk',102);rep('choir',-2);rep('ledger',1)},o:[{t:`*Watch. You helped build this.*`,go:'END'}]},
+ tally:{t:`"A Tallyman?" *Pim shakes their head.* "Tallymen don't drown people. They itemise them. And they don't carry red pencil." *A pause.* "Think again. Somebody hangs for this either way. I'd like it to be the right somebody, for a change."`,o:[{t:`*Think again.*`,go:'case'}]},
+ grell:{t:`*Pim goes quiet. Then lets out a long breath, the kind you keep for funerals and pay-day.* "Grell. Of course it's Grell. Counting the strokes while he held the boy under."
 
-"Now. I can walk into that hall with a lamp and a pair of irons and march him through the market, in front of everyone. The Ledger won't love me for it. Or you. — Or you can take it to the Magistrate, quiet as a closed book. He'll be dealt with. Probably. Somewhere nobody sees. Your call. You did the finding."`,
+*They look up the hill at the Ledger Hall, where a few windows are lit at noon.*
+
+"I can walk in there with a lamp and a pair of irons and march him through the market in front of everyone. The Ledger won't love me for it. Or you. Or you can take it to the Magistrate, quiet as a closed book. He'll be dealt with. Probably. Somewhere nobody sees. Your call. You did the finding."`,
   o:[{t:`"In public. Let them see."`,go:'pub'},{t:`"Quietly. Take it to Thrane."`,go:'quiet'}]},
- pub:{t:`*Within the hour the whole market watches a Lamplighter with a lamp on her belt walk Auditor Grell down the Ledger steps in irons. He is counting under his breath all the way. Somebody starts to clap. Then everybody does.*`,on:()=>{sq('wellclerk',100);rep('unwritten',2);rep('ledger',-1);rep('choir',1)},xp:250,o:[{t:`*Watch him go.*`,go:'END'}]},
- quiet:{t:`*Pim takes the memo and the pencil up the hill. That evening a letter arrives for you, sealed in Ledger wax: "The Magistrate's office acknowledges your assistance in a matter of internal accounting. The matter is closed." Grell's desk is empty in the morning. Nobody mentions it.*`,on:()=>{sq('wellclerk',101);rep('ledger',2);rep('unwritten',-1);chits(40)},xp:250,o:[{t:`*Fold the letter away.*`,go:'END'}]}};
+ higher:{t:()=>`*Pim reads ${has('tidepage')?'the page':'your face'} for a long time.*
+
+"T." *They say it like a bad tooth.* "Thrane. The Magistrate who's going to hear this case. Who signs the writs that let me carry a lamp." *A laugh with nothing in it.* "You can't arrest a signature. You know that? I've tried. You put irons on a man and the signature walks out the back and initials the paperwork for his release."
+
+*They tuck their thumbs in their belt.*
+
+"So. Grell in irons, in public, and the T. stays in the book where it lives. Or Grell to Thrane, quietly, and we both know what that means now.${has('tidepage')?' Or. You give that page to the Unwritten and their little press on Lantern Row, and by morning every wall in Saltmarrow has a T. on it. I lose my lamp. Probably. You lose friends you didn\'t know you had.':''}"`,
+  o:[{t:`"Grell. In public. It's the most we can carry."`,go:'pub'},{t:`"Take it to Thrane. Let him know that we know."`,go:'quiet'},
+     {t:`"Give the page to the Unwritten. Let them print it."`,if:()=>has('tidepage'),go:'print'}]},
+ pub:{t:`*Within the hour the market watches a Lamplighter with a lamp on their belt walk Auditor Grell down the Ledger steps in irons. He counts under his breath all the way down. Somebody starts to clap. Then everybody does. On the top step, behind a window, a heavier shape watches and does not clap.*`,on:()=>{sq('wellclerk',100);rep('unwritten',2);rep('ledger',-1);rep('choir',1)},xp:250,o:[{t:`*Watch him go.*`,go:'END'}]},
+ quiet:{t:()=>`*Pim takes the memo and the pencil up the hill. That evening a letter arrives for you, sealed in Ledger wax: "The Magistrate's office acknowledges your assistance in a matter of internal accounting. The matter is closed." Grell's desk is empty in the morning. Nobody mentions it.*${fl('knows_t')?'\n\n*You read the letter twice. It is signed with a single heavy initial. You put it in the stove.*':''}`,on:()=>{sq('wellclerk',101);rep('ledger',2);rep('unwritten',-1);chits(40)},xp:250,o:[{t:`*Fold the letter away.*`,go:'END'}]},
+ print:{t:`*Quillon's press on Lantern Row runs all night. By morning the page is on every wall in the Rib Quarter: two columns, four thousand chits, and a single heavy initial with* approved *beside it. Someone has drawn a little crown on the T.*
+
+*Pim arrests Grell at nine, in the market, in front of everyone. Nobody claps this time. They are too busy reading.*
+
+*The Magistrate does not come to court that day, or the next.*`,on:()=>{sq('wellclerk',104);sf('t_printed');rep('unwritten',3);rep('ledger',-3);rep('choir',1);take('tidepage')},xp:320,o:[{t:`*Go and read it on a wall, like everybody else.*`,go:'END'}]}};
 REACT.NEWS.push([()=>qs('wellclerk')===100,["Did you see? A Lamplighter walked an auditor down the Ledger steps in irons!","Grell drowned that poor clerk. Counted while he did it, they say."]],
+  [()=>qs('wellclerk')===104,["Have you seen the walls? A T. with a crown on it. Everyone knows whose.","The Magistrate's carriage went out the east gate at dawn with the blinds down."]],
   [()=>qs('wellclerk')===102||qs('wellclerk')===103,["They hanged a drowned acolyte for the clerk in the well. The Choir hasn't sung since.","Funny thing. That auditor, Grell, bought a new coat."]],
   [()=>qs('breath')===101,["Widow Marl laughed out loud on the shore yesterday. First time in a year."]],[()=>qs('breath')===100,["The Choir sang a new verse last night. A fisherman's voice, they say."]]);
 
