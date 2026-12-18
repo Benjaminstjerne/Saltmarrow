@@ -400,16 +400,16 @@ BIG.organ={
         for(let k=0;k<4;k++)S.sphere(cx-0.3+k*0.2,cy+0.45,6,2.6,MAT.bone,{id:410})}
     },(g,P)=>{// candles along the pipes' feet and wax dripping
       const r=rnd(sd+3);for(let i=0;i<14;i++){const p=P(0.3+r()*(w-0.6),0.9,4+r()*30);g.fillStyle=gr(230);g.fillRect(Math.round(p[0]),Math.round(p[1])-3,1,3);g.fillStyle=gr(255);g.fillRect(Math.round(p[0]),Math.round(p[1])-5,1,1)}
-    })}
+      bigSink(g,P,o,{down:[-40,-135]})})}
 };
 // The Heart of Aum, hanging in its veins and beating (pre-rendered frames)
 BIG.heart={anim:{n:8,fps:7},
   parts(o){const pass=[];for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)pass.push([o.x+x,o.y+y]);return [{part:0,blk:[],pass}]},
   make(o,part,f){f=Math.floor(f||0)%8;const beat=[0,0.9,1,0.5,0.15,0.35,0.2,0][f],k=1+beat*0.07;
-    return splatCanvas(224,420,112,330,S=>{S.ground=false;const cx=0.5,cy=0.5,cz=96;
+    return splatCanvas(224,760,112,670,S=>{S.ground=false;const cx=0.5,cy=0.5,cz=96;
       const F=MAT.heart,G=MAT.flesh;
       // veins and arteries hauling it up into the dark
-      for(let i=0;i<7;i++){const a=i/7*Math.PI*2,rr=0.25+hash(i,1,5)*0.2;S.limb([[cx+Math.cos(a)*0.2,cy+Math.sin(a)*0.2,cz+30,5-i%3],[cx+Math.cos(a)*rr*1.6,cy+Math.sin(a)*rr*1.6,cz+110,4-i%3*0.8],[cx+Math.cos(a+0.4)*rr*2.4,cy+Math.sin(a+0.4)*rr*2.4,cz+260,3.5]],i%2?G:F,{id:20+i})}
+      for(let i=0;i<7;i++){const a=i/7*Math.PI*2,rr=0.25+hash(i,1,5)*0.2;S.limb([[cx+Math.cos(a)*0.2,cy+Math.sin(a)*0.2,cz+30,5-i%3],[cx+Math.cos(a)*rr*1.6,cy+Math.sin(a)*rr*1.6,cz+110,4-i%3*0.8],[cx+Math.cos(a+0.4)*rr*2.4,cy+Math.sin(a+0.4)*rr*2.4,cz+260,3.5],[cx+Math.cos(a+0.7)*rr*3,cy+Math.sin(a+0.7)*rr*3-0.4,cz+560,3]],i%2?G:F,{id:20+i})}
       // the aortic arch
       {const pts=[];for(let i=0;i<=12;i++){const a=i/12;pts.push([cx-0.15+a*0.5,cy-0.1,cz+30+Math.sin(a*Math.PI)*36,7*k])}S.limb(pts,G,{id:30})}
       // ventricles and atria
@@ -420,9 +420,21 @@ BIG.heart={anim:{n:8,fps:7},
     },(g,P)=>{// sutures and dripping
       const c=P(0.5,0.5,96);g.fillStyle=gr(20);for(let i=0;i<8;i++){g.fillRect(Math.round(c[0])-10+i*3,Math.round(c[1])+4-i,1,4);}
       g.fillStyle=gr(200);for(let i=0;i<6;i++){const y=Math.round(c[1]+36+((f*5+i*13)%40));g.fillRect(Math.round(c[0])+8-i*3,y,1,2)}
-    })}
+      bigSink(g,P,o,{noMask:true,up:[330,620]})})}
 };
 // Tentacles rising out of the deep, swaying (pre-rendered frames); o.s scales them
+// Set pieces that rise out of the abyss or hang into it: below the rim, any platform standing in front of the
+// piece hides it (floor and rock face alike), and its far ends dissolve into the dark with the world's ordered
+// dither instead of stopping at the edge of the picture. down/up: [z where the fade starts, z where it is gone].
+function bigSink(g,P,o,opt){const W=g.canvas.width,H=g.canvas.height,[ax,ay]=P(0,0,0),im=g.getImageData(0,0,W,H),d=im.data;
+  const hasMap=typeof M!=='undefined'&&M&&o.x!=null,front=(o.front!=null?o.front:o.x+o.y);
+  const solid=(px,py)=>{if(!hasMap)return false;const u=(px-ax)/16,v=(py-ay)/8,tx=o.x+Math.floor((v+u)/2),ty=o.y+Math.floor((v-u)/2);
+    if(tx+ty<=front||tx<0||ty<0||tx>=M.w||ty>=M.h)return false;const t=M.t[ty*M.w+tx];return !!t&&!t.void};
+  if(!opt.noMask)for(let x=0;x<W;x++){let last=-99;for(let y=Math.max(0,ay|0);y<H;y++){if(solid(x+0.5,y+0.5))last=y;if(y-last<=34)d[(y*W+x)*4+3]=0}}
+  const fade=(z0,z1,dir)=>{const y0=P(0.5,0.5,z0)[1]|0,y1=dir>0?Math.min(H-8,P(0.5,0.5,z1)[1]|0):Math.max(8,P(0.5,0.5,z1)[1]|0),n=Math.max(1,Math.abs(y1-y0));
+    for(let y=0;y<H;y++){const f=dir>0?(y-y0)/n:(y0-y)/n;if(f<=0)continue;for(let x=0;x<W;x++){const q=(y*W+x)*4;if(d[q+3]&&Math.min(1,f)*16>BAYER[(y&3)*4+(x&3)]+0.5)d[q+3]=0}}};
+  if(opt.down)fade(opt.down[0],opt.down[1],1);if(opt.up)fade(opt.up[0],opt.up[1],-1);
+  g.putImageData(im,0,0)}
 BIG.tentacle={anim:{n:10,fps:6},
   parts(o){return [{part:0,blk:[[o.x,o.y]]}]},
   make(o,part,f){f=Math.floor(f||0);const sc=(o.s||1),ph=f/10*Math.PI*2,sd=(o.seed||0);
@@ -436,16 +448,7 @@ BIG.tentacle={anim:{n:10,fps:6},
       S.limb(pts,MAT.gut,{id:1});
       // suckers along the inner curve
       for(let i=10;i<N+4;i+=2){const p=pts[i],r=p[3];S.sphere(p[0]+r/22*0.35,p[1]+r/22*0.75,p[2]-r*0.15,Math.max(1,r*0.32),MAT.ivory,{id:2+i})}
-    },(g,P)=>{const W=g.canvas.width,H=g.canvas.height,[ax,ay]=P(0,0,0),im=g.getImageData(0,0,W,H),d=im.data;
-      /* below the rim it is hidden by any platform standing in front of it, floor and rock face alike */
-      const solid=(px,py)=>{if(typeof M==='undefined'||!M||o.x==null)return false;const u=(px-ax)/16,v=(py-ay)/8,tx=o.x+Math.floor((v+u)/2),ty=o.y+Math.floor((v-u)/2);
-        if(tx+ty<=o.x+o.y||tx<0||ty<0||tx>=M.w||ty>=M.h)return false;const t=M.t[ty*M.w+tx];return !!t&&!t.void};
-      for(let x=0;x<W;x++){let last=-99;for(let y=ay;y<H;y++){if(solid(x+0.5,y+0.5))last=y;if(y-last<=34)d[(y*W+x)*4+3]=0}}
-      /* deeper down it fades into the dark with the same ordered dither the rest of the world uses */
-      const y0=P(0.5,0.5,-70*sc)[1]|0,y1=Math.min(H-12,P(0.5,0.5,-230*sc)[1]|0);
-      for(let y=Math.max(0,y0);y<H;y++){const f=Math.min(1,(y-y0)/Math.max(1,y1-y0));
-        for(let x=0;x<W;x++){const q=(y*W+x)*4;if(d[q+3]&&f*16>BAYER[(y&3)*4+(x&3)]+0.5)d[q+3]=0}}
-      g.putImageData(im,0,0)})}
+    },(g,P)=>bigSink(g,P,o,{down:[-70*sc,-230*sc]}))}
 };
 
 // a colossal stone head, half-sunk in the Hush's lake: the face of someone the whole world once knew

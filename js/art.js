@@ -2,7 +2,9 @@
 const TW=32, TH=16, WH=30;
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 const gr=v=>{v=Math.max(0,Math.min(255,v|0));return `rgb(${v},${v},${v})`};
-const mkC=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+// every canvas is CPU-backed like the screen canvas (which is read back for the dither each frame):
+// mixing GPU and CPU canvases costs a slow transfer at every drawImage between them
+const mkC=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d',{willReadFrequently:true});return c};
 function hash(x,y,s){let h=(x*374761393+y*668265263+(s|0)*1442695041)|0;h=(h^(h>>>13))*1274126177|0;return ((h^(h>>>16))>>>0)/4294967296}
 function rnd(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
@@ -17,7 +19,9 @@ const RAMP=[4,24,52,86,124,166,208,238];
 const ART={cache:{},n:0,flushReq:false};
 // Mobile browsers cap total canvas memory; past it new canvases silently come out blank
 // (map pieces vanish). Keep the sprite cache bounded and rebuild it when needed.
-ART.put=(k,c)=>{ART.cache[k]=c;if(++ART.n>1400)ART.flushReq=true;return c};
+// a full cache drops its 500 oldest pictures (they are redrawn when next needed), instead of all of them at once
+ART.put=(k,c)=>{if(!(k in ART.cache))ART.n++;ART.cache[k]=c;
+  if(ART.n>1400){let m=500;for(const q in ART.cache){if(q===k)continue;delete ART.cache[q];ART.n--;if(--m<=0)break}}return c};
 ART.clearCache=function(){ART.propStatic={};for(const k in ART.cliffC){ART.cliffC[k].width=0}ART.cliffC={};ART.propBox={};for(const k in ART.cache){const c=ART.cache[k];if(c&&c.width!=null){c.width=0;c.height=0}}ART.cache={};ART.n=0;ART.flushReq=false;for(const k in TREES)delete TREES[k]};
 ART.floor=function(type,variant,frame){
   const key='f'+type+variant+'_'+(frame||0);if(ART.cache[key])return ART.cache[key];
@@ -744,8 +748,14 @@ ART.thing=function(g,type,cx,cy,t,seed){
     case 'mirror':ART.prop(g,'mirror',cx,cy,t,0,seed,true);break;
     case 'archivist':{for(let i=0;i<26;i++){const a=hash(i,1,5),b=hash(i,2,5);P(cx-12+a*22,cy-4-b*20+(b*20>14?Math.sin(t*2+i)*0.6:0),5,3,150+hash(i,3,5)*90)}
       P(cx-2,cy-15,5,3,250);P(cx-1,cy-15,2,2,10);for(let i=0;i<5;i++)P(cx-13+i*6,cy-3-Math.abs(Math.sin(t*1.5+i))*3,1,4,200);break}
-    case 'heart':{const b=1+0.12*Math.sin(t*1.4);for(let i=0;i<5;i++){g.strokeStyle=gr(150+i*20);g.lineWidth=2;g.beginPath();
-        g.ellipse(cx,cy-26,(10+i*2)*b,(6+i*3)*b,t*0.3+i,0,7);g.stroke()}g.fillStyle=gr(255);g.beginPath();g.arc(cx,cy-26,4*b,0,7);g.fill();break}
+    case 'heart':{/* the pool under the Heart: it drips in time with the beat, and every drop rings outward */
+      const ph=(t*7/8)%1,ring=(q,rx,ry,v)=>{const n=Math.max(12,Math.round(rx*3));for(let k=0;k<n;k++){if((k+(seed|0))%3===0)continue;const a=k/n*Math.PI*2;P(cx+Math.round(Math.cos(a)*rx),cy-3+Math.round(Math.sin(a)*ry),1,1,v)}};
+      g.fillStyle=gr(8);g.beginPath();g.ellipse(cx,cy-3,15,6.5,0,0,7);g.fill();g.fillStyle=gr(22);g.beginPath();g.ellipse(cx,cy-3,12,5,0,0,7);g.fill();
+      for(let k=0;k<14;k++){const a=k/14*Math.PI*2;P(cx+Math.round(Math.cos(a)*15),cy-3+Math.round(Math.sin(a)*6.5),1,1,k%2?56:40)}/* a crust of dried salt and gore at the rim */
+      P(cx-5,cy-5,4,1,60);P(cx+2,cy-6,3,1,48);/* a sheen where the light catches it */
+      for(let r=0;r<2;r++){const q=(ph+r*0.5)%1;if(q>0.15){const e=(q-0.15)/0.85;ring(q,2+e*11,1+e*4.6,Math.round(150-e*110))}}
+      if(ph<0.15){const y=cy-3-Math.round((0.15-ph)/0.15*40);P(cx,y,1,2,200);P(cx,y-2,1,1,120)}else if(ph<0.22)P(cx-1,cy-4,3,1,210);
+      break}
     case 'tower':{P(cx-8,cy-46,16,46,120);P(cx,cy-46,8,46,90);P(cx-9,cy-48,18,3,150);P(cx-3,cy-14,6,14,20);for(let i=0;i<3;i++)P(cx-2,cy-40+i*9,3,4,30);break}
     case 'ghostship':{const b=Math.sin(t*0.8)*1;g.globalAlpha=0.7;ART.prop(g,'wreck',cx,cy+b,t,0.4,seed);ART.prop(g,'mast',cx+2,cy-8+b,t,0.4,seed);g.globalAlpha=1;break}
     case 'statue_glass':{P(cx-6,cy-4,12,4,110);for(let y=0;y<34;y++){const w=y>28?3:4;P(cx-w,cy-4-y,w*2,1,200+((y*3)%5)*8)}P(cx-3,cy-42,6,7,230);P(cx-1,cy-40,1,1,255);P(cx+1,cy-40,1,1,255);P(cx-6,cy-12,1,4,180);P(cx+5,cy-12,1,4,180);break}
@@ -881,7 +891,7 @@ function drawIcon(g,ic,W,H){
     case 'book':P(8,20,40,26,200);P(27,20,2,26,70);for(let i=0;i<6;i++){P(11,24+i*3,13,1,90);P(31,24+i*3,13,1,90)}P(8,46,40,3,60);break;
     case 'door':P(14,6,28,52,40);P(16,8,24,48,70);P(34,32,4,4,220);P(20,14,16,8,130);break;
     case 'mirror':g.fillStyle=gr(40);g.beginPath();g.ellipse(28,32,16,26,0,0,7);g.fill();g.fillStyle=gr(150);g.beginPath();g.ellipse(28,32,12,22,0,0,7);g.fill();P(22,20,10,2,230);P(24,36,10,1,230);break;
-    case 'heart':for(let i=0;i<6;i++){g.strokeStyle=gr(140+i*20);g.lineWidth=2;g.beginPath();g.ellipse(28,32,8+i*3,6+i*4,i,0,7);g.stroke()}g.fillStyle=gr(255);g.beginPath();g.arc(28,32,5,0,7);g.fill();break;
+    case 'heart':g.fillStyle=gr(150);g.beginPath();g.ellipse(24,34,14,17,0.35,0,7);g.fill();g.fillStyle=gr(110);g.beginPath();g.ellipse(33,38,9,12,-0.3,0,7);g.fill();P(30,8,6,16,170);P(22,10,5,12,130);P(36,12,4,10,120);for(let i=0;i<5;i++)P(16+i*5,26+i*3,1,6,70);P(18,28,4,3,215);break;
     case 'lamp':P(26,4,4,60,44);P(18,14,20,20,70);P(21,17,14,14,230);ART.moth(g,28,24,0.2,40);break;
     case 'stair':for(let i=0;i<6;i++)P(8+i*3,20+i*6,40-i*6,5,140-i*20);break;
     case 'chest':P(10,26,36,24,100);P(10,20,36,8,140);P(26,30,4,6,220);break;

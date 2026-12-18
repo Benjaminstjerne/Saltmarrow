@@ -4,7 +4,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 let S=null, M=null, PL=null, MODE='title';
 const cv=$('game'), cx=cv.getContext('2d',{willReadFrequently:true});
 const ov=$('ov'), ox=ov.getContext('2d');
-const VC=mkC(1,1),vx=VC.getContext('2d'),GC=mkC(1,1),gx=GC.getContext('2d'),LC=mkC(1,1),lx=LC.getContext('2d');
+const VC=mkC(1,1),vx=VC.getContext('2d'),GC=mkC(1,1),gx=GC.getContext('2d');
 // The visibility mask (VC) decides where light may fall. Each thing marks exactly its own silhouette in it, lit when
 // it stands in view and dark when not, so nothing out of view can black out what stands in front of it.
 // (In view, a box is enough: it only lets light fall where the thing already stands.)
@@ -138,13 +138,13 @@ function drawFX(ox0,oy0){for(const f of FX){const p=f.t/f.life;
 function resize(){
   DPR=Math.min(window.devicePixelRatio||1,3);const w=innerWidth,h=innerHeight;
   PS=Math.max(1.3,Math.min(w,h)/215*OPT.zoom);W=Math.ceil(w/PS);H=Math.ceil(h/PS);
-  for(const c of [cv,VC,GC,LC]){c.width=W;c.height=H}
+  for(const c of [cv,VC,GC]){c.width=W;c.height=H}
   cx.imageSmoothingEnabled=false;
   ov.width=Math.round(w*DPR);ov.height=Math.round(h*DPR);
 }
 addEventListener('resize',resize);
 // throw away every cached sprite and rebuild on demand (after the tab was backgrounded, the GPU context was lost, or the cache got too big)
-function flushArt(keepSize){try{ART.clearCache()}catch(e){}WHITE=new WeakMap();if(RIBC){RIBC.bg.width=0;RIBC=null}if(!keepSize)resize()}
+function flushArt(keepSize){try{ART.clearCache()}catch(e){}WHITE=new WeakMap();if(RIBC){RIBC.bg.width=0;RIBC=null}GULLET=null;if(!keepSize)resize()}
 cv.addEventListener('contextlost',e=>{e.preventDefault()});cv.addEventListener('contextrestored',flushArt);
 const wpos=(x,y)=>[(x-y)*16,(x+y)*8];
 let WHITE=new WeakMap();
@@ -153,7 +153,7 @@ function whiteOf(img){let c=WHITE.get(img);if(c)return c;c=mkC(img.width,img.hei
 function render(){
   const ox0=Math.round(W/2-cam.x),oy0=Math.round(H/2-cam.y);
   // reset all context state: a single bad frame must never leave a stray transform/alpha behind
-  for(const g of [cx,vx,gx,lx]){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.lineCap='butt'}
+  for(const g of [cx,vx,gx]){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.lineCap='butt'}
   cx.clearRect(0,0,W,H);vx.clearRect(0,0,W,H);VB[0]=VB[1]=1e9;VB[2]=VB[3]=-1e9;
   if(!M)return;
   const title=MODE==='title';
@@ -224,14 +224,7 @@ if(v)vbAdd(sx,sy,32,16);vx.globalCompositeOperation=v?'source-over':'destination
       if(k<=0.02)continue;k=Math.min(0.85,k*0.9*br);const gg=gx.createLinearGradient(0,sy+8,0,sy+100);gg.addColorStop(0,`rgba(255,255,255,${k})`);gg.addColorStop(1,'rgba(0,0,0,0)');gx.fillStyle=gg;
       if(cl)gx.fillRect(sx,sy+8,16,96);if(cr)gx.fillRect(sx+16,sy+4,16,96)}}
   gx.globalCompositeOperation='destination-in';gx.drawImage(VC,0,0);
-  lx.globalCompositeOperation='source-over';lx.fillStyle=gr(amb*0.5);lx.fillRect(0,0,W,H);lx.globalCompositeOperation='lighter';lx.drawImage(GC,0,0);
-  lx.globalCompositeOperation='destination-in';lx.drawImage(cv,0,0);
-  cx.globalCompositeOperation='multiply';cx.drawImage(LC,0,0);
-  cx.globalCompositeOperation='destination-over';drawBG();
-  cx.globalCompositeOperation='source-over';
-  const vg=cx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.max(W,H)*0.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,0.6)');cx.fillStyle=vg;cx.fillRect(0,0,W,H);
-  if(!title)WORLD.drawFlash();
-  if(OPT.dither){const id=cx.getImageData(0,0,W,H);ditherData(id.data,W,H,RAMP);cx.putImageData(id,0,0)}
+  composeFrame(Math.min(255,amb*0.5|0),title?0:Math.min(0.55,WORLD.flash||0));
   // crisp overlays
   if(!title){
     for(const e of M.ents){if(e.kind!=='foe'||e.dead||e.hidden||!isVis(e.x,e.y)||!e.awake)continue;const [wx,wy]=wpos(e.rx,e.ry),sx=Math.round(wx+ox0),sy=Math.round(wy+oy0)-(e.fd.boss?44:34);
@@ -296,15 +289,44 @@ function drawRibs(){const key=W+'x'+H;
   row(R_.near,Math.round(H*0.36),0.2,py,R_.spN,py-R_.spN.height*0.5);
   WORLD.skyTint(g,W,H);
   cx.drawImage(R_.bg,0,0)}
+// ---------- the Choir's deep: looking down the god's gullet, ring after ring of cartilage into the dark ----------
+let GULLET=null;
+function gulletSprite(){const Wd=480,Hd=560,c=mkC(Wd,Hd),g=c.getContext('2d'),id=g.createImageData(Wd,Hd),d=id.data,ox=Wd/2,oy=Hd*0.62;
+  for(let y=0;y<Hd;y++)for(let x=0;x<Wd;x++){const dx=(x-ox)/Wd,dy=(y-oy)/(Hd*0.55),r=Math.hypot(dx,dy*1.15)+1e-4,a=Math.atan2(dy,dx);
+    const z=Math.log(r)*9+vnoise(a*3,r*6,7)*0.5,band=z-Math.floor(z),ridge=band<0.18?band/0.18:band>0.72?(1-band)/0.28:1;
+    const lit=0.55+0.45*Math.cos(a+2.3)*Math.min(1,r*1.6),fold=vnoise(a*14+z*0.7,z*2,3);
+    let v=(6+46*Math.min(1,r*1.25))*ridge*lit*(0.75+0.5*fold);if(band<0.06)v*=0.35;v*=Math.min(1,r*2.6);
+    const i=(y*Wd+x)*4;d[i]=d[i+1]=d[i+2]=Math.max(0,Math.min(255,v|0));d[i+3]=255}
+  g.putImageData(id,0,0);return c}
+function drawGullet(){if(!GULLET)GULLET=gulletSprite();const c=GULLET,px=Math.round(W/2-c.width/2-cam.x*0.06),py=Math.round(H*0.62-c.height*0.62-cam.y*0.05);
+  /* drowned singers sinking through it, very slowly; drawn first so they lie above the rings */
+  for(let i=0;i<5;i++){const u=((T*0.006+hash(i,3,9))%1),r=0.08+u*0.5,a=hash(i,4,9)*6.28+T*0.02,x=Math.round(W/2+Math.cos(a)*r*W*0.8-cam.x*0.06),y=Math.round(H*0.62+Math.sin(a)*r*H*0.45-cam.y*0.05),k=Math.max(1,Math.round(3*(1-u))),v=gr(18+u*26);
+    cx.fillStyle=v;cx.fillRect(x,y-k*3,k,k*3);cx.fillRect(x-k,y-k*2,k*3,k);cx.fillRect(x,y-k*4,k,k)}
+  const beat=Math.max(0,Math.sin(T*7/8*Math.PI*2));cx.globalAlpha=0.78+0.22*beat*beat;cx.drawImage(c,px,py);cx.globalAlpha=1}
 function drawBG(){
   cx.fillStyle='#000';
   if(M.def.bg==='ribs'){drawRibs();return}
   if(M.def.bg==='skull'){const bx=W*0.5-cam.x*0.12,by=H*0.15-cam.y*0.1;cx.fillStyle=gr(22);cx.beginPath();cx.ellipse(bx,by,220,120,0,0,7);cx.fill();cx.fillStyle='#000';cx.beginPath();cx.ellipse(bx-80,by+40,40,30,0,0,7);cx.fill();cx.beginPath();cx.ellipse(bx+80,by+40,40,30,0,0,7);cx.fill();
     if(fl('watcher_up')&&!fl('watcher_dead')){cx.fillStyle=gr(60);cx.beginPath();cx.ellipse(bx,by-60,50,22,0,0,7);cx.fill();cx.fillStyle='#000';cx.beginPath();cx.arc(bx+Math.sin(T*0.5)*10,by-60,12,0,7);cx.fill()}cx.fillStyle='#000'}
   if(M.def.bg==='skull'||M.def.bg==='fog'){WORLD.skyDraw(cx,W,H,cam.x,true);cx.fillStyle='#000'}
-  if(M.def.bg==='deep'){for(let i=0;i<5;i++){cx.strokeStyle=gr(18);cx.lineWidth=2;cx.beginPath();cx.arc(W/2-cam.x*0.1,H*1.2-cam.y*0.1,120+i*40,Math.PI*1.1,Math.PI*1.9);cx.stroke()}}
+  if(M.def.bg==='deep')drawGullet();
   cx.fillRect(0,0,W,H);
 }
+// ---------- the last pass, one loop over the pixels: light the world, lay it over the sky, darken the corners, dither ----------
+const VIG={w:0,h:0,f:null};
+function vignette(){if(VIG.w===W&&VIG.h===H)return VIG.f;const f=new Float32Array(W*H),r0=Math.min(W,H)*0.35,r1=Math.max(W,H)*0.75;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=Math.hypot(x+0.5-W/2,y+0.5-H/2);f[y*W+x]=1-(d<=r0?0:d>=r1?0.6:0.6*(d-r0)/(r1-r0))}
+  VIG.w=W;VIG.h=H;return VIG.f=f}
+function composeFrame(amb,flash){
+  const A=cx.getImageData(0,0,W,H),a=A.data,G=gx.getImageData(0,0,W,H).data;
+  cx.clearRect(0,0,W,H);cx.globalCompositeOperation='destination-over';drawBG();cx.globalCompositeOperation='source-over';
+  const B=cx.getImageData(0,0,W,H).data,vg=vignette(),dith=OPT.dither,Lv=RAMP.length-1;
+  for(let y=0,p=0;y<H;y++)for(let x=0;x<W;x++,p++){const i=p*4,ab=a[i+3];let v;
+    if(ab){let L=amb+G[i]*G[i+3]/255;if(L>255)L=255;const lit=a[i]*L/255;v=ab===255?lit:(lit*ab+B[i]*(255-ab))/255}else v=B[i];
+    v*=vg[p];if(flash)v=v*(1-flash)+255*flash;
+    if(dith){let q=Math.round(v/255*Lv+(BAYER[(x&3)+((y&3)<<2)]/16-0.5)*0.9);q=q<0?0:q>Lv?Lv:q;v=RAMP[q]}
+    a[i]=a[i+1]=a[i+2]=v;a[i+3]=255}
+  cx.putImageData(A,0,0)}
 function drawWall(t,x,y,ox0,oy0,cut,v){const [wx,wy]=wpos(x,y),sx=wx+ox0-16,sy=wy+oy0-WH;const img=ART.wall(t.w,t.var);
   const h=cut?8:WH;
   if(cut)cx.drawImage(img,0,WH-8,TW,TH+8,sx,sy+WH-8,TW,TH+8);else cx.drawImage(img,sx,sy);
@@ -327,7 +349,7 @@ function spriteFor(e){const sp=humSpec(e);
   const spr=e.kind==='foe'?e.fd.spr:(e.def.foe?FOES[e.def.foe].spr:null);if(!spr)return null;
   const fr=e.moving?2+(Math.floor(T*7+e.ph)%2):Math.floor(T*1.6+e.ph)%2;return ART.foeFrame(spr,fr)}
 // how tall each kind of thing stands, so its name floats just above it
-const THINGH={bonegate:44,bonegatey:44,shoe:8,ferry:18,drawndoor:36,mural0:32,mural1:32,mural2:32,mural3:32,cairnsalt:18,bottle:7,sand:9,heart:40,rib:14,tower:150,way:38,rift:36,cabinet:22,gate:28,grave_new:14,stair:10,shrine:26,hlamp:30,lectern:20,door:30,chest:12,sack:10,nest:10,book:8,note:6,fwell:14,pool:5,rockpool:5,shaft:42,mirror:30,
+const THINGH={bonegate:44,bonegatey:44,shoe:8,ferry:18,drawndoor:36,mural0:32,mural1:32,mural2:32,mural3:32,cairnsalt:18,bottle:7,sand:9,heart:12,rib:14,tower:150,way:38,rift:36,cabinet:22,gate:28,grave_new:14,stair:10,shrine:26,hlamp:30,lectern:20,door:30,chest:12,sack:10,nest:10,book:8,note:6,fwell:14,pool:5,rockpool:5,shaft:42,mirror:30,
   archivist:34,ghostship:44,statue_glass:36,glow:6,scribble:14,spear:34,salt:8,cracks:6,ledger:16,dice:14,sand:8,bottle:8,nineseal:22,orrery:26,sign:22,net:10};
 function spriteTop(img){try{const w=img.width,h=img.height,d=img.getContext?img.getContext('2d').getImageData(0,0,w,h).data:null;if(!d)return 0;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>40)return y}catch(err){}return 0}

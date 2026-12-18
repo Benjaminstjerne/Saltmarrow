@@ -89,7 +89,6 @@ WORLD._bl={};WORLD.blob=(k,v)=>{const key=k+v;if(WORLD._bl[key])return WORLD._bl
     const i=(y*W+x)*4;d[i]=d[i+1]=d[i+2]=mist?235:0;d[i+3]=a*255}
   g.putImageData(id,0,0);return WORLD._bl[key]=c};
 // lightning: drawn after the light pass, over everything
-WORLD.drawFlash=()=>{if(WORLD.flash>0){cx.fillStyle=`rgba(255,255,255,${Math.min(0.55,WORLD.flash).toFixed(3)})`;cx.fillRect(0,0,W,H)}};
 // ---- small lives: gulls, crows, crabs, rats, cats, moths, fish ----
 WORLD.critKinds=()=>{const T0=WORLD.time(),id=M.id,day=T0.dl>0.25,nt=T0.dl<0.15,out=[];
   if(id==='shore'){if(day){out.push(['gull',['sand','wetsand','bone','deck'],5]);out.push(['crab',['wetsand','sand'],3])}else out.push(['crab',['wetsand'],4]);out.push(['fish',['water'],2])}
