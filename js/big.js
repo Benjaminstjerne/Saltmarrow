@@ -426,20 +426,26 @@ BIG.heart={anim:{n:8,fps:7},
 BIG.tentacle={anim:{n:10,fps:6},
   parts(o){return [{part:0,blk:[[o.x,o.y]]}]},
   make(o,part,f){f=Math.floor(f||0);const sc=(o.s||1),ph=f/10*Math.PI*2,sd=(o.seed||0);
-    return splatCanvas(256,440,128,330,S=>{S.ground=true;
+    return splatCanvas(256,620,128,330,S=>{S.ground=false;
       const N=70,pts=[];let x=0.5,y=0.5;for(let i=0;i<=N;i++){const s=i/N;
         const bend=Math.sin(ph+s*4.5+sd)*0.035*s+Math.sin(ph*2-s*7+sd)*0.012;x+=bend*1.4+0.006*Math.cos(sd);y+=bend*0.5-0.004;
-        const curl=s>0.7?Math.pow((s-0.7)/0.3,1.5):0;const z=(-6+s*140)*sc-curl*curl*42*sc;
-        const flare=1+1.1*Math.exp(-s*16);/* it widens into the floor like a root */
-        pts.push([x+curl*0.5*Math.cos(ph*0.5+sd),y-curl*0.35,z,Math.max(1,(7.5*Math.pow(1-s,0.9)+1.2)*sc*flare)])}
+        const curl=s>0.7?Math.pow((s-0.7)/0.3,1.5):0;const z=(-120+s*250)*sc-curl*curl*70*sc;
+        pts.push([x+curl*0.5*Math.cos(ph*0.5+sd),y-curl*0.35,z,Math.max(1,(11*Math.pow(1-s,0.9)+1.2)*sc)])}
+      /* it rises out of the abyss: the limb carries on straight down into the dark below the platforms */
+      const p0=pts[0];for(let k=1;k<=6;k++)pts.unshift([p0[0],p0[1],p0[2]-k*30*sc,p0[3]*(1+k*0.04)]);
       S.limb(pts,MAT.gut,{id:1});
-      /* where it breaks through: a swollen collar of flesh, the floor torn up and pushed aside */
-      for(let k=0;k<14;k++){const a=k/14*Math.PI*2+sd,R=(0.62+0.18*Math.sin(k*2.3+sd))*sc,r=(6+3*Math.abs(Math.sin(k*1.7+sd)))*sc*(1+0.05*Math.sin(ph+k));
-        S.sphere(0.5+Math.cos(a)*R,0.5+Math.sin(a)*R,0,r,MAT.gut,{id:200+k,sq:0.55,rough:0.35,seed:k+sd})}
-      for(let k=0;k<9;k++){const a=k/9*Math.PI*2+sd*1.3+0.4,R=(1.15+0.3*Math.sin(k*3.1+sd))*sc;S.sphere(0.5+Math.cos(a)*R,0.5+Math.sin(a)*R,0,(2+2.2*Math.abs(Math.cos(k*2.1+sd)))*sc,MAT.rock,{id:220+k,sq:0.6,rough:0.8,seed:k*3+sd})}
       // suckers along the inner curve
-      for(let i=4;i<N-2;i+=2){const p=pts[i],r=p[3];S.sphere(p[0]+r/22*0.35,p[1]+r/22*0.75,p[2]-r*0.15,Math.max(1,r*0.32),MAT.ivory,{id:2+i})}
-    })}
+      for(let i=10;i<N+4;i+=2){const p=pts[i],r=p[3];S.sphere(p[0]+r/22*0.35,p[1]+r/22*0.75,p[2]-r*0.15,Math.max(1,r*0.32),MAT.ivory,{id:2+i})}
+    },(g,P)=>{const W=g.canvas.width,H=g.canvas.height,[ax,ay]=P(0,0,0),im=g.getImageData(0,0,W,H),d=im.data;
+      /* below the rim it is hidden by any platform standing in front of it, floor and rock face alike */
+      const solid=(px,py)=>{if(typeof M==='undefined'||!M||o.x==null)return false;const u=(px-ax)/16,v=(py-ay)/8,tx=o.x+Math.floor((v+u)/2),ty=o.y+Math.floor((v-u)/2);
+        if(tx+ty<=o.x+o.y||tx<0||ty<0||tx>=M.w||ty>=M.h)return false;const t=M.t[ty*M.w+tx];return !!t&&!t.void};
+      for(let x=0;x<W;x++){let last=-99;for(let y=ay;y<H;y++){if(solid(x+0.5,y+0.5))last=y;if(y-last<=34)d[(y*W+x)*4+3]=0}}
+      /* deeper down it fades into the dark with the same ordered dither the rest of the world uses */
+      const y0=P(0.5,0.5,-70*sc)[1]|0,y1=Math.min(H-12,P(0.5,0.5,-230*sc)[1]|0);
+      for(let y=Math.max(0,y0);y<H;y++){const f=Math.min(1,(y-y0)/Math.max(1,y1-y0));
+        for(let x=0;x<W;x++){const q=(y*W+x)*4;if(d[q+3]&&f*16>BAYER[(y&3)*4+(x&3)]+0.5)d[q+3]=0}}
+      g.putImageData(im,0,0)})}
 };
 
 // a colossal stone head, half-sunk in the Hush's lake: the face of someone the whole world once knew
