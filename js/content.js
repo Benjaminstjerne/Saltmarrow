@@ -78,7 +78,7 @@ MG.kinds.bones=o=>{const P=plate(120,60),g=P.g,target=o.target||30,maxR=o.rolls|
 Object.assign(ITEMS,{
   redpencil:{n:'Red Pencil Stub',slot:'key',d:"A stub of Ledger-issue red pencil, stamped AUDIT. Red is for corrections. Only auditors may correct."},
   vanememo:{n:"Sefton Vane's Memo",slot:'key',d:"\"Tide-tax, quarter three: 4,000 chits unaccounted. Auditor Grell has signed BOTH columns. I must tell someone. Who do you tell, when the one you'd tell is him?\""},
-  lastbreath:{n:'A Breath in a Jar',slot:'trinket',m:{will:1,sk:{persuade:1}},v:0,d:"A drowned man's last breath, corked. Now and then the cork hums. +1 Will, +1 Persuade."},
+  lastbreath:{n:'A Breath in a Jar',slot:'trinket',m:{will:1,sk:{persuade:1}},v:0,fx:'breath',d:"A drowned man's last breath, corked. The cork hums sometimes. Once per fight, a blow that would drop you leaves you standing on 1 HP instead. +1 Will, +1 Persuade."},
   ninering:{n:'Ring of the Ninefold Seal',slot:'trinket',m:{wis:1,sk:{lore:1}},v:60,d:"Nine tiny skulls around a band of yellowed bone, all of them awake. +1 Wisdom, +1 Lore."},
   starlens:{n:'Orrery Lens',slot:'trinket',m:{int:1,light:1},v:50,d:"A disc of smoky crystal that shows the stars even at noon. +1 Intelligence, and a little more light."},
   coinchain:{n:'Chain of Drowned Coins',slot:'trinket',m:{luck:1,cha:1},v:70,d:"Seven coins nobody spent, strung on fishing line. They clink like a very small applause. +1 Charisma, +1 to every skill check."},

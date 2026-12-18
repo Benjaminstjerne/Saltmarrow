@@ -492,14 +492,14 @@ function placePlayer(x,y){PL={isPlayer:1,x,y,rx:x,ry:y,path:[],face:1,st:PL?PL.s
 function stepMover(e,dt,speed){
   if(e._from==null){if(!e.path||!e.path.length){e.moving=0;return false}
     const [nx,ny]=e.path.shift();if(blocked(nx,ny,e)){e.path=[];e.moving=0;return false}
-    e._from=[e.x,e.y];e._t=0;e.x=nx;e.y=ny;const sdx=(nx-e._from[0])-(ny-e._from[1]);if(sdx)e.face=sdx>0?1:-1;e.back=(nx-e._from[0])+(ny-e._from[1])<0;if(e.isPlayer)onPlayerTile()}
+    e._from=[e.x,e.y];e._t=0;e.x=nx;e.y=ny;if(!e.isPlayer)e.look=[nx-e._from[0],ny-e._from[1]];const sdx=(nx-e._from[0])-(ny-e._from[1]);if(sdx)e.face=sdx>0?1:-1;e.back=(nx-e._from[0])+(ny-e._from[1])<0;if(e.isPlayer)onPlayerTile()}
   e.moving=1;e._t+=dt*speed;const k=Math.min(1,e._t);e.rx=e._from[0]+(e.x-e._from[0])*k;e.ry=e._from[1]+(e.y-e._from[1])*k;
   if(k>=1){e._from=null;e.rx=e.x;e.ry=e.y;if(!e.path||!e.path.length){e.moving=0;return 'done'}}return true}
 function onPlayerTile(){S.px=PL.x;S.py=PL.y;computeFOV();_reachCache=null;const t=T_(PL.x,PL.y);if(t)sfx('step',t.f);
   const it=M.ents.find(e=>e.kind==='item'&&!e.dead&&!e.hidden&&e.x===PL.x&&e.y===PL.y);if(it){give(it.item);it.dead=1;es(it).dead=1}
   if(!S.combat)checkAggro();
-  for(const e of M.ents){if(e.dead||e.hidden||!e.def.auto||fl('auto_'+e.id))continue;if(isVis(e.x,e.y)&&cheb(e,PL)<=(e.def.autoR||4)){sf('auto_'+e.id);PL.path=[];pending=null;setTimeout(()=>{if(MODE==='play')openDlg(e.talk,e)},300);break}}
-  if(S.combat&&S.combat.turn==='player'){S.combat.moveLeft--;if(S.combat.moveLeft<=0)PL.path=[]}}
+  if(!S.combat)for(const e of M.ents){if(e.dead||e.hidden||!e.def.auto||fl('auto_'+e.id))continue;if(isVis(e.x,e.y)&&cheb(e,PL)<=(e.def.autoR||4)){sf('auto_'+e.id);PL.path=[];pending=null;setTimeout(()=>{if(MODE==='play')openDlg(e.talk,e)},300);break}}
+  if(S.combat&&S.combat.turn==='player'){if(PL._from)TX.onStep(PL._from[0],PL._from[1]);if(!S.combat||S.pc.hp<=0)return;if(TX.onEscape())return;S.combat.moveLeft--;if(S.combat.moveLeft<=0)PL.path=[]}}
 function pickEnt(wx,wy){let best=null,bd=-1;for(const e of M.ents){if(e.dead||e.hidden)continue;if(!isVis(e.x,e.y)&&!(e.kind!=='foe'&&e.kind!=='npc'&&isSeen(e.x,e.y)))continue;const [ex,ey]=wpos(e.rx,e.ry);
     const h=e.kind==='item'?12:e.spr==='rib'||e.spr==='tower'?46:38;if(wx>=ex-10&&wx<=ex+10&&wy>=ey+8-h&&wy<=ey+15){const d=e.rx+e.ry;if(d>bd){bd=d;best=e}}}return best}
 function tapWorld(clientX,clientY,long){
@@ -579,7 +579,7 @@ function startCombat(){if(S.combat)return;for(const e of M.ents)if(e.kind==='foe
   MODE='play';sfx('combat');music('combat');log('— Combat —');beginPlayerTurn();cbar()}
 const moveAllow=()=>4+(S.pc.marks.includes('stride')?1:0);
 function beginPlayerTurn(){const c=S.combat;c.turn='player';c.moveLeft=PL.st.root?0:moveAllow();c.acted=false;c.sel=null;_reachCache=null;
-  tickStatus(PL);if(S.pc.marks.includes('tide'))healU(PL,2);if(!S.combat)return;CB.playerTurn();CB.plan();
+  tickStatus(PL);if(S.pc.marks.includes('tide'))healU(PL,2);if(!S.combat)return;CB.playerTurn();CB.plan();TX.turnStart();
   if(PL.st.stun){log('You are stunned.');float(PL,'STUNNED');setTimeout(endPlayerTurn,700)}cbar();hud()}
 function tickStatus(u){for(const k in u.st){u.st[k]--;
     if(k==='burn'&&u.st[k]>=0)hurtU(u,roll(1,6)+(u.sv.burn||0),null,'fire');
@@ -590,7 +590,7 @@ function combatTap(e,tx,ty){const c=S.combat;if(c.turn!=='player')return;
   if(c.sel){const a=ABIL[c.sel];if(e&&e.kind==='foe'){const d=cheb(e,PL);if(d>(a.rng||1)){toast('Out of range.');return}if(a.rng>1&&!los(PL.x,PL.y,e.x,e.y)){toast('No line of sight.');return}useAbility(c.sel,e)}else{c.sel=null;cbar()}return}
   if(e&&e.kind==='foe'){if(c.acted){toast('You have already acted. End your turn.');return}const d=cheb(e,PL);
     if(d<=1){playerAttack(e);return}if(PL.st.root){toast('You cannot move.');return}const p=path(PL.x,PL.y,e.x,e.y,PL,true);if(!p||p.length>c.moveLeft){toast('Too far to reach this turn.');return}PL.path=p;pending={attack:e};return}
-  if(e&&e.kind!=='foe'){toast('Not now — you are in combat.');return}
+  if(e&&e.kind!=='foe'){if(TX.tapOther(e))return;toast('Not now: you are in combat.');return}
   if(c.moveLeft<=0||PL.st.root){toast('No movement left.');return}
   const p=path(PL.x,PL.y,tx,ty,PL,false);if(!p||!p.length)return;if(p.length>c.moveLeft)p.length=c.moveLeft;PL.path=p;tapMark={x:tx,y:ty,t:1}}
 function playerAttack(e){S.combat.acted=true;S.combat.target=e;const dx=(e.x-PL.x)-(e.y-PL.y);if(dx)PL.face=dx>0?1:-1;attackU(PL,e);afterAction()}
@@ -612,24 +612,24 @@ function foeTurn(f,done){tickStatus(f);if(f.dead){done();return}
   const canHit=()=>d()<=rng&&(rng===1||los(f.x,f.y,PL.x,PL.y));
   if(canHit()){setTimeout(()=>{attackU(f,PL);setTimeout(done,420)},200);return}
   if(f.st.root){setTimeout(done,200);return}
-  let p=path(f.x,f.y,PL.x,PL.y,f,true,4000);if(!p){setTimeout(done,150);return}p=p.slice(0,f.fd.spd);
+  let p=path(f.x,f.y,PL.x,PL.y,f,true,4000);if(!p){setTimeout(done,150);return}p=p.slice(0,TX.spd(f));
   if(rng>1){const k=p.findIndex(([x,y])=>Math.max(Math.abs(x-PL.x),Math.abs(y-PL.y))<=rng&&los(x,y,PL.x,PL.y));if(k>=0)p=p.slice(0,k+1)}
   f.path=p;f._done=()=>{if(canHit()){attackU(f,PL);setTimeout(done,420)}else setTimeout(done,120)};if(!p.length){const fn=f._done;f._done=null;fn()}}
-function unitAC(u){return u.isPlayer?pcAC():u.fd.ac+stMod(u,'ac')}
+function unitAC(u){return u.isPlayer?pcAC():u.fd.ac+stMod(u,'ac')+TX.ac(u)}
 function unitAtk(u){return u.isPlayer?pcAtk():u.fd.atk+DF().atk+stMod(u,'atk')-(S.pc.marks.includes('dread')?1:0)}
 function anim(u,k,to){u.anim={k,t:0,d:k==='atk'?0.32:0.3,to}}
-function attackU(a,t,o={}){o=CB.preAttack(a,t,o);const r=1+ri(20),tot=r+unitAtk(a)+(o.atk||0),ac=unitAC(t);anim(a,'atk',t);const dx=(t.x-a.x)-(t.y-a.y);if(dx)a.face=dx>0?1:-1;a.back=(t.x-a.x)+(t.y-a.y)<0;
+function attackU(a,t,o={}){const o0=o;o=TX.atkMod(a,t,CB.preAttack(a,t,o));if(!a.isPlayer)a.look=[sgn(t.x-a.x),sgn(t.y-a.y)];const r=1+ri(20),tot=r+unitAtk(a)+(o.atk||0),ac=unitAC(t);anim(a,'atk',t);const dx=(t.x-a.x)-(t.y-a.y);if(dx)a.face=dx>0?1:-1;a.back=(t.x-a.x)+(t.y-a.y)<0;
   if(a.fd&&a.fd.rng)fx('bolt',a,t);else fx('slash',null,t);
-  if(!o.auto&&(r===1||(tot<ac&&r!==20))){sfx('miss');float(t,'miss');log(`${a.isPlayer?'You miss':a.name+' misses'} ${t.isPlayer?'you':t.name}. (${r}+${tot-r} vs ${ac})`);return false}
+  if(!o.auto&&(r===1||(tot<ac&&r!==20))){if(a.isPlayer&&!o0._rr&&TX.reroll())return attackU(a,t,Object.assign({},o0,{_rr:1}));sfx('miss');float(t,'miss');log(`${a.isPlayer?'You miss':a.name+' misses'} ${t.isPlayer?'you':t.name}. (${r}+${tot-r} vs ${ac})`);return false}
   if(t.isPlayer&&PL.st.mirror&&R()<0.5){float(t,'mirror');log(`${a.name} strikes your reflection. It shatters, politely.`);sfx('miss');return false}
   const crit=r===20;let dmg=a.isPlayer?pcDmg(crit):Math.round((roll(a.fd.dmg[0]*(crit?2:1),a.fd.dmg[1])+(a.fd.boss?1:0))*DF().dmg);if(o.dmg)dmg+=o.dmg;if(o.mult)dmg*=o.mult;dmg=Math.max(1,dmg);
-  log(`${a.isPlayer?'You hit':a.name+' hits'} ${t.isPlayer?'you':t.name}${crit?' — CRITICAL':''} for ${dmg}.`);sfx(crit?'crit':'hit');hurtU(t,dmg,a);
-  if(!a.isPlayer&&t.isPlayer&&!t.dead){if(a.fd.sp==='drain'){S.pc.will=Math.max(0,S.pc.will-2);float(PL,'-2 will',1)}if(a.fd.sp==='stun'&&R()<0.22&&!PL.st.stun){PL.st.stun=1;float(PL,'STUNNED',1);log('You are frozen rigid.')}}
+  log(`${a.isPlayer?'You hit':a.name+' hits'} ${t.isPlayer?'you':t.name}${crit?' — CRITICAL':''} for ${dmg}.`);sfx(crit?'crit':'hit');hurtU(t,dmg,a,TX.hitKind(a));TX.afterHit(a,t,dmg,crit);if(!a.isPlayer)TX.onFoeHit(a,t);
+  if(!a.isPlayer&&t.isPlayer&&!t.dead){if(a.fd.sp==='drain'&&!TX.noDrain()){S.pc.will=Math.max(0,S.pc.will-2);float(PL,'-2 will',1)}if(a.fd.sp==='stun'&&R()<0.22&&!PL.st.stun){PL.st.stun=1;float(PL,'STUNNED',1);log('You are frozen rigid.')}}
   return true}
-function hurtU(t,n,src,kind){if(t.isPlayer){if(PL.st.laststand&&S.pc.hp-n<1)n=S.pc.hp-1;S.pc.hp-=n;float(PL,'-'+n,1);PL.flash=0.35;anim(PL,'hurt');shake=4;hud();if(S.pc.hp<=0)playerDeath();return}
+function hurtU(t,n,src,kind){if(t.isPlayer){n=TX.absorb(n,src);if(PL.st.laststand&&S.pc.hp-n<1)n=S.pc.hp-1;S.pc.hp-=n;float(PL,'-'+n,1);PL.flash=0.35;anim(PL,'hurt');shake=4;hud();if(S.pc.hp<=0)playerDeath();return}
   t=CB.redirect(t,src);n=CB.dmgMod(t,n,src,kind);if(t.dead||t.dying)return;t.hp-=n;float(t,'-'+n);t.flash=0.35;CB.phase(t);if(!t.anim||t.anim.k!=='atk')anim(t,'hurt');t.awake=1;if(t.hp<=0)killFoe(t,src)}
 function healU(u,n){if(u.isPlayer){S.pc.hp=Math.min(maxHP(),S.pc.hp+n);float(PL,'+'+n,2);hud()}else{u.hp=Math.min(u.maxhp,u.hp+n);float(u,'+'+n,2)}}
-function killFoe(f,src){if(f.dead||f.dying)return;f.dying=0.001;sfx('foedie');log(`${f.name} is destroyed.`);xp(f.fd.xp);
+function killFoe(f,src){if(f.dead||f.dying)return;TX.onKill(f,src);f.dying=0.001;sfx('foedie');log(`${f.name} is destroyed.`);xp(f.fd.xp);
   setTimeout(()=>{f.dead=1;f.dying=0;if(!f.summoned)es(f).dead=1;_reachCache=null},500);
   if(!f.summoned){if(R()<0.35&&!f.fd.boss){const drop=['tonic','tonic','eelpie','chalk','laughter','smellingsalts'][ri(6)];give(drop)}if(R()<0.5)chits(1+ri(6))}
   if(f.fd.sp==='surge'&&R()<0.5)setTimeout(surge,300);
@@ -644,7 +644,7 @@ function killFoe(f,src){if(f.dead||f.dying)return;f.dying=0.001;sfx('foedie');lo
   if(id==='watcher'){sf('watcher_dead');sq('main',75);showBanner('The eye closes','The way into the god is clear.')}
   checkCombatEnd()}
 function checkCombatEnd(){if(!S.combat)return true;const live=M.ents.filter(e=>e.kind==='foe'&&e.awake&&!e.dead&&!e.dying&&!e.hidden&&cheb(e,PL)<=13);
-  if(!live.length){S.combat=null;PL.st={};PL.sv={};log('— The fighting stops —');cbar();hud();music(M.def.music);setTimeout(()=>{if(S&&!S.combat)checkAggro()},600);return true}return false}
+  if(!live.length){TX.onEnd();S.combat=null;PL.st={};PL.sv={};log('— The fighting stops —');cbar();hud();music(M.def.music);setTimeout(()=>{if(S&&!S.combat)checkAggro()},600);return true}return false}
 function playerDeath(){S.combat=null;cbar();MODE='dead';S.coh--;sfx('death');music(M.def.music);
   setTimeout(()=>{if(S.coh<=0){showEnding('erased');return}
     pages([`*You come apart like wet paper. There is a long grey moment, full of the sound of a pen scratching.*`,
@@ -658,7 +658,7 @@ function playerDeath(){S.combat=null;cbar();MODE='dead';S.coh--;sfx('death');mus
 const G={get pc(){return S.pc},get S(){return S},get player(){return PL},roll,stat,
   heal:(u,n)=>{healU(u,n);fx('spark',u);sfx('heal')},hurt:(t,n,src,k)=>{if(t&&!t.dead)hurtU(t,n,src,k)},attack:(a,t,o)=>attackU(a,t,o),
   status:(u,k,n,v)=>{u.st[k]=n;if(v!=null)u.sv[k]=v;if(k==='named'&&u.foe&&CB.WEAK[u.foe]){CB.know(u.foe);log(u.name+': '+CB.weakText(u.foe)+'.')}},float:(u,txt)=>float(u,txt,2),log:t=>log(t),
-  save:(t,dc)=>1+ri(20)+(t.fd&&t.fd.boss?5:2)>=dc,
+  save:(t,dc)=>1+ri(20)+(t.fd&&t.fd.boss?5:2)+(TX._haste?2:0)>=dc,
   adjFoes:u=>M.ents.filter(e=>e.kind==='foe'&&!e.dead&&!e.hidden&&cheb(e,u)<=1),
   foesNear:(t,r)=>M.ents.filter(e=>e.kind==='foe'&&!e.dead&&!e.hidden&&cheb(e,t)<=r).sort((a,b)=>cheb(a,t)-cheb(b,t)),
   foesVisible:()=>M.ents.filter(e=>e.kind==='foe'&&!e.dead&&!e.hidden&&isVis(e.x,e.y)),
@@ -670,19 +670,19 @@ const G={get pc(){return S.pc},get S(){return S},get player(){return PL},roll,st
   blinkRandom:()=>{for(let i=0;i<30;i++){const x=PL.x+ri(9)-4,y=PL.y+ri(9)-4;if(!blocked(x,y)&&path(PL.x,PL.y,x,y,PL,false,600)){PL.x=PL.rx=x;PL.y=PL.ry=y;computeFOV();break}}}};
 function abilities(){return Object.keys(S.pc.ab)}
 function abRank(id){return S.pc.ab[id]||0}
-function useAbility(id,target){const a=ABIL[id],c=S.combat,r=abRank(id);if(!r)return;if(S.pc.will<a.cost){toast('Not enough Will.');return}
+function useAbility(id,target){const a=ABIL[id],c=S.combat,r=abRank(id);if(!r)return;const hs=TX.haste(id),cost=a.cost+hs;if(S.pc.will<cost){toast('Not enough Will.');return}
   if(c&&c.acted){toast('You have already acted.');return}
-  S.pc.will-=a.cost;if(c){c.acted=true;c.sel=null;if(target)c.target=target}
+  S.pc.will-=cost;if(hs){float(PL,'RUSHED',1);log('You cast on the run. It costs more and lands worse.')}if(c){c.acted=true;c.sel=null;if(target)c.target=target}
   sfx(a.ent?'bolt':id==='rebuke'||id==='gate'||id==='names'||id==='censure'?'holy':a.tgt==='self'?'heal':'spell');log(`You use ${a.n}${r>1?' ('+['','I','II','III'][r]+')':''}.`);
   anim(PL,'atk',target||null);if(a.fxk&&target)fx(a.fxk,PL,target);else if(a.fxk)fx(a.fxk,PL);else if(a.tgt==='self')fx('spark',PL);
-  a.fx(G,PL,target,r);
+  TX._haste=hs;try{a.fx(G,PL,target,r)}finally{TX._haste=0}
   if(a.ent){addEnt(a.ent);if(R()*100<S.ent*0.8)setTimeout(surge,400)}
   hud();if(c)afterAction()}
 function surge(){const s=SURGES[ri(SURGES.length)];showSurge(s[0]);try{s[1](G)}catch(e){}S.ent=Math.max(0,S.ent-40);hud()}
 
 // ---------- levels ----------
 function checkLevel(){const p=S.pc;while(p.lvl<XP_T.length&&p.xp>=XP_T[p.lvl]){p.lvl++;const c=CLASSES[p.cls];const g=Math.max(1,Math.ceil(c.hd/2)+ri(Math.ceil(c.hd/2)+1));p.hpBase+=g;
-  const sp=2+Math.max(0,mod(stat('int')));p.sp+=sp;p.ip=(p.ip||0)+1;if(MARK_LV.includes(p.lvl))p.pm++;p.hp=maxHP();p.will=maxWill();sfx('level');
+  const sp=Math.max(1,1+Math.max(0,mod(stat('int'))));p.sp+=sp;p.ip=(p.ip||0)+1;if(MARK_LV.includes(p.lvl))p.pm++;p.hp=maxHP();p.will=maxWill();sfx('level');
   showBanner('Level '+p.lvl,'You feel more written.');toast(`+${g} HP · +${sp} skill points · +1 Insight${MARK_LV.includes(p.lvl)?' · choose a Mark':''}`)}
   $('bchar').classList.toggle('glow',!!(p.sp||p.pm||p.ip))}
 
@@ -721,8 +721,8 @@ function speech(n,t){const el=$('speech');el.innerHTML=`<b>${esc(n)}</b> ${esc(t
 function fade(fn){const f=$('fade');f.classList.add('on');setTimeout(()=>{fn();setTimeout(()=>f.classList.remove('on'),80)},380)}
 function cbar(){const el=$('cbar'),inPlay=MODE==='play'&&S&&S.started;if(!S||!S.combat){el.hidden=true;$('bar').hidden=!inPlay;$('track').hidden=!inPlay||$('track').textContent==='';return}
   el.hidden=false;$('bar').hidden=true;$('track').hidden=true;const c=S.combat;
-  const ab=abilities().map(id=>{const a=ABIL[id],r=abRank(id);return `<button data-ab="${id}" class="${c.sel===id?'sel':''}" ${S.pc.will<a.cost||c.acted||c.turn!=='player'?'disabled':''}>${esc(a.n)}${r>1?' '+['','I','II','III'][r]:''}<small>${a.cost} will${a.ent?' · +'+a.ent+' ent':''}</small></button>`}).join('');
-  el.innerHTML=`<div class="cstat">${c.turn==='player'?`Round ${c.round} · Your turn · move ${PL.st.root?0:c.moveLeft} · ${c.acted?'action used':'action ready'}`:'Enemies act…'}${c.sel?' — tap a target':''}</div>${(()=>{const sm=CB.summary();return sm?`<div class="cstat" style="color:#9a978f;margin-top:-3px">${esc(sm)}</div>`:''})()}<div class="crow">${ab}${(()=>{const pt=c.turn==='player'?CB.parleyTarget():null;return pt?`<button data-act="parley">Parley<small>${esc(pt.name)}</small></button>`:''})()}<button data-act="citems" ${c.acted||c.turn!=='player'?'disabled':''}>Item<small>uses action</small></button><button data-act="endturn" class="end" ${c.turn!=='player'?'disabled':''}>End turn</button></div>`}
+  const ab=abilities().map(id=>{const a=ABIL[id],r=abRank(id);return `<button data-ab="${id}" class="${c.sel===id?'sel':''}" ${S.pc.will<a.cost+TX.haste(id)||c.acted||c.turn!=='player'?'disabled':''}>${esc(a.n)}${r>1?' '+['','I','II','III'][r]:''}<small>${a.cost+TX.haste(id)} will${a.ent?' · +'+a.ent+' ent':''}${TX.castNote(id)}</small></button>`}).join('');
+  el.innerHTML=`<div class="cstat">${c.turn==='player'?`Round ${c.round} · Your turn · move ${PL.st.root?0:c.moveLeft} · ${c.acted?'action used':'action ready'}`:'Enemies act…'}${c.sel?' · tap a target':''}</div>${(()=>{const ob=TX.objLine();return ob?`<div class="cstat" style="color:#d8d4c8;margin-top:-3px">${esc(ob)}</div>`:''})()}${(()=>{const sm=CB.summary();return sm?`<div class="cstat" style="color:#9a978f;margin-top:-3px">${esc(sm)}</div>`:''})()}<div class="crow">${ab}${(()=>{const pt=c.turn==='player'?CB.parleyTarget():null;return pt?`<button data-act="parley">Parley<small>${esc(pt.name)}</small></button>`:''})()}<button data-act="citems" ${c.acted||c.turn!=='player'?'disabled':''}>Item<small>uses action</small></button><button data-act="endturn" class="end" ${c.turn!=='player'?'disabled':''}>End turn</button></div>`}
 
 // ---------- dialogue ----------
 let DLGST=null;
@@ -762,7 +762,7 @@ function showNode(nid){const D=DLG[DLGST.id];if(nid==='hub'&&D.hub&&!D.hub.o.len
   if(!opts.length)opts.push({t:'*Leave.*',go:'END'});
   $('dopts').innerHTML=opts.map((o,i)=>{const ok=reqOK(o.req);const fk=failKey(o);const failed=o.chk&&!o.retry&&fl(fk);
     let tag='';if(o.req){const rt=reqTag(o.req);if(rt)tag=`<span class="tag">${esc(rt)}</span> `}
-    if(o.chk)tag+=`<span class="tag">${esc(SKILLS[o.chk[0]].n)} ${failed?'— failed':chance(o.chk[0],o.chk[1])+'%'}</span> `;
+    if(o.chk)tag+=`<span class="tag">${esc(SKILLS[o.chk[0]].n)} ${failed?'· failed':chance(o.chk[0],o.chk[1])+'%'+(TX.wear('opinion')?' · DC '+(o.chk[1]+DF().dc):'')}</span> `;
     return `<button data-o="${i}" ${ok&&!failed?'':'disabled'}>${i+1}. ${tag}${fmt(typeof o.t==='function'?o.t():o.t).replace(/^<p>|<\/p>$/g,'')}</button>`}).join('');
   DLGST.opts=opts;$('dtext').scrollTop=0;$('dbox').scrollTop=0}
 function failKey(o){const t=typeof o.t==='function'?'f':o.t;return 'cf:'+DLGST.id+':'+DLGST.node+':'+t.slice(0,30)}
@@ -789,13 +789,14 @@ let _as=null;function autosaveSoon(){clearTimeout(_as);_as=setTimeout(()=>{if(MO
 // ---------- panels ----------
 function panel(title,html,tabs){MODE='panel';$('panel').hidden=false;$('ptitle').textContent=title;$('ptabs').innerHTML=tabs||'';$('pbody').innerHTML=html;$('bar').hidden=true;$('track').hidden=true;$('pbody').scrollTop=0}
 function closePanel(){$('panel').hidden=true;MODE=S&&S.started?'play':'title';cbar();if(MODE==='title')$('title').hidden=false;else updateTrack()}
-let invSel=null;
+let invSel=null,invTab='all';
 function openInv(){const slots=[['weapon','Weapon'],['armor','Armour'],['t1','Trinket'],['t2','Trinket']];
   const eq=slots.map(([k,n])=>{const i=S.eq[k];return `<button class="slot ${i?'':'empty'}" data-eqs="${k}"><small>${n}</small>${i?esc(ITEMS[i].n):'—'}</button>`}).join('');
-  const list=S.inv.map((x,k)=>{const it=ITEMS[x.id];return `<button class="item ${invSel===k?'sel':''}" data-inv="${k}"><span>${esc(it.n)}${x.q>1?' ×'+x.q:''}</span><small>${{weapon:'weapon',armor:'armour',trinket:'trinket',use:it.teach?'scroll':'consumable',key:'key item'}[it.slot]}</small></button>`}).join('')||'<p class="dim">Your pockets are full of lint and salt.</p>';
+  const CAT={weapon:'w',armor:'a',trinket:'t',use:'c',key:'c'},tabs=['all:All','w:Weapons','a:Armour','t:Trinkets','c:Consumables'].map(q=>{const [k,n]=q.split(':');return `<button data-it="${k}" class="${invTab===k?'sel':''}">${n}</button>`}).join('');
+  const list=S.inv.map((x,k)=>[x,k]).filter(([x])=>invTab==='all'||CAT[ITEMS[x.id].slot]===invTab).sort((A,B)=>invTab==='c'?(ITEMS[A[0].id].slot==='key')-(ITEMS[B[0].id].slot==='key'):0).map(([x,k])=>{const it=ITEMS[x.id];return `<button class="item ${invSel===k?'sel':''}" data-inv="${k}"><span>${esc(it.n)}${x.q>1?' ×'+x.q:''}</span><small>${{weapon:'weapon',armor:'armour',trinket:'trinket',use:it.teach?'scroll':'consumable',key:'key item'}[it.slot]}${it.fx?' · relic':''}</small></button>`}).join('')||`<p class="dim">${invTab==='all'?'Your pockets are full of lint and salt.':'Nothing of that kind. Lint, salt.'}</p>`;
   let det='';if(invSel!=null&&S.inv[invSel]){const x=S.inv[invSel],it=ITEMS[x.id];det=`<div class="det"><h3>${esc(it.n)}</h3><p>${esc(it.d)}</p>${itemStats(it)}<div class="row">${
     ['weapon','armor','trinket'].includes(it.slot)?`<button data-act="equip">Equip</button>`:''}${it.slot==='use'&&!it.bomb?`<button data-act="use">${it.teach?'Read':'Use'}</button>`:''}${it.slot!=='key'?`<button data-act="drop">Drop</button>`:''}</div></div>`}
-  panel('Inventory',`<div class="eq">${eq}</div><p class="dim">${S.chits} chits · tap an equipped item to take it off</p>${det}<div class="inv">${list}</div>`)}
+  panel('Inventory',`<div class="eq">${eq}</div><p class="dim">${S.chits} chits · tap an equipped item to take it off</p>${det}<div class="inv">${list}</div>`,tabs)}
 function itemStats(it){const s=[];if(it.dmg)s.push(`Damage ${it.dmg[0]}d${it.dmg[1]} + ${STATN[it.st]}`);if(it.ac)s.push('Armour +'+it.ac);if(it.heal)s.push(`Heals ${it.heal[0]}d${it.heal[1]}`);if(it.will)s.push('Restores '+it.will+' Will');if(it.ent)s.push('Entropy '+it.ent);if(it.bomb)s.push(`${it.bomb[0]}d${it.bomb[1]} damage (combat only)`);if(it.teach)s.push('Teaches '+ABIL[it.teach].n);
   if(it.m)for(const k in it.m){if(k==='sk')for(const q in it.m.sk)s.push(SKILLS[q].n+' '+(it.m.sk[q]>0?'+':'')+it.m.sk[q]);else if(STATS.includes(k))s.push(STATN[k]+' '+(it.m[k]>0?'+':'')+it.m[k]);else if(k==='light')s.push('Light +');else s.push({atk:'Attack',dmg:'Damage',ac:'Armour',will:'Will',luck:'All checks'}[k]+' +'+it.m[k])}
   if(it.v&&it.slot!=='key')s.push('Worth '+it.v+' chits');return s.length?`<p class="stats">${esc(s.join(' · '))}</p>`:''}
@@ -1040,6 +1041,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(d.mark){S.pc.marks.push(d.mark);S.pc.pm--;if(d.mark==='iron')S.pc.hp+=10;openChar();hud();return}
   if(d.useab){useAbility(d.useab);openChar();return}
   if(d.jt){jTab=d.jt;openJournal();return}
+  if(d.it){invTab=d.it;invSel=null;openInv();return}
   if(d.track){S.track=d.track;_goalCache.t=-1;updateTrack();openJournal();return}
   if(d.buy){const it=ITEMS[d.buy],pr=REACT.price(it,shopWho);if(S.chits>=pr){S.chits-=pr;give(d.buy);openShop()}return}
   if(d.sell!=null){const x=S.inv[+d.sell],it=ITEMS[x.id];S.chits+=Math.ceil(it.v/2);sfx('coin');if(x.q>1)x.q--;else S.inv.splice(+d.sell,1);openShop();return}

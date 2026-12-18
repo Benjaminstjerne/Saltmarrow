@@ -71,7 +71,7 @@ CB.resolve=()=>{const T=CB.tele();if(!T.length)return;const list=T.splice(0);for
     if(!hitAny)log(`The ${tl.name.toLowerCase()} finds only empty ground.`);if(tl.after)tl.after(f,tl);if(S.pc.hp<=0)return}
   sfx('hit');shake=5};
 // hazards that linger (ink pools)
-CB.playerTurn=()=>{const h=CB.hz();for(const q in h){if(--h[q].t<=0)delete h[q]}const q=PL.x+','+PL.y;if(h[q]&&h[q].k==='ink'&&S.pc.will>0){S.pc.will=Math.max(0,S.pc.will-2);float(PL,'-2 will',1);log('The ink drinks at your Will.')}};
+CB.playerTurn=()=>{const h=CB.hz();for(const q in h){if(--h[q].t<=0)delete h[q]}const q=PL.x+','+PL.y;if(h[q]&&h[q].k==='ink'&&S.pc.will>0&&!TX.wear('brolly')&&!TX.noDrain()){S.pc.will=Math.max(0,S.pc.will-2);float(PL,'-2 will',1);log('The ink drinks at your Will.')}};
 CB.phase=t=>{if(!t.fd||!t.fd.boss||t._ph2||t.hp>t.maxhp/2||t.hp<=0)return;t._ph2=1;const B=CB.BOSS[t.foe];if(B){showBanner(t.name,B.ph2);log(B.ph2);sfx('combat');if(B.onPh2)B.onPh2(t)}};
 
 // ---- boss patterns: each uses the ground, and the player can use it back ----
