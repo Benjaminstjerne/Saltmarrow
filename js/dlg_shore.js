@@ -16,27 +16,27 @@ DLG.pool = wayDlg('pool',()=>`*A round pool of black water in a ring of drowned 
  ()=>S.f.faction==='choir'?`*The Choir will open this to you, once Vesk has the Great Tally.*`:`*It belongs to the Hollow Choir. Its acolytes stand waist-deep, singing, white-eyed.*`);
 DLG.rift = {
  entry:()=>S.f.wayEnt==='rift'&&qs('main')>=70?(watcherUp()?'watched':'go'):'start',
- start:{t:()=>`*A crack in the air, taller than a door, its edges fizzing like a struck match. Through it you can see — not the beach behind it — but a jumble of other places, flickering: a kitchen, a battlefield, a white room, the inside of a skull.*${fl('rift_fixed')?' *Since you pinned it, it holds steady, humming like a tuned wire.*':' *It is fraying. Bits of it come loose and fall on the sand as grey lint. Where they fall, the sand forgets to be sand.*'}`,
+ start:{t:()=>`*A crack in the air, taller than a door, its edges fizzing like a struck match. Through it you can see a jumble of other places where the beach should be, flickering: a kitchen, a battlefield, a white room, the inside of a skull.*${fl('rift_fixed')?' *Since you pinned it, it holds steady, humming like a tuned wire.*':' *It is fraying. Bits of it come loose and fall on the sand as grey lint. Where they fall, the sand forgets to be sand.*'}`,
   o:[{t:`*Pin the edges with Static, thread by thread.*`,if:()=>S.f.faction==='unwritten'&&!fl('rift_fixed'),chk:['static',14,'fix','fix_f'],retry:1},
      {t:`*Draw a ring of Static chalk around it.*`,if:()=>S.f.faction==='unwritten'&&!fl('rift_fixed')&&has('chalk'),do:()=>take('chalk'),go:'fix'},
-     {t:`*Weave it shut at the edges — you know how this works.*`,if:()=>S.f.faction==='unwritten'&&!fl('rift_fixed'),req:{cls:'weaver'},go:'fix'},
+     {t:`*Weave it shut at the edges: you know how this works.*`,if:()=>S.f.faction==='unwritten'&&!fl('rift_fixed'),req:{cls:'weaver'},go:'fix'},
      {t:`*The Unravelled are dead. Without them pulling, it should settle.*`,if:()=>S.f.faction==='unwritten'&&!fl('rift_fixed')&&M.ents.filter(e=>(e.foe==='unravelled'||e.def.foe==='unravelled')&&!e.dead).length===0,go:'fix'},
      {t:`*Step back.*`,go:'END'}]},
- fix:{t:`*The edges stop fizzing. The rift draws itself in, a long breath, and then holds — a clean bright seam in the air, steady as a doorframe. Behind you, Vane whoops through the mask.*`,on:()=>{sf('rift_fixed');addEnt(15)},xp:200,o:[{t:`*Step back.*`,go:'END'}]},
+ fix:{t:`*The edges stop fizzing. The rift draws itself in, a long breath, and then holds: a clean bright seam in the air, steady as a doorframe. Behind you, Vane whoops through the mask.*`,on:()=>{sf('rift_fixed');addEnt(15)},xp:200,o:[{t:`*Step back.*`,go:'END'}]},
  fix_f:{t:`*A thread snaps and whips back across your hand. The rift spits grey lint in your face; for a moment you forget your own left hand, which is unpleasant.*`,on:()=>{hurtPC(3);addEnt(15)},o:[{t:`*Try again.*`,go:'start'},{t:`*Step back.*`,go:'END'}]},
  watched:{t:`*The rift hums, steady. But the pale eye over the Brow is open, and while it watches, the seam stays shut. The Lidless Watcher has to be put out.*`,o:[{t:`*Step back.*`,go:'END'}]},
  go:{t:`*The rift hangs open, steady and bright, and through it, at last, only one place: dark water, and a slow song, and ribs like the vault of a cathedral.*`,o:[{t:`*Step through into the god.*`,go:'TRAVEL:choir:arrive'},{t:`*Not yet.*`,go:'END'}]}};
 DLG.browdoor = wayDlg('browdoor',()=>`*The Brow of the god: a cliff of pale bone a hundred feet high, furrowed like a frown. Gulls do not land on it.*${fl('ys_door')?' *In the middle of the deepest furrow, at the height of a person, there is a small ordinary door with a brass knocker, drawn in grey ink so well that it is a door.*':''}`,
  ()=>`*You lift the knocker. It is warm. From the other side, a long way off, the singing answers.*`,
- ()=>fl('ys_door')?'':(S.f.faction==='ysmay'?`*Ysmay could draw a door here — if you brought her the Ink-Queen's ink.*`:`*It is only bone. Enormous, patient, frowning bone.*`));
+ ()=>fl('ys_door')?'':(S.f.faction==='ysmay'?`*Ysmay could draw a door here, if you brought her the Ink-Queen's ink.*`:`*It is only bone. Enormous, patient, frowning bone.*`));
 
 // ---------------- VANE (the Unwritten courier) ----------------
 DLG.vane = {
 start:{t:()=>`*A wiry figure in a long patched coat sits on a crate by the rift, legs crossed, wearing a porcelain mask painted with a question mark. Their voice is cheerful, muffled, and impossible to place.*
 
-"Vane. Courier for the Unwritten. I carry things that aren't supposed to arrive." ${fl('rift_fixed')?'*They tap the steady seam in the air.* "Look at that. Holding. You do good work for a figment."':S.f.faction==='unwritten'?'"Calla sent you? Thank the press. The rift is coming apart and the Unravelled keep crawling out of it, minus bits. Pin it — Static, chalk, or just kill whatever\'s pulling at it."':'"Not one of ours, are you. That\'s all right. Nobody is, really."'}`,
+"Vane. Courier for the Unwritten. I carry things that aren't supposed to arrive." ${fl('rift_fixed')?'*They tap the steady seam in the air.* "Look at that. Holding. You do good work for a figment."':S.f.faction==='unwritten'?'"Calla sent you? Thank the press. The rift is coming apart and the Unravelled keep crawling out of it, minus bits. Pin it. Static, chalk, or just kill whatever\'s pulling at it."':'"Not one of ours, are you. That\'s all right. Nobody is, really."'}`,
  o:[{t:`"What are the Unravelled?"`,go:'unr'},{t:`"Why the mask?"`,go:'mask'},{t:`"Goodbye."`,go:'END'}]},
-unr:{t:`"People who went through the rift before it was steady. Came back with bits rubbed out — a face, a reason, the end of a sentence." *The mask tilts.* "They're not angry. They're trying to find the missing bits. In you, mostly. Don't let them."`,on:()=>lore('static'),xp:20,o:[{t:`*Return.*`,go:'start'}]},
+unr:{t:`"People who went through the rift before it was steady. Came back with bits rubbed out: a face, a reason, the end of a sentence." *The mask tilts.* "They're not angry. They're trying to find the missing bits. In you, mostly. Don't let them."`,on:()=>lore('static'),xp:20,o:[{t:`*Return.*`,go:'start'}]},
 mask:{t:`"So nobody can write down what I look like." *A laugh behind porcelain.* "Also I have no face. Long story. Involves a small devil in an alley. Never gamble with anyone whose smile is bigger than their head."`,xp:20,o:[{t:`*Return.*`,go:'start'}]}
 };
 
@@ -82,7 +82,7 @@ where:{t:`"The Ossuary Register, under the city. Every death in the Rib Quarter 
 ship:{t:`"Caught in the Great Swell the night the god turned over in his sleep, eighty years back. The sea stood up like a wall. I had nineteen souls aboard and a cargo of candles." *He laughs.* "Candles! We lit the whole beach when we broke. People came down to see. Nobody came to look for us."`,xp:20,o:[{t:`*Return.*`,go:'hub'}]},
 names:{t:`*You read them out, one by one, into the wind. Ottar Brine. Little Seren. Fen Hollowell, who could not cook. Hask the Elder. Annet. Nineteen names.*
 
-*At each name, one of the faint figures on the deck stops hauling. Turns. Has a face, suddenly — weathered, young, surprised. Fen Hollowell grins at you with three teeth. Little Seren waves. And one by one they walk to the rail and step over it and go down into the sand as though it were water, and are gone.*
+*At each name, one of the faint figures on the deck stops hauling. Turns. Has a face, suddenly: weathered, young, surprised. Fen Hollowell grins at you with three teeth. Little Seren waves. And one by one they walk to the rail and step over it and go down into the sand as though it were water, and are gone.*
 
 *When you finish, the captain is weeping, which a ghost should not be able to do.* "The articles are satisfied," *he says.* "Take the locker. Take the bell. Ring it under the sea, and my lads will answer. They always did love a bell."`,
  on:()=>{take('crewnames');give('bell');sq('mary',100)},xp:300,o:[{t:`*Salute the captain.*`,go:'END'}]}
@@ -98,7 +98,7 @@ start:{t:`*At the edge of the water stands Saint Ottilie, ankle-deep, the waves 
  o:[{t:`"Do you want to go in?"`,go:'in'},{t:`"Come back to the city. People will want to see you."`,go:'back'}]},
 in:{t:`"Yes." *She doesn't move.* "Will you walk with me? Just to the knees. I'm frightened of the first part. Everyone is."`,
  o:[{t:`*Walk with her into the sea.*`,go:'walk'},{t:`"You don't need me. Go on."`,go:'alone'}]},
-walk:{t:`*You walk with her. The water is cold and then not cold. At your knees you stop. She goes on — to the waist, the shoulders — and the light goes through her and through the water and you can't tell, after a while, which is glass and which is sea.*
+walk:{t:`*You walk with her. The water is cold and then not cold. At your knees you stop. She goes on, to the waist, the shoulders, and the light goes through her and through the water and you can't tell, after a while, which is glass and which is sea.*
 
 *Before her head goes under she turns, and breaks off the smallest finger of her left hand, with a sound like a bell, and puts it in yours.* "Thank you. Tell Benedek it's bigger than the window."`,
  on:()=>{give('ottilieshard');sq('saint',100);hideEnt('ottilie2')},xp:300,o:[{t:`*Wade back to shore.*`,go:'END'}]},
@@ -108,18 +108,18 @@ back:{t:`"No." *Gently.* "I've been seen. Three years, by everyone, every evenin
 
 // ---------------- THE CHOIR: MURALS ----------------
 const MURAL=(n,t,lk)=>({start:{t,on:()=>{sf('mural'+n);if(lk)lore(lk);if(fl('mural1')&&fl('mural2')&&fl('mural3')&&fl('mural4')&&!fl('murals_all')){sf('murals_all');xp(200);toast('You have seen the whole Fall.')}},xp:50,o:[{t:`*Step back.*`,go:'END'}]}});
-DLG.mural1=MURAL(1,`*Scratched into the inside of the skull by four thousand years of drowned fingernails: a vast figure made of ears, lying in a sea that is also a sky. Around it, other gods — a god of hours, a god of doors, a god shaped like a burning ship. All of them listening to Aum. He is listening to everything.*
+DLG.mural1=MURAL(1,`*Scratched into the inside of the skull by four thousand years of drowned fingernails: a vast figure made of ears, lying in a sea that is also a sky. Around it, other gods: a god of hours, a god of doors, a god shaped like a burning ship. All of them listening to Aum. He is listening to everything.*
 
 *THE SKY-SEA, says the scratching. WHEN ALL THE GODS WERE NEIGHBOURS.*`,'aum');
-DLG.mural2=MURAL(2,`*The second panel: something enters the Sky-Sea from the edge. It is not drawn. It is a place where the scratching stops — a smooth patch of bone, carefully left blank, the shape of an absence. Around it, the other gods are going out, one by one, like lamps. The god of doors is half gone. The burning ship has no flame.*
+DLG.mural2=MURAL(2,`*The second panel: something enters the Sky-Sea from the edge. It is not drawn. It is a place where the scratching stops: a smooth patch of bone, carefully left blank, the shape of an absence. Around it, the other gods are going out, one by one, like lamps. The god of doors is half gone. The burning ship has no flame.*
 
 *IT HAD NO MOUTH, says the scratching. IT DID NOT NEED ONE.*`,'unmouthed');
-DLG.mural3=MURAL(3,`*The third panel: Aum, running. A god made of ears does not run well. He tumbles down through the layers of the Sky-Sea, trailing water, and in his fall he is curling up, smaller and smaller, eyes shut — not dying. Hiding. Dreaming himself somewhere else.*
+DLG.mural3=MURAL(3,`*The third panel: Aum, running. A god made of ears does not run well. He tumbles down through the layers of the Sky-Sea, trailing water, and in his fall he is curling up, smaller and smaller, eyes shut, not dying. Hiding. Dreaming himself somewhere else.*
 
 *HE FELL INTO HIS OWN SLEEP, says the scratching. AND HELD HIS BREATH.*`,'fall');
 DLG.mural4=MURAL(4,`*The fourth panel: the shallows, the great body, and tiny figures climbing into its ribs with ropes and lamps and tape-measures. The first houses. The first lamp. The first ledger.*
 
-*And in the corner — much fresher, the scratches still white — a single small figure walking up the beach toward the ribs, alone, with a letter in its hand.*
+*And in the corner, much fresher, the scratches still white, a single small figure walking up the beach toward the ribs, alone, with a letter in its hand.*
 
 *Someone has scratched beside it, in a different hand, very carefully: HELLO.*`,'saltmarrow');
 
@@ -127,14 +127,14 @@ DLG.mural4=MURAL(4,`*The fourth panel: the shallows, the great body, and tiny fi
 DLG.note_shore = {
 start:{t:`*A green bottle half-buried in the sand, a scroll inside. You break the neck. The paper is dry, and the hand is a sailor's:*
 
-*"To my wife Brita, Narrows, Saltmarrow. We are aground and the sea is standing up. Captain says we'll float off at dawn. I don't think we will. I'm putting this in a bottle so you know I was thinking of you and not of the water. Don't let them write me down as voluntary. — Ottar."*`,on:()=>{if(qs('mary')<10)sq('mary',10)},xp:30,o:[{t:`*Keep it.*`,go:'END'}]}
+*"To my wife Brita, Narrows, Saltmarrow. We are aground and the sea is standing up. Captain says we'll float off at dawn. I don't think we will. I'm putting this in a bottle so you know I was thinking of you and not of the water. Don't let them write me down as voluntary. Ottar."*`,on:()=>{if(qs('mary')<10)sq('mary',10)},xp:30,o:[{t:`*Keep it.*`,go:'END'}]}
 };
 
 // ---------------- CHOIRMASTER: the Drowned Bell ----------------
 DLG.choirmaster.start.o.push({t:`*Ring the Drowned Bell of the Patient Mary.*`,if:()=>has('bell')&&!fl('rang_bell'),go:'bell'});
 DLG.choirmaster.bell={t:`*You ring it. Underwater, inside a skull, a ship's bell should not carry. This one does: a clear bright clang that cuts across the slow song like a sail across fog.*
 
-*And out of the dark come nineteen voices, rough and cheerful and badly in tune, singing a capstan shanty over the lullaby. The Choirmaster's arms falter. The drowned, all of them, all the thousands, turn their white eyes toward the sailors — and some of them, for the first time in centuries, smile.*
+*And out of the dark come nineteen voices, rough and cheerful and badly in tune, singing a capstan shanty over the lullaby. The Choirmaster's arms falter. The drowned, all of them, all the thousands, turn their white eyes toward the sailors, and some of them, for the first time in centuries, smile.*
 
 "…That," *says the Choirmaster, after a long while,* "is not in the score." *He does not stop them.*`,
  on:()=>{sf('rang_bell');PC().hp=maxHP();PC().will=maxWill();S.ent=0;hud()},xp:200,o:[{t:`*Listen.*`,go:'start'}]};
@@ -142,17 +142,17 @@ DLG.choirmaster.bell={t:`*You ring it. Underwater, inside a skull, a ship's bell
 // ---------------- ENDINGS (faction) ----------------
 Object.assign(ENDINGS,{
  audit:{n:'The Audit',t:[
-  `*You say: count. And the Heart of Aum — which has never once been counted — slows to the rhythm of beads on a wire.*`,
+  `*You say: count. And the Heart of Aum, which has never once been counted, slows to the rhythm of beads on a wire.*`,
   `*Above, in the Ledger Hall, every drawer opens at once. Thrane, standing, watches a new column write itself across the great book in grey ink: AUM, THE DROWNED. ONE GOD, SLEEPING. PROPERTY OF THE CITY OF SALTMARROW. INVENTORY NUMBER 1.*`,
   `*Outside the skull, the silence with no mouth comes looking for a god, and finds instead an entry in a ledger. Gods are hunted. Assets are only owned. It hesitates, and passes on, as hunger passes a locked warehouse.*`,
-  `*You are entered too, on the line below: {NAME} — ONE DRAFT — RETAINED. You go on, a line in a column, which is more than most people get. The Ledger keeps everything very well. That is the gift, and that is the price.*`]},
+  `*You are entered too, on the line below: {NAME}: ONE DRAFT. RETAINED. You go on, a line in a column, which is more than most people get. The Ledger keeps everything very well. That is the gift, and that is the price.*`]},
  lullaby:{n:'The Last Lullaby',t:[
   `*You open your mouth and the song is in it. The Choirmaster lowers his arms for the first time in four thousand years, and the drowned, one by one, stop singing, and listen to you.*`,
   `*"Sleep, the sea is over you. Sleep, the dark is kind." The Heart slows, deep and safe. Outside the skull, the silence leans close against the bone, hears nothing but a lullaby, and moves on.*`,
   `*The drowned go down into real sleep at last, thousands of them, like lamps being turned down in a long hall. Up in Saltmarrow the Brine stops spreading. The Choir's chapel grows very quiet. Vesk, it is said, weeps for a week, and then takes up gardening.*`,
   `*You sing. You will always sing. It is not a prison, mostly. And sometimes, between the notes, there is a small gap, and a woman in it humming a tavern song, and you hum along.*`]},
  flood:{n:'The Flood of Dreams',t:[
-  `*You open the Heart the way a printer opens a press, and the dream pours out — not into you. Into everyone.*`,
+  `*You open the Heart the way a printer opens a press, and the dream pours out: not into you. Into everyone.*`,
   `*That night in Saltmarrow, forty thousand people dream the same dream: the Sky-Sea, the fall, a child throwing pebbles that turn into moths. Fishwives wake knowing the god's true name. Clerks wake weeping. Calla's press runs until dawn and then simply keeps running, by itself.*`,
   `*Outside the skull, the silence with no mouth comes looking for a god, and finds forty thousand people each holding a splinter of one, all arguing. It cannot find the whole. It cannot eat an argument.*`,
   `*You thin out across the city like ink in water: a little of you in every dreamer. Not dead. Distributed. Some nights a child in the South Ward says something you would have said, and laughs, and does not know why.*`]}

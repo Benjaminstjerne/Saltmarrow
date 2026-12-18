@@ -14,7 +14,7 @@ start:{t:`*Between the heaves of her body you hear it: the Ink-Queen is mouthing
 sated:{t:`*Name by name, the Ink-Queen empties. The grey worms slide off her like wet paper. What is left is small and white and very tired, and it curls up in the bottom of the black pool and goes to sleep.*
 
 *Somewhere up in the city, a clerk will find a ledger page that has words on it again.*`,on:queenWin,xp:200,o:[{t:`*Let her sleep.*`,go:'END'}]},
-lie_w:{t:`*The Ink-Queen stops. Ten thousand names, and none of them real? She heaves once — and then, like any creature told its meal was paper, she simply loses interest. She sinks.*`,on:queenWin,xp:150,o:[{t:`*Step back.*`,go:'END'}]},
+lie_w:{t:`*The Ink-Queen stops. Ten thousand names, and none of them real? She heaves once, and then, like any creature told its meal was paper, she simply loses interest. She sinks.*`,on:queenWin,xp:150,o:[{t:`*Step back.*`,go:'END'}]},
 lie_f:{t:`*She does not believe you. She can taste the originals on your breath.*`,o:[{t:`*Fight.*`,go:'END'}]}};
 
 DLG.p_watcher={
@@ -35,12 +35,12 @@ home_w:{t:`*You tell it, as plainly as you can. A small god, dreaming. Fish. Rai
 home_f:{t:`*It does not believe you. It has seen too much of you already.*`,o:[{t:`*Fight.*`,go:'END'}]}};
 
 DLG.p_salt={
-start:{t:`*Even as you fight, her children hold on to you, cold hands, cold faces pressed to your warmth. The Salt-Mother is humming to them — a drowned lullaby, four notes, over and over.*`,
+start:{t:`*Even as you fight, her children hold on to you, cold hands, cold faces pressed to your warmth. The Salt-Mother is humming to them: a drowned lullaby, four notes, over and over.*`,
  o:[{t:`*Hum the lullaby back to her.*`,do:()=>CB.game('echo',{title:'The Lullaby',text:'Four notes from the bottom of the sea. Hum them back.',listen:'She hums…',answer:'Hum.',win:'The children loosen their grip.'},f=>CB.handoff(f,'saltmother','rest'),f=>CB.punish(f,roll(2,4),'Your voice cracks. The children grip tighter.')),go:'END'},
     {t:`*Lower your weapon. Show her how to sleep.*`,chk:['medicine',15,'med_w','med_f'],retry:1},
     {t:`*Give her the Living Marrow.*`,if:()=>has('marrow'),do:()=>CB.handoff(PF(),'saltmother','marrow'),go:'END'},
     {t:`*Keep fighting.*`,go:'END'}]},
-med_w:{t:`*You lower your blade, very slowly, and you breathe — long and slow, the way you would for a frightened child. One by one, the cold hands let go.*`,o:[{t:`*Go on.*`,do:()=>CB.handoff(PF(),'saltmother','rest'),go:'END'}]},
+med_w:{t:`*You lower your blade, very slowly, and you breathe, long and slow, the way you would for a frightened child. One by one, the cold hands let go.*`,o:[{t:`*Go on.*`,do:()=>CB.handoff(PF(),'saltmother','rest'),go:'END'}]},
 med_f:{t:`*They are too cold, and you are too warm, and too afraid.*`,o:[{t:`*Fight.*`,go:'END'}]}};
 
 DLG.p_abbot={
@@ -55,8 +55,8 @@ wrong:{t:`"No." *He sounds genuinely sorry.* "Then we continue."`,o:[{t:`*Fight.
 
 DLG.p_nobody={
 start:{t:`*Sir Nobody stands in the shallows, lance lowered, empty helm turned toward you. He fights beautifully. He fights like a story. It is only that no one remembers which one.*`,
- o:[{t:`*Tell him his story — the one you've pieced together.*`,chk:['lore',14,'story_w','story_f'],retry:1},
-    {t:`*Answer him as a knight would: one clean pass. Strike true.*`,do:()=>CB.game('stare',{title:'The Tilt',text:'Your point must cross the slit of his visor. Tap as it does.',good:'Steel rings on steel.',bad:'You glance off his shield.',win:'Your lance touches his visor — and stops. He bows.',need:3,lives:2},f=>CB.handoff(f,'sirnobody','give'),f=>CB.punish(f,roll(2,6),'His lance takes you full in the chest.')),go:'END'},
+ o:[{t:`*Tell him his story: the one you've pieced together.*`,chk:['lore',14,'story_w','story_f'],retry:1},
+    {t:`*Answer him as a knight would: one clean pass. Strike true.*`,do:()=>CB.game('stare',{title:'The Tilt',text:'Your point must cross the slit of his visor. Tap as it does.',good:'Steel rings on steel.',bad:'You glance off his shield.',win:'Your lance touches his visor, and stops. He bows.',need:3,lives:2},f=>CB.handoff(f,'sirnobody','give'),f=>CB.punish(f,roll(2,6),'His lance takes you full in the chest.')),go:'END'},
     {t:`*Keep fighting.*`,go:'END'}]},
 story_w:{t:`*You tell it badly, out of order, and with a lot of "I think" in it. He listens with his whole empty armour. When you finish he lowers his lance until its tip touches the water.*`,o:[{t:`*Go on.*`,do:()=>CB.handoff(PF(),'sirnobody','give'),go:'END'}]},
 story_f:{t:`*You get it wrong. Not his story. Someone else's. The helm turns away.*`,o:[{t:`*Fight.*`,go:'END'}]}};
@@ -89,7 +89,7 @@ dead_w:{t:`*Pages flick. A long pause. "...DECEASED PARTIES ARE NOT BILLABLE." I
 dead_f:{t:`"YOU ARE BREATHING. BREATHING IS BILLABLE."`,o:[{t:`*Fight.*`,go:'END'}]}};
 
 DLG.p_acolyte={
-start:{t:`*The drowned acolyte is singing as it fights — a hymn with water in it. It keeps stopping on the same phrase, as if it has forgotten how it goes on.*`,
+start:{t:`*The drowned acolyte is singing as it fights: a hymn with water in it. It keeps stopping on the same phrase, as if it has forgotten how it goes on.*`,
  o:[{t:`*Sing the phrase back to it.*`,do:()=>CB.game('echo',{title:'The Hymn',text:'Sing it back, note for note.',listen:'It sings…',answer:'Sing.',win:'The hymn closes, the way a door closes.',rounds:[3,4]},f=>{CB.spareGroup(f,'The acolytes bow their heads and sink back into the water, satisfied.');rep('choir',1)},f=>CB.punish(f,roll(1,6),'Wrong note. Water fills your mouth.')),go:'END'},
     {t:`"I am promised to the Choir. Let me pass."`,req:{rep:{choir:3}},do:()=>CB.spareGroup(PF(),'The acolytes recognise something in your voice. They sink back into the water.'),go:'END'},
     {t:`*Keep fighting.*`,go:'END'}]}};

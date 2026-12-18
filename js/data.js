@@ -1,4 +1,4 @@
-// ===== SALTMARROW — rules & world data =====
+// ===== SALTMARROW: rules & world data =====
 const STATS=['str','dex','con','int','wis','cha'];
 const STATN={str:'Strength',dex:'Dexterity',con:'Constitution',int:'Intelligence',wis:'Wisdom',cha:'Charisma'};
 const STATD={str:'Heavy weapons hit harder. Intimidation.',dex:'Armour class. Light weapons and knives.',con:'Hit points per level.',int:'Lore and Static. Skill points per level. Will for Weavers.',wis:'Perception and Medicine. Will for Priests and fighters.',cha:'Persuasion. Will for Witnesses.'};
@@ -8,7 +8,7 @@ const DIFF={
   novice:{n:'Novice',hp:0.6,dmg:0.6,atk:-2,dc:-3,coh:9,xp:1.2,d:'For those who are here for the story. Fights are gentle, checks are kind, and the dream rewrites you often.'},
   normal:{n:'Normal',hp:1,dmg:1,atk:0,dc:0,coh:6,xp:1,d:'As the dream intended. Fights need thought; failure has a cost.'},
   hard:{n:'Hard',hp:1.3,dmg:1.2,atk:1,dc:1,coh:4,xp:1,d:'Saltmarrow does not care about you. Enemies are tougher, checks harder, and you will not be rewritten many times.'},
-  godlike:{n:'Godlike',hp:1.6,dmg:1.4,atk:2,dc:2,coh:2,xp:1,shrineOnly:1,d:'For those who wish to suffer like a god. Brutal fights, hard checks, two Coherence — and you may only save at shrines.'}
+  godlike:{n:'Godlike',hp:1.6,dmg:1.4,atk:2,dc:2,coh:2,xp:1,shrineOnly:1,d:'For those who wish to suffer like a god. Brutal fights, hard checks, two Coherence, and you may only save at shrines.'}
 };
 
 const RACES={
@@ -172,7 +172,7 @@ const ITEMS={
   riftknife:{n:'Knife of the Rift',slot:'weapon',dmg:[1,6],st:'dex',m:{dmg:2,sk:{static:2}},v:110,fx:'rift',d:"Calla's knife, ground from a piece of the Static that set hard. One cut in four is made of Static instead of steel, and it arcs through water like Static does. +2 damage, +2 Static."},
   tallyrod:{n:"Tallyman's Rod",slot:'weapon',dmg:[1,8],st:'str',m:{dmg:1},v:35,fx:'notch',d:"Iron, notched for counting. It keeps the count for you: each enemy you kill in a fight gives +1 attack for the rest of it, up to +3. +1 damage."},
   gambeson:{n:'Salt-Stiff Gambeson',slot:'armor',ac:2,v:10,d:"Padded cloth stiff with dried brine. It crackles."},
-  coat:{n:'Tidewrapped Coat',slot:'armor',ac:1,m:{sk:{stealth:1}},v:12,d:"Long, dark, smelling faintly of low tide. Very good for standing dramatically in wind. +1 Sleight."},
+  coat:{n:'Tidewrapped Coat',slot:'armor',ac:1,m:{sk:{stealth:1}},v:12,d:"Long, dark, smelling of old harbour. Very good for standing dramatically in wind. +1 Sleight."},
   lamellar:{n:'Bone Lamellar',slot:'armor',ac:3,m:{sk:{stealth:-1}},v:30,fx:'bones',d:"Plates of carved rib laced with gut. It clicks like an abacus. The dead recognise the bone and hit you a little less often (-1)."},
   ledgercoat:{n:'Counting-House Coat',slot:'armor',ac:2,m:{sk:{persuade:1,lore:1}},v:50,d:"Black wool, brass buttons each stamped with a number. Clerks step aside for it. +1 Persuade, +1 Lore."},
   sailcloth:{n:'Sailcloth Cloak',slot:'armor',ac:2,m:{sk:{perception:2}},v:45,fx:'wind',d:"Cut from the topsail of the Patient Mary. It still leans into a wind that isn't blowing. +1 move in every combat turn. +2 Perception."},
@@ -218,7 +218,7 @@ const ITEMS={
   writ:{n:'Writ of Descent',slot:'key',d:"Sealed by Magistrate Thrane of the Ledger: the bearer may descend into the Ossuary catacombs, at their own risk and expense."},
   forgedwrit:{n:'Writ of Descent (forged)',slot:'key',d:"Very nearly identical to a real one. The seal is drawn in map-ink and is only slightly sweating."},
   gatekey:{n:'Catacomb Key',slot:'key',d:"Black iron, salt-crusted. Ophel's."},
-  luskfile:{n:"File: The Matter of Clerk Lusk",slot:'key',d:"A Ledger file stamped CLOSED. Inside: a rib count in Lusk's hand — four hundred and thirteen — and an order, signed with a Magistrate's seal, to 'correct the clerk'."},
+  luskfile:{n:"File: The Matter of Clerk Lusk",slot:'key',d:"A Ledger file stamped CLOSED. Inside: a rib count in Lusk's hand: four hundred and thirteen, and an order, signed with a Magistrate's seal, to 'correct the clerk'."},
   queenink:{n:"Vial of the Queen's Ink",slot:'key',d:"Grey ink drained from the Ink-Queen: ten thousand epitaphs, dissolved. It writes by itself if you let it."},
   ysname:{n:"Ysmay's Name",slot:'key',d:"A slip of paper from the Archive, folded small. On it, in a child's hand: Ysmay Orrow."},
   yspen:{n:"Ysmay's Pen",slot:'key',d:"A drafting pen with a nib of bone. It is still wet."},
@@ -275,9 +275,9 @@ const QUESTS={
     30:"I have a way through the catacomb gate. Ophel will open it.",
     35:"I am in the catacombs. Father Cauldwell, the Ossuary's ghost-priest, may know the way to the Well.",
     38:"The Well of Forgetting lies deep in the south-east of the catacombs, beyond the Scriptorium.",
-    40:"I found the Well of Forgetting. To pass, it wants a memory — or a light that burns forgetfulness.",
+    40:"I found the Well of Forgetting. To pass, it wants a memory, or a light that burns forgetfulness.",
     45:"I am in the Hush. I should find someone who knows where the Cartographer went.",
-    48:"The Archivist of Lost Names says the Cartographer's Atlas Tower stands in the far south-east of the Hush — but a tower that has been forgotten cannot be entered.",
+    48:"The Archivist of Lost Names says the Cartographer's Atlas Tower stands in the far south-east of the Hush, but a tower that has been forgotten cannot be entered.",
     50:"To enter the Atlas Tower I must remember Ysmay Orrow for her: her Name (lost in the Archive), her Pen (somewhere in the Mere of Faces) and her Reason (with the forgotten village of Lesser Ashby).",
     55:"The tower remembers itself. Ysmay Orrow is inside.",
     60:"I know what I am. The way into the Drowned Choir must be anchored at the Skull-Shore, beyond Saltmarrow's east gate. Three powers each hold a way in: the Ledger (Magistrate Thrane), the Hollow Choir (Deacon Vesk) and the Unwritten (Calla Ashgrave). Ysmay drew me a shortcut home through her shop.",
@@ -286,18 +286,18 @@ const QUESTS={
     70:"The way into the god is open to me at the Skull-Shore, beyond the east gate of the Docks. Something above the Brow is watching it.",
     75:"The Lidless Watcher is dead. The way into the god is clear.",
     80:"I am inside the Drowned Choir, the dreaming inside a dead god's skull.",
-    85:"The Choirmaster says the Heart lies beyond the Gallery of the Fall — past the one who came before me.",
+    85:"The Choirmaster says the Heart lies beyond the Gallery of the Fall, past the one who came before me.",
     90:"Nothing now stands between me and the Heart of Aum.",
     100:"It is finished. Tomorrow came."},
     g:{1:{m:'saltmarrow',e:'mygrave'},10:{m:'saltmarrow',e:'ophel'},15:{m:'saltmarrow',e:'wick'},20:{m:'saltmarrow',e:'ophel'},22:{m:'saltmarrow',e:'thrane'},25:{m:'saltmarrow',e:'edda'},28:{m:'saltmarrow',e:'thrane'},30:{m:'saltmarrow',e:'catgate'},
       35:{m:'catacombs',e:'cauldwell'},38:{m:'catacombs',e:'well'},40:{m:'catacombs',e:'well'},45:{m:'hush',e:'archivist'},48:()=>towerGoal(),50:()=>towerGoal(),55:{m:'hush',e:'cartographer'},
       60:{m:'saltmarrow',e:'thrane'},65:()=>factionGoal(),68:()=>factionGoal(),70:()=>({m:'shore',e:S.f.wayEnt||'browdoor'}),75:()=>({m:'shore',e:S.f.wayEnt||'browdoor'}),80:{m:'choir',e:'choirmaster'},85:{m:'choir',e:'draft'},90:{m:'choir',e:'heart'}}},
   hesper:{n:'A Moth in a Lamp',s:{10:"On Lantern Row one of the street lamps contains a talking moth who claims to be the poet Hesper Vaunt. He would like to be let out.",100:"I freed Hesper. He now flutters about my head, shedding light and opinions."},g:{10:{m:'saltmarrow',e:'hesperlamp'}}},
-  kesh:{n:'Salt in the Blood',s:{10:"Mother Kesh's son Tobin has the Brine: he is slowly turning to salt. Living Marrow from the god's bones could cure him — the Ossuary keeps some in the Marrow Vault beneath the catacombs.",20:"I have a sliver of Living Marrow. Tobin is waiting in the South Ward.",100:"Tobin will live. Mother Kesh has run out of words, which her neighbours say has never happened before.",101:"Tobin chose the salt. He will walk back out of the water one day, chalk-white, and never be warm again — but he will walk."},g:{10:{m:'catacombs',e:'vault'},20:{m:'saltmarrow',e:'tobin'}}},
+  kesh:{n:'Salt in the Blood',s:{10:"Mother Kesh's son Tobin has the Brine: he is slowly turning to salt. Living Marrow from the god's bones could cure him. The Ossuary keeps some in the Marrow Vault beneath the catacombs.",20:"I have a sliver of Living Marrow. Tobin is waiting in the South Ward.",100:"Tobin will live. Mother Kesh has run out of words, which her neighbours say has never happened before.",101:"Tobin chose the salt. He will walk back out of the water one day, chalk-white, and never be warm again, but he will walk."},g:{10:{m:'catacombs',e:'vault'},20:{m:'saltmarrow',e:'tobin'}}},
   face:{n:'A Face, Slightly Used',s:{10:"Corvin the gambler lost his face to Mr. Teethe, a Smile-Merchant in the alley behind the tavern. Corvin would very much like it back.",20:"I have Mr. Teethe's Ledger of Faces. Corvin is in the tavern.",100:"Corvin has his face again. He keeps touching it.",101:"I am wearing Corvin's face. It suits me better than it suited him, or so Mr. Teethe says."},g:{10:{m:'saltmarrow',e:'teethe'},20:{m:'saltmarrow',e:'corvin'}}},
   pell:{n:'The God of One Child',s:{10:"In the Hush sits Pell, a very small god who was worshipped by exactly one child sixty years ago in Saltmarrow. Pell wants to know if the child still remembers.",20:"Old Ama, by the market well, was Pell's only worshipper. She remembers. She wrote the prayer down for me.",100:"Pell has been remembered. A small god, but no longer a forgotten one."},g:{10:{m:'saltmarrow',e:'ama'},20:{m:'hush',e:'pell'}}},
-  ink:{n:'The Ink-Queen',s:{10:"Father Cauldwell says the Ink-Queen is devouring the Ossuary's records — the names of the dead. Her nest is in the Scriptorium, east in the catacombs.",100:"The Ink-Queen is dead. The names she ate leaked out of her as grey ink, and Cauldwell has started copying them back."},g:{10:{m:'catacombs',e:'queen'}}},
-  soldier:{n:'The War Nobody Remembers',s:{10:"Sergeant Ninety marches in circles in the Hush, still fighting a war no one remembers. He wants to know who won.",20:"I know the truth of Sergeant Ninety's war — and that his village, Lesser Ashby, still exists in the Hush, south of him.",100:"Sergeant Ninety has stopped marching."},g:{10:{m:'hush',e:'archivist'},20:{m:'hush',e:'sergeant'}}},
+  ink:{n:'The Ink-Queen',s:{10:"Father Cauldwell says the Ink-Queen is devouring the Ossuary's records: the names of the dead. Her nest is in the Scriptorium, east in the catacombs.",100:"The Ink-Queen is dead. The names she ate leaked out of her as grey ink, and Cauldwell has started copying them back."},g:{10:{m:'catacombs',e:'queen'}}},
+  soldier:{n:'The War Nobody Remembers',s:{10:"Sergeant Ninety marches in circles in the Hush, still fighting a war no one remembers. He wants to know who won.",20:"I know the truth of Sergeant Ninety's war, and that his village, Lesser Ashby, still exists in the Hush, south of him.",100:"Sergeant Ninety has stopped marching."},g:{10:{m:'hush',e:'archivist'},20:{m:'hush',e:'sergeant'}}},
   lusk:{n:'Last Orders',s:{10:"Every night the ghost of a clerk called Lusk orders a drink in the Second Wind tavern and never finishes it. He says he was 'corrected' by the Ledger. His file should be in the Ledger Hall archive.",20:"I found Clerk Lusk's file. He was drowned on a Magistrate's order for counting one rib too many. What I do with this is up to me.",100:"Lusk finished his drink.",101:"Lusk finished his drink. His file is in the Unwritten's hands, and the whole Rib Quarter is reading it.",102:"Lusk finished his drink. His file went back into the Ledger's vault, and the Ledger owes me."},g:{10:{m:'saltmarrow',e:'luskcab'},20:{m:'saltmarrow',e:'lusk'}}},
   saint:{n:'The Glass Saint',s:{10:"Saint Ottilie, a Glasswight statue in the Hollow Choir chapel, woke up during a sermon and has not stopped asking to see the sea. The Choir keeps her chained.",20:"Ottilie is free and walking, very slowly, toward the sea. I may find her again at the Skull-Shore.",100:"Saint Ottilie stood in the sea.",101:"Saint Ottilie stays in the chapel, silent, as the Choir wishes."},g:{10:{m:'saltmarrow',e:'ottilie'},20:{m:'shore',e:'ottilie2'}}},
   mary:{n:'The Crew of the Patient Mary',s:{10:"The ghost of Captain Merriwether haunts the wreck of the Patient Mary on the Skull-Shore. His crew can't rest because nobody remembers their names. The Ossuary Register might.",20:"I copied the crew's names from the Ossuary Register. The captain is waiting.",100:"The crew of the Patient Mary have been named, and have gone below."},g:{10:{m:'catacombs',e:'register'},20:{m:'shore',e:'captain'}}},
@@ -309,12 +309,12 @@ const QUESTS={
 // ---------- codex ----------
 const LORE={
   saltmarrow:{n:'Saltmarrow',t:"A city built inside the ribcage of a god. When Aum fell from the Sky-Sea four thousand years ago he landed on his back in the shallows, and the fishing villages crept into him like hermit crabs into a shell. The Rib Quarter lies under the seventh and eighth ribs. Rain here tastes of salt; so does the bread; so, eventually, do the people."},
-  aum:{n:'Aum the Drowned',t:"A god of tides and depths who drowned — impossibly — in the Sky-Sea, fleeing something. The Hollow Choir teaches that he is not dead but dreaming. The Ossuary teaches that he is dead, and that a dead god still dreams the way a severed hand still grips. Both agree: do not wake him."},
-  static:{n:'The Static',t:"Where Aum's skull cracked against the sea floor, raw possibility leaks into the world: the Static. It is not magic but what magic is made from before it has been told what to be. Weavers drink it. Too much and the world begins to improvise around you — the surges."},
+  aum:{n:'Aum the Drowned',t:"A god of tides and depths who drowned, impossibly, in the Sky-Sea, fleeing something. The Hollow Choir teaches that he is not dead but dreaming. The Ossuary teaches that he is dead, and that a dead god still dreams the way a severed hand still grips. Both agree: do not wake him."},
+  static:{n:'The Static',t:"Where Aum's skull cracked against the sea floor, raw possibility leaks into the world: the Static. It is not magic but what magic is made from before it has been told what to be. Weavers drink it. Too much and the world begins to improvise around you: the surges."},
   ledger:{n:'The Ledger-King',t:"Oss, the Ledger-King, a god of debts and counting, whose priests run Saltmarrow's tolls, courts and graves. It is said the Ledger-King is the only god who has never been owed anything, which the Ledger considers the definition of holiness."},
   ivrel:{n:'Ivrel the Burned',t:"A god of hearths and arson, put out by the other gods in a war no one is allowed to describe. Its sparks became the Cinderlings. On cold nights, Cinderlings say, they can hear Ivrel asking to be let back in."},
   hush:{n:'The Hush',t:"A grey plane beneath the planes, where forgotten things go: lost names, unmourned soldiers, songs no one hums. Things that are forgotten slowly become Forgettings. Things that are remembered, even by one person, keep their shape."},
-  unmouthed:{n:'The Unmouthed',t:"The Hollow Choir will not say its name because it has no name, only an appetite. It lives Outside — beyond the planes, beyond the Sky-Sea. Aum was fleeing it when he fell. If the god ever wakes, the Unmouthed will find the world inside him. Sallow Jem says it is shaped like the moment before you remember something terrible."},
+  unmouthed:{n:'The Unmouthed',t:"The Hollow Choir will not say its name because it has no name, only an appetite. It lives Outside, beyond the planes, beyond the Sky-Sea. Aum was fleeing it when he fell. If the god ever wakes, the Unmouthed will find the world inside him. Sallow Jem says it is shaped like the moment before you remember something terrible."},
   hollowkin:{n:'The Hollowkin',t:"No Hollowkin has ever been born. They are found: in the cribs of the dead, in empty houses, once in a cathedral bell. Each has a cage of rib where a heart should be and a moth inside it."},
   saltborn:{n:'The Saltborn',t:"Some who drown in the Tidewater walk back out three days later, white as chalk. They remember the bottom of the sea, and something singing down there. They cannot dream."},
   glasswight:{n:'The Glasswights',t:"Statues that wake. The Ledger once taxed all statues in Saltmarrow in case they woke up owing money; three of them did, and have been paying instalments for two centuries."},
@@ -324,7 +324,7 @@ const LORE={
   cartographer:{n:'The Cartographer of Absences',t:"Ysmay Orrow maps what is not there: the street that was never built, the brother who was never born, the door a city forgot. Several of the places on her maps have since begun to exist."},
   moths:{n:'The Moths of Saltmarrow',t:"Moths are everywhere in Saltmarrow, drawn to lamps, to Hollowkin, to the dying. The Lamplighters say a moth is a memory looking for someone to belong to."},
   pell:{n:'Pell',t:"A god of one child. Sixty years ago a little girl in the Rib Quarter, frightened of the dark, invented a god to keep her bad dreams out. She prayed to it every night for nine years, and it existed, a little. Then she grew up."},
-  coherence:{n:'Coherence',t:"When you die you do not die. You come apart like wet paper, and then — somewhere — you are written again, a little less carefully each time. Coherence is how much of you is left to rewrite."},
+  coherence:{n:'Coherence',t:"When you die you do not die. You come apart like wet paper, and then, somewhere, you are written again, a little less carefully each time. Coherence is how much of you is left to rewrite."},
   teethe:{n:'Devils of Small Bargains',t:"Not true fiends, which would be too expensive, but the small change of damnation. They trade in smiles, faces and first kisses. Their contracts are honest. That is the trick: nobody reads an honest contract."},
   draft:{n:'Drafts',t:"The Cartographer's word for people the god has dreamed. A Draft has memories that were written rather than lived. A Draft casts a shadow, eats, bleeds, loves, and on the last day of the dream simply stops, like a sentence without its full stop."},
   ribs:{n:'The Count of Ribs',t:"The Ledger has counted the god's ribs since the Fall. The count began at 404. It has never gone down. The Ledger does not discuss this. Clerks who discuss it are transferred."},
@@ -337,7 +337,7 @@ const LORE={
 };
 
 const PLANES={
-  saltmarrow:{n:'Saltmarrow — the Rib Quarter',p:'The Prime',d:'A city in the ribcage of a drowned god.'},
+  saltmarrow:{n:'Saltmarrow: the Rib Quarter',p:'The Prime',d:'A city in the ribcage of a drowned god.'},
   catacombs:{n:'The Ossuary Catacombs',p:'The Prime, beneath',d:'Where the city keeps its dead, and its dead keep their names.'},
   hush:{n:'The Hush',p:'The Plane of Forgotten Things',d:'A grey marsh where whatever is forgotten goes.'},
   shore:{n:'The Skull-Shore',p:'The Prime, east',d:"A beach of ground bone beneath the god's brow."},

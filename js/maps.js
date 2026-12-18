@@ -371,7 +371,7 @@ b.scatter(10,12,34,15,['candles','tentacle'],6,['f']);b.scatter(36,16,52,46,['te
 const MAPS={};
 (function(){
   const mk=(id,fn,o)=>{const b=fn();for(const e of b.ents)delete b.props[e.x+','+e.y];MAPS[id]=Object.assign({rows:b.out(),props:b.props,ents:b.ents,big:b.bigs},o)};
-  mk('saltmarrow',buildSaltmarrow,{cliffs:1,n:'Saltmarrow — the Rib Quarter',floor:'.',amb:68,light:5.4,wind:1,bg:'ribs',parts:'ash',music:'city'});
+  mk('saltmarrow',buildSaltmarrow,{cliffs:1,n:'Saltmarrow: the Rib Quarter',floor:'.',amb:68,light:5.4,wind:1,bg:'ribs',parts:'ash',music:'city'});
   mk('catacombs',buildCatacombs,{n:'The Ossuary Catacombs',wallmix:{stone:['ossuary',0.3,'loculi',0.52]},floor:'o',amb:30,light:5,wind:0.25,bg:'none',parts:'dust',music:'deep'});
   mk('hush',buildHush,{cliffs:'hush',n:'The Hush',floor:'m',amb:84,light:4.8,wind:0.55,bg:'fog',parts:'paper',music:'hush'});
   mk('shore',buildShore,{cliffs:1,foam:1,n:'The Skull-Shore',floor:'s',amb:80,light:5.2,wind:1.3,bg:'skull',parts:'ash',music:'shore'});

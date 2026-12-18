@@ -55,7 +55,7 @@ MG.kinds.fish=o=>{const P=plate(128,72),g=P.g;let T0=0,phase='wait',nextEv=2+Mat
     g.strokeStyle=gr(150);g.lineWidth=1;g.beginPath();g.moveTo(6,66);g.quadraticCurveTo(40,8,bx,by-3);g.stroke();
     if(dip<0.95){g.fillStyle=gr(240);g.fillRect(bx-1,Math.round(by-4),3,3);g.fillStyle=gr(30);g.fillRect(bx-1,Math.round(by-1),3,2);g.fillStyle=gr(200);g.fillRect(bx,Math.round(by-6),1,2)}
     g.fillStyle=gr(110);g.fillRect(2,64,6,8);dith(P)});
-  P.c.onpointerdown=e=>{e.preventDefault();if(done_)return;done_=true;if(phase==='bite'){note(520);say(o.win||'You strike — and there is weight on the line.');finish(true)}else{thud();say(o.early||'Too soon. The water goes very still, and stays still.');finish(false)}}};
+  P.c.onpointerdown=e=>{e.preventDefault();if(done_)return;done_=true;if(phase==='bite'){note(520);say(o.win||'You strike, and there is weight on the line.');finish(true)}else{thud();say(o.early||'Too soon. The water goes very still, and stays still.');finish(false)}}};
 // ---- BONES: knucklebones against the house ----
 MG.kinds.bones=o=>{const P=plate(120,60),g=P.g,target=o.target||30,maxR=o.rolls||6;let dice=[3,4,5],bank=0,pot=0,rolls=0,shake_=0,over=false;
   open(o.title||'Knucklebones',P,`<div class="mgb"><button data-b="roll">Roll</button><button data-b="bank">Bank</button></div>`);
@@ -87,7 +87,7 @@ Object.assign(ITEMS,{
   tidepage:{n:'A Page of the Tide-Tax',slot:'key',d:"Two columns, both signed by Grell. Four thousand chits walking from one to the other and never arriving. At the bottom, one heavy initial: T. Approved."},
   keeperletter:{n:"Lighthouse Keeper's Letter",slot:'key',d:"\"If you find this, the light still works. I just can't remember which way the sea is.\""}});
 Object.assign(QUESTS,{
-  wellclerk:{n:'The Clerk in the Well',s:{10:"A junior Ledger clerk, Sefton Vane, was pulled out of the market well this morning. The Ledger blames the Hollow Choir — drowning is what they do. Constable Pim of the Lamplighters asks me to look before someone hangs for it. I should examine the body, the well, Sefton's desk in the Ledger Hall, and find anyone who saw something.",
+  wellclerk:{n:'The Clerk in the Well',s:{10:"A junior Ledger clerk, Sefton Vane, was pulled out of the market well this morning. The Ledger blames the Hollow Choir: drowning is what they do. Constable Pim of the Lamplighters asks me to look before someone hangs for it. I should examine the body, the well, Sefton's desk in the Ledger Hall, and find anyone who saw something.",
       20:"I think I know who drowned Sefton Vane. Constable Pim is waiting by the well for an accusation.",
       100:"Auditor Grell drowned Sefton Vane to hide four thousand missing chits. The Constable marched him through the market in chains, in front of everyone.",
       101:"Auditor Grell drowned Sefton Vane. I handed him quietly to the Magistrate. The Ledger has thanked me in writing, in triplicate.",
@@ -96,13 +96,13 @@ Object.assign(QUESTS,{
       104:"Grell is in the cells. The tide-tax page, with the Magistrate's initial on it, is pasted on every wall in the city. Nobody can say they didn't know now."},g:{10:{m:'saltmarrow',e:'sefton'},20:{m:'saltmarrow',e:'pim'}}},
   breath:{n:'A Breath in a Jar',s:{10:"On the Skull-Shore, Widow Marl holds her husband's last breath in a corked jar. A Choir brother wants it for the god's song. She cannot decide what to do with it, and she has asked me.",
       100:"Harl's last breath was given to the Hollow Choir, to be sung into the god.",101:"Marl and I opened the jar at the water's edge. Harl said what he had to say.",102:"I bought the jar from Marl. She did not look at me when she took the money.",103:"Marl kept the jar. Some things aren't for deciding."},g:{10:{m:'shore',e:'marl'}}},
-  coins:{n:'Seven Drowned Coins',s:{10:"Saffi the mudlark collects drowned coins — the old ones, from before the city, that wash up in odd corners of every place the god dreams. She says there are seven worth having. I should look in the quiet, empty places.",
+  coins:{n:'Seven Drowned Coins',s:{10:"Saffi the mudlark collects drowned coins: the old ones, from before the city, that wash up in odd corners of every place the god dreams. She says there are seven worth having. I should look in the quiet, empty places.",
       100:"I brought Saffi seven drowned coins. She strung them on fishing line and, after a long and visible struggle, gave them to me."},g:{10:{m:'saltmarrow',e:'saffi'}}}});
 Object.assign(LORE,{
-  case_body:{n:'Casebook: The Body',t:"Sefton Vane's lungs hold fresh well-water — no salt crust at all. The Choir only ever drowns in the sea. His wrists are bruised: he was held down. Under his nails, a smear of red ink, not the Ledger's usual blue-black."},
+  case_body:{n:'Casebook: The Body',t:"Sefton Vane's lungs hold fresh well-water, with no salt crust at all. The Choir only ever drowns in the sea. His wrists are bruised: he was held down. Under his nails, a smear of red ink, not the Ledger's usual blue-black."},
   case_rim:{n:'Casebook: The Well-Rim',t:"Wedged in a crack of the well-rim: a stub of red pencil, Ledger-issue, stamped AUDIT. Only auditors carry red."},
   case_memo:{n:'Casebook: The Memo',t:"In Sefton's desk: a memo about four thousand chits missing from the tide-tax. Auditor Grell signed both columns."},
-  case_witness:{n:'Casebook: The Lamplighter',t:"Fennick the lamplighter saw a tall man at the well in the small hours — grey coat, sleeve-guards, no Choir robe. He was counting under his breath."},
+  case_witness:{n:'Casebook: The Lamplighter',t:"Fennick the lamplighter saw a tall man at the well in the small hours: grey coat, sleeve-guards, no Choir robe. He was counting under his breath."},
   case_kell:{n:'Casebook: Brother Kell',t:"A Choir acolyte met Sefton at the well at midnight to buy his memo. Sefton sent him away, alive, saying someone was coming who would help him. On the steps Kell passed a tall man in a grey coat, counting."},
   case_guards:{n:'Casebook: The Sleeve-Guards',t:"On the stove rail in the Ledger Hall: Grell's sleeve-guards, his name stitched in red, soaked to the elbow in well-water."},
   case_letter:{n:'Casebook: The Letter',t:"Sefton left a letter with Iolanthe Marsh, the singer at the Second Wind: it was not the Choir; look at who signs for the tide-tax, then look higher; there is an initial at the bottom of the page that shouldn't be there."},
@@ -278,7 +278,7 @@ DLG.c_tidebook={start:{t:()=>`*A tall book chained to a lectern in the back room
 
 *At the bottom, in a different ink, in a heavy confident hand, one initial: T. And beside it the word* approved.
 
-*You take the page. It comes away from the binding very quietly, as if it had been waiting.*`,on:()=>{give('tidepage');caseUp('ev_page');sf('knows_t')},xp:50,o:[{t:`*Fold it into your coat.*`,go:'END'}]},
+*You take the page. It comes away from the binding without a sound, as if it had been waiting.*`,on:()=>{give('tidepage');caseUp('ev_page');sf('knows_t')},xp:50,o:[{t:`*Fold it into your coat.*`,go:'END'}]},
  nopage:{t:`*Columns, columns, columns. After a while the numbers stop being numbers. You'll need a clearer head, or a better idea of what you're looking for.*`,o:[{t:`*Step back.*`,go:'END'}]}};
 
 DLG.c_grell={start:{t:()=>`*A very tall, very thin auditor with a bald head and round spectacles, sleeve-guards pulled up to the elbow over a grey coat. His desk is the tidiest object in Saltmarrow. His fingers drum on it: one-two-three-four.*${qs('wellclerk')>=100?'\n\n*He does not look up. He has learned not to.*':''}
@@ -354,7 +354,7 @@ DLG.c_marl={entry:()=>qs('breath')>=100?'after':'start',
  after:{t:()=>({100:`*Marl sits on her upturned boat, hands empty in her lap.* "They say he's in the song now. I go and listen sometimes. I can't pick him out. That's all right."`,101:`*Marl is mending a net and humming something you recognise.* "He always said I talked too much. Turns out he had a lot saved up." *She smiles.* "Did you find the box?"`,102:`*Marl doesn't look up when you pass.*`,103:`*Marl holds the jar against her cheek, eyes closed, listening to nothing.* "Still here," *she says.* "Both of us."`})[qs('breath')]||'…',o:[{t:`*Leave her be.*`,go:'END'}]},
  start:{t:`*A woman in a black fishing-veil sits on an upturned boat at the tide-line, a corked jar in her lap. Inside the jar there is nothing at all, and she holds it as if it might spill.*
 
-"Harl's. His last breath. We catch them, on the Shore — old custom. The Choir man wants it for the god's song." *She nods at the robed figure standing patiently nearby.* "And I could open it. They say if you open it right, at the water, you hear what they meant to say." *Her thumb rubs the cork.* "And Quillon's man offered forty chits for it, which is a lot of chits. I don't know. You decide. I'm tired of deciding."`,
+"Harl's. His last breath. We catch them, on the Shore. Old custom. The Choir man wants it for the god's song." *She nods at the robed figure standing patiently nearby.* "And I could open it. They say if you open it right, at the water, you hear what they meant to say." *Her thumb rubs the cork.* "And Quillon's man offered forty chits for it, which is a lot of chits. I don't know. You decide. I'm tired of deciding."`,
   on:()=>{if(qs('breath')<10)sq('breath',10)},
   o:[{t:`"Give it to the Choir. Let him be part of something."`,go:'choir'},
      {t:`"Open it. At the water. I'll help."`,go:'open'},
@@ -368,7 +368,7 @@ DLG.c_marl={entry:()=>qs('breath')>=100?'after':'start',
 
 "You have to sort of… catch the tune of it as it comes out. Otherwise it's just wind." *She works the cork with her thumb.*`,
   o:[{t:`*Listen for the tune.*`,do:()=>setTimeout(()=>MG.play('echo',{title:"Harl's Breath",text:'The breath comes out as a tune. Catch it, note by note, and give it back.',listen:'It sighs out…',answer:'Answer it.',win:'The tune turns into words.',rounds:[3,4,5]},ok=>{setTimeout(()=>{openDlg('c_marl',M.ents.find(e=>e.id==='marl'));showNode(ok?'spoke':'wind')},80)}),80),go:'END'},{t:`*Not yet.*`,go:'END'}]},
- spoke:{t:`*For a moment, quite clearly, under the wash of the waves, a man's voice — rough, embarrassed, fond:*
+ spoke:{t:`*For a moment, quite clearly, under the wash of the waves, a man's voice, rough, embarrassed, fond:*
 
 "Marl. Don't sell the boat. There's a box under the third rock past the gull-bones, west end. It's for you. I wasn't saving it for anything. I was saving it for you." *And then, softer:* "You talk too much. I liked it."
 
@@ -380,15 +380,15 @@ DLG.c_marl={entry:()=>qs('breath')>=100?'after':'start',
 
 "Forty," *she says.* "He'd have laughed. He never was worth forty of anything."`,on:()=>{chits(-40);give('lastbreath');sq('breath',102);rep('choir',-1)},xp:80,o:[{t:`*Take the jar.*`,go:'END'}]},
  keep:{t:`*Something in her shoulders comes down an inch.* "Mine." *She holds the jar against her cheek.* "Yes. All right. Mine." *Brother Ossian bows to you both, unoffended, and walks away down the shore.*`,on:()=>{sq('breath',103);sf('breath_kept')},xp:120,o:[{t:`*Leave her with it.*`,go:'END'}]}};
-DLG.c_ossian={start:{t:`*A thin, shaven Choir brother in sea-grey robes, a censer smoking at his side. He smells of wet stone.* "Peace. I am only waiting. Last breaths are precious to the god — every one is a note. But it is hers to give." *He swings the censer gently.* "Or not."`,o:[{t:`*Nod and leave.*`,go:'END'}]}};
+DLG.c_ossian={start:{t:`*A thin, shaven Choir brother in sea-grey robes, a censer smoking at his side. He smells of wet stone.* "Peace. I am only waiting. Last breaths are precious to the god: every one is a note. But it is hers to give." *He swings the censer gently.* "Or not."`,o:[{t:`*Nod and leave.*`,go:'END'}]}};
 
 // ---------------- SEVEN DROWNED COINS ----------------
 DLG.c_coin={start:{t:`*In the dirt, half-buried, something round catches what light there is: a coin, green-black, stamped with a face that is neither king nor god, worn smooth by a sea that wasn't there yet.*`,o:[{t:`*Take it.*`,do:()=>{const e=DLGST&&DLGST.ent;if(e)coinTake(e.id)},go:'END'}]}};
-DLG.c_saffi={start:{t:()=>{const n=coinN();return `*A small mudlark with braids tied up in fishing-line and a net over one shoulder, knees black with harbour mud.* "Saffi. I find things." *She eyes your pockets.* ${n>=7&&qs('coins')<100?'"…You\'ve got SEVEN. Show me. SHOW me."':n?`"You've got drowned ones. ${n}! I can hear them. Seven's a set. Seven's worth something."`:'"Drowned coins — the old ones, from before. They turn up in quiet places, where nobody goes. Seven makes a set. Bring me seven and I\'ll make you something."'}`},
+DLG.c_saffi={start:{t:()=>{const n=coinN();return `*A small mudlark with braids tied up in fishing-line and a net over one shoulder, knees black with harbour mud.* "Saffi. I find things." *She eyes your pockets.* ${n>=7&&qs('coins')<100?'"…You\'ve got SEVEN. Show me. SHOW me."':n?`"You've got drowned ones. ${n}! I can hear them. Seven's a set. Seven's worth something."`:'"Drowned coins: the old ones, from before. They turn up in quiet places, where nobody goes. Seven makes a set. Bring me seven and I\'ll make you something."'}`},
   on:()=>{if(qs('coins')<10)sq('coins',10)},
   o:[{t:`*Give her the seven coins.*`,if:()=>coinN()>=7&&qs('coins')<100,go:'seven'},{t:`"Where should I look?"`,if:()=>qs('coins')<100,go:'hint'},{t:`*Leave.*`,go:'END'}]},
  hint:{t:`"Where nobody goes. Ends of things. The far corner of the harbour, the cold end of the shore, the top of the Hush where the paper stops. Under the god's eyelids. Wherever it's very quiet." *She sniffs.* "And they glint. Look for the glint."`,o:[{t:`*Leave.*`,go:'END'}]},
- seven:{t:`*She strings them on a length of fishing-line with enormous care, holds the chain up so the coins turn and clink, and then — visibly, painfully — hands it to you.*
+ seven:{t:`*She strings them on a length of fishing-line with enormous care, holds the chain up so the coins turn and clink, and then, visibly, painfully, hands it to you.*
 
 "It's yours. You found 'em." *Pause.* "You could give it back sometime. If you get tired of it. No hurry."`,on:()=>{give('coinchain');sq('coins',100);S.f.dcoins=coinN()-7},xp:250,o:[{t:`"Thank you, Saffi."`,go:'END'}]}};
 
@@ -404,49 +404,49 @@ DLG.c_seal={entry:()=>fl('seal_open')?'open_':'start',
  open_:{t:`*The Ninefold Seal stands open, all nine skulls awake and watching the corridor with polite interest.*`,o:[{t:`*Leave.*`,go:'END'}]},
  start:{t:`*A wall of the ossuary is set with nine skulls in three rows of three, each in its own niche, each with a stub of candle above it. Some of the candles are lit. Some are not. An inscription runs along the top in old Ossuary letters:*
 
-**WAKE EACH SLEEPER — BUT WHO WAKES ONE, WAKES THE ONE BESIDE.**
+**WAKE EACH SLEEPER. BUT WHO WAKES ONE, WAKES THE ONE BESIDE.**
 
 *Behind the wall, faintly, you can hear something waiting to be found.*`,
   o:[{t:`*Light the candles.*`,do:()=>setTimeout(()=>MG.play('lights',{},ok=>{if(ok){sf('seal_open');give('ninering');xp(150);lore('ossuary');setTimeout(()=>{openDlg('c_seal',M.ents.find(e=>e.id==='nineseal'));showNode('won')},900)}}),80),go:'END'},{t:`*Leave it.*`,go:'END'}]},
- won:{t:`*With the last candle, all nine skulls are awake. There is a click behind the wall, and the central skull's jaw drops open. Inside, on a tongue of yellowed bone, lies a ring of nine tiny skulls — each one, you notice, with its eyes open.*`,o:[{t:`*Take the ring.*`,go:'END'}]}};
+ won:{t:`*With the last candle, all nine skulls are awake. There is a click behind the wall, and the central skull's jaw drops open. Inside, on a tongue of yellowed bone, lies a ring of nine tiny skulls, each one, you notice, with its eyes open.*`,o:[{t:`*Take the ring.*`,go:'END'}]}};
 /* the orrery's verse: on Novice the answer is simply the one left out; above that every constellation is named
    and the answer is the one nothing in the verse points at; on Hard and Godlike a sixth constellation joins in */
 const ORRERY_VERSE=()=>{const dc=DF().dc;
   if(dc<0)return `**THE FISH SWIMS WEST OF THE LAMP.**\n**THE LAMP HANGS OVER THE HOOK.**\n**THE HOOK IS CAUGHT IN THE EYE.**\n**TURN TO THE ONE THE OTHERS FORGOT.**`;
   if(dc===0)return `**THE LAMP HANGS OVER THE HOOK.**\n**THE HAND HOLDS UP THE LAMP.**\n**THE FISH SWIMS INTO THE EYE.**\n**THE HOOK IS CAUGHT IN THE FISH.**\n**THE EYE WATCHES THE LAMP.**\n**TURN TO THE ONE THAT NOTHING POINTS AT.**`;
-  return `**THE EYE WATCHES THE CROWN.**\n**THE HOOK IS CAUGHT IN THE FISH.**\n**THE CROWN SITS ON THE LAMP.**\n**THE HAND HOLDS UP THE HOOK.**\n**THE LAMP HANGS OVER THE EYE.**\n**THE FISH SWIMS UNDER THE CROWN.**\n**THE EYE ONCE FED THE HAND — OR SO THE HAND SAYS; THE HAND LIES.**\n**TURN TO THE ONE THAT NOTHING POINTS AT.**`};
+  return `**THE EYE WATCHES THE CROWN.**\n**THE HOOK IS CAUGHT IN THE FISH.**\n**THE CROWN SITS ON THE LAMP.**\n**THE HAND HOLDS UP THE HOOK.**\n**THE LAMP HANGS OVER THE EYE.**\n**THE FISH SWIMS UNDER THE CROWN.**\n**THE EYE ONCE FED THE HAND, OR SO THE HAND SAYS; THE HAND LIES.**\n**TURN TO THE ONE THAT NOTHING POINTS AT.**`};
 DLG.c_orrery={entry:()=>fl('orrery_open')?'open_':'start',
  open_:{t:`*The Drowned Orrery's disc stands turned to the Hand. Even by day, faint lines of stars glimmer in it now.*`,o:[{t:`*Leave.*`,go:'END'}]},
- start:{t:()=>WORLD.time().night?`*At night the great stone disc is alive with pale points of light — ${DF().dc>=1?'six':'five'} constellations drawn in drowned silver, and a ring you can turn by hand. Around the rim, a verse is cut:*
+ start:{t:()=>WORLD.time().night?`*At night the great stone disc is alive with pale points of light: ${DF().dc>=1?'six':'five'} constellations drawn in drowned silver, and a ring you can turn by hand. Around the rim, a verse is cut:*
 
 ${ORRERY_VERSE()}`:`*A tall disc of sea-worn stone, carved with five sets of tiny holes. In daylight it is just stone. Barnacles have grown in some of the holes.*
 
-*There is a ring around the rim that might turn — but whatever it is meant to show, it does not show it by day.*`,
+*There is a ring around the rim that might turn, but whatever it is meant to show, it does not show it by day.*`,
   on:()=>lore('orrery'),
   o:[{t:`*Turn the ring to the Fish.*`,if:()=>WORLD.time().night,go:'wrong'},{t:`*Turn it to the Lamp.*`,if:()=>WORLD.time().night,go:'wrong'},{t:`*Turn it to the Hook.*`,if:()=>WORLD.time().night,go:'wrong'},
      {t:`*Turn it to the Eye.*`,if:()=>WORLD.time().night,go:'wrong'},{t:`*Turn it to the Crown.*`,if:()=>WORLD.time().night&&DF().dc>=1,go:'wrong'},{t:`*Turn it to the Hand.*`,if:()=>WORLD.time().night,go:'right'},{t:`*Come back after dark.*`,if:()=>!WORLD.time().night,go:'END'},{t:`*Leave.*`,go:'END'}]},
  wrong:{t:`*The ring grinds round. The stars on the disc dim, one by one, as if embarrassed for you, then brighten again.*`,o:[{t:`*Try again.*`,go:'start'},{t:`*Leave.*`,go:'END'}]},
- right:{t:`*You turn the ring to the one constellation nothing in the verse points at — five stars in the shape of an open hand. The disc shudders. All the other stars go out, and the Hand burns white, pointing up the beach at the dark shape of the god's Brow.*
+ right:{t:`*You turn the ring to the one constellation nothing in the verse points at: five stars in the shape of an open hand. The disc shudders. All the other stars go out, and the Hand burns white, pointing up the beach at the dark shape of the god's Brow.*
 
 *A drawer slides out of the stone at knee height. In it, wrapped in oilcloth, a lens of smoky crystal.*`,on:()=>{sf('orrery_open');give('starlens')},xp:200,o:[{t:`*Take the lens.*`,go:'END'}]}};
 
 // ---------------- secrets ----------------
 DLG.c_bottle={start:{t:`*A green bottle in the gutter, corked and sealed with candle-wax, a curl of paper inside. It has come a long way to land in a gutter.*`,o:[{t:`*Break it open.*`,go:'read'},{t:`*Leave it.*`,go:'END'}]},
- read:{t:`*"To whoever. The light still works. I polish the lens every day. I just can't remember which way the sea is. The god turned over in his sleep and now the sea is on every side. If you are a ship: I am sorry. I am still shining. — the Keeper, Sorrow Point."*`,on:()=>{sf('sec_bottle');give('keeperletter');hideEnt('sec_bottle')},xp:30,o:[{t:`*Keep the letter.*`,go:'END'}]}};
+ read:{t:`*"To whoever. The light still works. I polish the lens every day. I just can't remember which way the sea is. The god turned over in his sleep and now the sea is on every side. If you are a ship: I am sorry. I am still shining. the Keeper, Sorrow Point."*`,on:()=>{sf('sec_bottle');give('keeperletter');hideEnt('sec_bottle')},xp:30,o:[{t:`*Keep the letter.*`,go:'END'}]}};
 DLG.c_sand={start:{t:`*A low mound in the sand above the tide-line, too regular to be natural. Gull-feathers have been pushed into it in a ring, quills down.*`,o:[{t:`*Dig.*`,go:'dig'},{t:`*Leave it.*`,go:'END'}]},
  dig:{t:`*A forearm down, your fingers find a tin box with a child's handwriting on the lid: TREZHUR. Inside: three chits, a perfect shell, a gull's skull, and a drawing of a tall person with a sword, labelled ME WHEN I AM BIG.*`,on:()=>{sf('sec_sand');chits(3);give('gullskull');hideEnt('sec_sand')},xp:30,o:[{t:`*Take the skull. Leave the drawing.*`,go:'END'}]}};
-DLG.c_shoe={start:{t:`*A child's shoe, buttoned, the leather gone grey and papery like everything in the Hush. Inside it, written in ink on the insole, a name: "BENJY — if found, he lives on Cooper's Row."*
+DLG.c_shoe={start:{t:`*A child's shoe, buttoned, the leather gone grey and papery like everything in the Hush. Inside it, written in ink on the insole, a name: "BENJY. If found, he lives on Cooper's Row."*
 
 *Cooper's Row hasn't existed for sixty years. But you read the name aloud, and for a moment the shoe looks less grey.*`,o:[{t:`*Say the name again, louder.*`,do:()=>{sf('sec_shoe');xp(40);hideEnt('sec_shoe');toast('Somewhere, a name is a little less forgotten.')},go:'END'},{t:`*Leave it.*`,go:'END'}]}};
 DLG.c_skull={start:{t:`*A skull set apart from the others on its shelf, jaw tied shut with a faded ribbon. Something is folded in its mouth.*`,o:[{t:`*Untie the ribbon.*`,go:'read'},{t:`*Leave it be.*`,go:'END'}]},
- read:{t:`*A letter, very old: "My dearest — they say we must give our bones to the Ossuary, so I am giving you mine. Here it is: the whole of me, minus one letter. Look after it. Visit sometimes. Bring the good bread. — M."*
+ read:{t:`*A letter, very old: "My dearest, they say we must give our bones to the Ossuary, so I am giving you mine. Here it is: the whole of me, minus one letter. Look after it. Visit sometimes. Bring the good bread. M."*
 
 *Tucked in with the letter, payment for the bread, presumably: a little purse.*`,on:()=>{sf('sec_skull');chits(25);hideEnt('sec_skull')},xp:30,o:[{t:`*Retie the ribbon. Gently.*`,go:'END'}]}};
 DLG.c_hymn={start:{t:`*A hymnbook swollen with seawater, open at the last hymn. The last page has been torn out, carefully, along a ruler.*
 
 *In the margin beside the tear, in a different hand: "The verse they cut out was the one about waking up."*`,o:[{t:`*Read the hymn above it.*`,do:()=>{sf('sec_hymn');xp(30);lore('hymnal');hideEnt('sec_hymn')},go:'END'},{t:`*Leave it.*`,go:'END'}]}};
 Object.assign(LORE,{ossuary:LORE.ossuary||{n:'The Ninefold Seal',t:"The Ossuary sealed its treasures behind riddles that only the patient could solve. The monks believed patience was the only virtue the dead could recognise."},
-  hymnal:{n:'The Cut Verse',t:"Every Choir hymnal ends one verse early. The missing verse, it is said, was about waking up — about the god opening his eyes, and the sea draining out of the world like water from a tipped bowl. The Choir removed it. Some say for good reason."}});
+  hymnal:{n:'The Cut Verse',t:"Every Choir hymnal ends one verse early. The missing verse, it is said, was about waking up: about the god opening his eyes, and the sea draining out of the world like water from a tipped bowl. The Choir removed it. Some say for good reason."}});
 
 // ---------------- sprites for the new things (and a fallback to the prop painter) ----------------
 (function(){const base=ART.thing;

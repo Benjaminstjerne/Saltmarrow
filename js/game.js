@@ -450,7 +450,7 @@ function mapLinks(id){const out=[];for(const d of MAPS[id].ents){if(d.kind==='po
 function routeStep(from,to){if(from===to)return null;const prev={[from]:null},q=[from];while(q.length){const m=q.shift();for(const l of mapLinks(m)){if(l.to in prev)continue;prev[l.to]={m,l};if(l.to===to){let cur=to,step=null;while(prev[cur]){step=prev[cur];cur=prev[cur].m}return step.l}q.push(l.to)}}return null}
 let _goalCache={t:-1};
 function goalInfo(){if(!S||!M)return null;if(_goalCache.t>T-0.5&&_goalCache.m===M.id)return _goalCache.v;const g=goalFor(S.track||'main')||goalFor('main');let v=null;
-  if(g){if(g.m===M.id)v={id:g.e};else{const st=routeStep(M.id,g.m);if(st)v={id:st.id,via:'→ '+(PLANES[g.m]?PLANES[g.m].n.split(' —')[0]:g.m)}}}
+  if(g){if(g.m===M.id)v={id:g.e};else{const st=routeStep(M.id,g.m);if(st)v={id:st.id,via:'→ '+(PLANES[g.m]?PLANES[g.m].n.split(':')[0]:g.m)}}}
   _goalCache={t:T,m:M.id,v};return v}
 function goalEnt(){const g=goalInfo();if(!g)return null;return M.ents.find(e=>e.id===g.id)||null}
 function goalPoint(){const g=goalInfo();if(!g)return null;const e=M.ents.find(e=>e.id===g.id);if(e&&!e.hidden)return {x:e.rx,y:e.ry,via:g.via};const d=MAPS[M.id].ents.find(d=>d.id===g.id);return d?{x:d.x,y:d.y,via:g.via}:null}
@@ -508,7 +508,7 @@ function tapWorld(clientX,clientY,long){
   let best=pickEnt(wx,wy);
   const tx=Math.floor((wx/16+wy/8)/2),ty=Math.floor((wy/8-wx/16)/2);
   if(!best){const e=entAt(tx,ty);if(e)best=e}
-  if(long){if(best){const nm=best.kind==='item'?ITEMS[best.item].n:(best.n||best.name);bubble(best,nm+(best.kind==='foe'?' — '+best.fd.d:''),best.kind==='foe'?6:2.5)}return}
+  if(long){if(best){const nm=best.kind==='item'?ITEMS[best.item].n:(best.n||best.name);bubble(best,nm+(best.kind==='foe'?': '+best.fd.d:''),best.kind==='foe'?6:2.5)}return}
   if(S.combat){if(!PL.moving)combatTap(best,tx,ty);return}
   if(best&&best.kind!=='item'){const p=path(PL.x,PL.y,best.x,best.y,PL,true);if(p===null){toast("You can't reach that from here.");return}
     if(PL._from){PL.path=p;}else PL.path=p;pending=best;tapMark={x:best.x,y:best.y,t:1};if(!p.length&&!PL._from)doInteract(best);return}
@@ -528,7 +528,7 @@ function doInteract(e){pending=null;if(e.dead||e.hidden)return;
 function openChest(e){if(e.opened){toast('Empty.');return}
   if(e.id==='vault'&&!fl('abbot_done')){const a=M.ents.find(o=>o.id==='abbot');toast('The Bone-Abbot stands between you and the vault.');if(a&&!a.dead&&a.kind!=='foe')openDlg('abbot',a);return}
   if(e.def.lock&&!fl('unlock_'+e.id)){const st=skillTotal('stealth'),key='lockfail_'+e.id;if(fl(key)&&fl(key)>=st){toast(`Locked. You'll need better Sleight than +${st} to try again.`);return}
-    const dc=e.def.lock+DF().dc,r=1+ri(20),ok=r+st>=dc;log(`Sleight (lock): ${r} + ${st} = ${r+st} vs ${dc} — ${ok?'success':'failure'}`);
+    const dc=e.def.lock+DF().dc,r=1+ri(20),ok=r+st>=dc;log(`Sleight (lock): ${r} + ${st} = ${r+st} vs ${dc}: ${ok?'success':'failure'}`);
     if(!ok){sf(key,st);toast('The lock resists you.');sfx('miss');return}sf('unlock_'+e.id);xp(20)}
   e.opened=1;es(e).opened=1;for(const i of e.def.items||[])give(i);if(e.def.chits)chits(e.def.chits);xp(25);sfx('chest');
   if(e.def.theft){sf('stole_'+e.def.theft);if(e.def.theft==='choir'||e.def.theft==='ledger')rep(e.def.theft,-1);if(e.def.theft==='kesh')toast('These were Mother Kesh\'s.')}}
@@ -555,9 +555,9 @@ function onEnterMap(id){if(!S.visited)S.visited=[];const first=!S.visited.includ
 
 // ---------- folk ----------
 const FOLKBARK={
-  dock:["Mind the planks — the god breathes out at low tide and they lift.","Eels are running thin. Something's eating them before we do.","Warden Hask counted my shadow twice yesterday. Charged me for both.","If you want the shore, the East Gate's at the end of the docks. Captain Greave won't let you through.","Saw a moth fly out of the sea this morning. Out of it.","Ferry's late. Ferry's always late. Ferry was late the day my mother drowned."],
-  market:["Fresh salt! Fresher than yesterday's salt!","Old Ama by the well talks to a god nobody else can see. Harmless. Sweet, even.","Quillon Brass sells things that shouldn't exist. Don't haggle — he enjoys it.","The Ledger Hall's north of here. Everything in this city ends up there eventually.","Benedek the sculptor's lost his mind over a statue in the Choir chapel.","They say a new rib broke up through a house on Brine Row. Four hundred and thirteen, now. Count's still going up."],
-  ledger:["Please queue. The queue is also recorded.","Columns, columns, columns. I dream in columns.","The Magistrate is in conference with himself. Wait.","Don't touch the archive door. People who touch the archive door get transferred.","Four hundred and twelve. No — thirteen. Don't tell anyone I said that."],
+  dock:["Mind the planks: the god breathes out at low tide and they lift.","Eels are running thin. Something's eating them before we do.","Warden Hask counted my shadow twice yesterday. Charged me for both.","If you want the shore, the East Gate's at the end of the docks. Captain Greave won't let you through.","Saw a moth fly out of the sea this morning. Out of it.","Ferry's late. Ferry's always late. Ferry was late the day my mother drowned."],
+  market:["Fresh salt! Fresher than yesterday's salt!","Old Ama by the well talks to a god nobody else can see. Harmless. Sweet, even.","Quillon Brass sells things that shouldn't exist. Don't haggle: he enjoys it.","The Ledger Hall's north of here. Everything in this city ends up there eventually.","Benedek the sculptor's lost his mind over a statue in the Choir chapel.","They say a new rib broke up through a house on Brine Row. Four hundred and thirteen, now. Count's still going up."],
+  ledger:["Please queue. The queue is also recorded.","Columns, columns, columns. I dream in columns.","The Magistrate is in conference with himself. Wait.","Don't touch the archive door. People who touch the archive door get transferred.","Four hundred and twelve. No... thirteen. Don't tell anyone I said that."],
   lantern:["Keep the lamps lit, keep the names said.","That lamp up the row mutters in rhyme. The Lamplighters say it's a poet. I say it's bad wiring.","The Cartographer's shop has been shut for weeks. Her boy sits on the step and cries ink.","On Lantern Row nothing is forgotten. That's the rule. It's exhausting."],
   choir:["Sleep, the sea is over you. Sleep, the dark is kind.","The Deacon says drowning is the highest honour. He hasn't tried it yet.","Saint Ottilie asked to see the sea again this morning. Sister Undine wept.","Don't wake him. Whatever you do, don't wake him."],
   south:["The Brine took my brother's hands first. Then his voice. Then I stopped visiting.","Mother Kesh is selling her pots again. Poor woman. Poor boy.","That rib came up through the Narrows like a tooth. There's a woman asleep under it who won't wake up.","The Unwritten have a printshop past the canal. They print things that make the Ledger nervous. Good."],
@@ -623,7 +623,7 @@ function attackU(a,t,o={}){const o0=o;o=TX.atkMod(a,t,CB.preAttack(a,t,o));if(!a
   if(!o.auto&&(r===1||(tot<ac&&r!==20))){if(a.isPlayer&&!o0._rr&&TX.reroll())return attackU(a,t,Object.assign({},o0,{_rr:1}));sfx('miss');float(t,'miss');log(`${a.isPlayer?'You miss':a.name+' misses'} ${t.isPlayer?'you':t.name}. (${r}+${tot-r} vs ${ac})`);return false}
   if(t.isPlayer&&PL.st.mirror&&R()<0.5){float(t,'mirror');log(`${a.name} strikes your reflection. It shatters, politely.`);sfx('miss');return false}
   const crit=r===20;let dmg=a.isPlayer?pcDmg(crit):Math.round((roll(a.fd.dmg[0]*(crit?2:1),a.fd.dmg[1])+(a.fd.boss?1:0))*DF().dmg);if(o.dmg)dmg+=o.dmg;if(o.mult)dmg*=o.mult;dmg=Math.max(1,dmg);
-  log(`${a.isPlayer?'You hit':a.name+' hits'} ${t.isPlayer?'you':t.name}${crit?' — CRITICAL':''} for ${dmg}.`);sfx(crit?'crit':'hit');hurtU(t,dmg,a,TX.hitKind(a));TX.afterHit(a,t,dmg,crit);if(!a.isPlayer)TX.onFoeHit(a,t);
+  log(`${a.isPlayer?'You hit':a.name+' hits'} ${t.isPlayer?'you':t.name}${crit?' (CRITICAL)':''} for ${dmg}.`);sfx(crit?'crit':'hit');hurtU(t,dmg,a,TX.hitKind(a));TX.afterHit(a,t,dmg,crit);if(!a.isPlayer)TX.onFoeHit(a,t);
   if(!a.isPlayer&&t.isPlayer&&!t.dead){if(a.fd.sp==='drain'&&!TX.noDrain()){S.pc.will=Math.max(0,S.pc.will-2);float(PL,'-2 will',1)}if(a.fd.sp==='stun'&&R()<0.22&&!PL.st.stun){PL.st.stun=1;float(PL,'STUNNED',1);log('You are frozen rigid.')}}
   return true}
 function hurtU(t,n,src,kind){if(t.isPlayer){n=TX.absorb(n,src);if(PL.st.laststand&&S.pc.hp-n<1)n=S.pc.hp-1;S.pc.hp-=n;float(PL,'-'+n,1);PL.flash=0.35;anim(PL,'hurt');shake=4;hud();if(S.pc.hp<=0)playerDeath();return}
@@ -648,7 +648,7 @@ function checkCombatEnd(){if(!S.combat)return true;const live=M.ents.filter(e=>e
 function playerDeath(){S.combat=null;cbar();MODE='dead';S.coh--;sfx('death');music(M.def.music);
   setTimeout(()=>{if(S.coh<=0){showEnding('erased');return}
     pages([`*You come apart like wet paper. There is a long grey moment, full of the sound of a pen scratching.*`,
-      `*Somewhere, something writes you again — a little less carefully than before.*\n\n**Coherence: ${S.coh}**`],()=>{
+      `*Somewhere, something writes you again, a little less carefully than before.*\n\n**Coherence: ${S.coh}**`],()=>{
       const r=S.rest||{map:S.map,x:null};S.pc.hp=maxHP();S.pc.will=maxWill();S.ent=0;
       if(r.map!==M.id){saveMapState();enterMap(r.map,null)}const [x,y]=r.x!=null?[r.x,r.y]:(M.start?[M.start.x,M.start.y]:[PL.x,PL.y]);PL.st={};PL.sv={};placePlayer(x,y);
       for(const e of M.ents)if(e.kind==='foe'){e.awake=0;if(!e.dead)e.hp=Math.min(e.maxhp,e.hp+Math.ceil(e.maxhp/2))}
@@ -771,7 +771,7 @@ function pickOpt(i){if(!DLGST)return;const o=DLGST.opts[i];if(!o||!reqOK(o.req))
   if(o.do)o.do();if(!DLGST)return;if(o.xp&&!fl(xk)){sf(xk);xp(o.xp)}
   let go=typeof o.go==='function'?o.go():o.go;
   if(o.chk){const [sk,dc0,w,f]=o.chk,dc=dc0+DF().dc,r=1+ri(20),tot=r+skillTotal(sk),ok=r===20||(r!==1&&tot>=dc);go=ok?w:f;
-    DLGST.extra=`${SKILLS[sk].n} check: rolled ${r} + ${skillTotal(sk)} = ${tot} vs ${dc} — ${ok?'success':'failure'}`;if(ok)xp(15);else if(!o.retry)sf(failKey(o))}
+    DLGST.extra=`${SKILLS[sk].n} check: rolled ${r} + ${skillTotal(sk)} = ${tot} vs ${dc}: ${ok?'success':'failure'}`;if(ok)xp(15);else if(!o.retry)sf(failKey(o))}
   const ent=DLGST.ent;
   if(!go||go==='END'){closeDlg();return}
   if(go==='TRAVEL'){closeDlg();travel(ent);return}
@@ -828,7 +828,7 @@ function openChar(){const p=S.pc,c=CLASSES[p.cls];
   <div class="derived"><div><small>HP</small><b>${p.hp}/${maxHP()}</b></div><div><small>Will</small><b>${p.will}/${maxWill()}</b></div><div><small>Armour</small><b>${pcAC()}</b></div><div><small>Attack</small><b>${pcAtk()>=0?"+":""}${pcAtk()}</b></div><div><small>Weapon</small><b>${weapon().dmg[0]}d${weapon().dmg[1]}${mod(stat(weapon().st))>=0?'+':''}${mod(stat(weapon().st))}</b></div><div><small>Entropy</small><b>${S.ent}%</b></div><div><small>Coherence</small><b>${S.coh}</b></div><div><small>Chits</small><b>${S.chits}</b></div></div>
   ${pm}<h3>Abilities ${p.ip>0?`<span class="pts">${p.ip} Insight to spend</span>`:''}</h3><p class="dim">Insight comes with each level. Learn new abilities or raise known ones to rank II (level 3+) and III (level 6+).</p>${ab}
   <h3>Skills ${p.sp>0?`<span class="pts">${p.sp} points to spend</span>`:''}</h3><div class="skills">${sk}</div>
-  <h3>Attributes</h3><div class="stats6">${st}</div>${marks?'<h3>Marks</h3>'+marks:''}<h3>${RACES[p.race].n}</h3><p class="dim">${esc(RACES[p.race].perk)}</p>${bg?`<h3>Memories</h3><p class="dim">${esc(fl('draft_known')?bg.d+' — or so you were written to remember.':bg.d)}</p>`:''}`);
+  <h3>Attributes</h3><div class="stats6">${st}</div>${marks?'<h3>Marks</h3>'+marks:''}<h3>${RACES[p.race].n}</h3><p class="dim">${esc(RACES[p.race].perk)}</p>${bg?`<h3>Memories</h3><p class="dim">${esc(fl('draft_known')?bg.d+', or so you were written to remember.':bg.d)}</p>`:''}`);
   ART.portrait($('cport'),ART.playerPort(p))}
 let jTab='q';
 function openJournal(){const tabs=['q:Quests','f:Factions','c:Codex','b:Bestiary'].map(s=>{const [k,n]=s.split(':');return `<button data-jt="${k}" class="${jTab===k?'sel':''}">${n}</button>`}).join('');let h='';
@@ -838,13 +838,13 @@ function openJournal(){const tabs=['q:Quests','f:Factions','c:Codex','b:Bestiary
     h=(act.map(qh).join('')||'<p class="dim">Nothing pressing. Suspicious.</p>')+(done.length?'<h3 class="dim">Completed</h3>'+done.map(qh).join(''):'')}
   if(jTab==='f'){const F=[['ledger','The Ledger','Magistrate Thrane, the Ledger Hall'],['choir','The Hollow Choir','Deacon Vesk, the Choir chapel'],['unwritten','The Unwritten','Calla Ashgrave, the printshop on Brine Row']];
     const word=v=>v>=4?'devoted':v>=2?'trusting':v>=0?'neutral':v>=-2?'wary':'hostile';
-    h=F.map(([k,n,w])=>`<div class="rep"><span><b>${n}</b><br><small>${w}</small></span><i>${word(S.rep[k]||0)} (${(S.rep[k]||0)>=0?'+':''}${S.rep[k]||0})</i></div>`).join('')+`<p class="dim">What you do is remembered. Factions open doors — and close them.</p>`+(()=>{const fx=[];const r=REACT.r;if(r('ledger')>=3)fx.push('Tallymen will accept that your account is in good standing.');if(r('ledger')<=-3)fx.push('The Ledger has posted a notice about you in the market.');if(r('choir')>=3)fx.push('The drowned acolytes will let you pass in peace, if you ask.');if(r('unwritten')!==0)fx.push(r('unwritten')>0?'Quillon Brass gives you the Unwritten price.':'Quillon Brass charges you extra.');if(r('unwritten')>=3)fx.push('Quillon keeps a few things under the counter for you.');
+    h=F.map(([k,n,w])=>`<div class="rep"><span><b>${n}</b><br><small>${w}</small></span><i>${word(S.rep[k]||0)} (${(S.rep[k]||0)>=0?'+':''}${S.rep[k]||0})</i></div>`).join('')+`<p class="dim">What you do is remembered. Factions open doors, and close them.</p>`+(()=>{const fx=[];const r=REACT.r;if(r('ledger')>=3)fx.push('Tallymen will accept that your account is in good standing.');if(r('ledger')<=-3)fx.push('The Ledger has posted a notice about you in the market.');if(r('choir')>=3)fx.push('The drowned acolytes will let you pass in peace, if you ask.');if(r('unwritten')!==0)fx.push(r('unwritten')>0?'Quillon Brass gives you the Unwritten price.':'Quillon Brass charges you extra.');if(r('unwritten')>=3)fx.push('Quillon keeps a few things under the counter for you.');
       const ti=REACT.title();return (ti?`<h3>In the streets</h3><p>They call you <em>${esc(ti)}</em>.</p>`:'')+(fx.length?`<h3>What it means</h3><ul class="dim">${fx.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul>`:'')})()}
   if(jTab==='c')h=S.lore.map(k=>`<details><summary>${esc(LORE[k].n)}</summary><p>${esc(LORE[k].t)}</p></details>`).join('')||'<p class="dim">You know nothing yet. That is not unusual.</p>';
   if(jTab==='b')h=S.seenFoes.map(k=>{const f=FOES[k];return `<details><summary>${esc(f.n)}</summary><p>${esc(f.d)}</p><p class="stats">HP ${Math.round(f.hp*DF().hp)} · Armour ${f.ac} · Attack +${f.atk+DF().atk} · Damage ${f.dmg[0]}d${f.dmg[1]}${f.undead?' · undead':''}${f.rng?' · ranged':''}</p>${CB.known(k)&&CB.weakText(k)?`<p class="stats">${esc(CB.weakText(k))}</p>`:CB.WEAK[k]?'<p class="dim">Weaknesses unknown. Name it, or find out the hard way.</p>':''}</details>`}).join('')||'<p class="dim">You have met nothing hostile. Yet.</p>';
   panel('Journal',h,tabs)}
 function openMap(){const planes=(S.visited||[]).map(k=>`<div class="plane ${k===M.id?'here':''}"><b>${esc(PLANES[k].n)}</b><small>${esc(PLANES[k].p)}</small><p>${esc(PLANES[k].d)}</p></div>`).join('');
-  panel('Map',`<canvas id="mapc"></canvas><p class="dim">${esc(M.def.n)} — explored areas.${WORLD.sky()?` It is ${WORLD.clockName()}${({clear:'',mist:', misty',rain:', raining',storm:', storming',gale:', a gale blowing',pages:', and pages are falling'})[WORLD.weather().k]||''}.`:' No sky reaches here.'} The white dot is you; the square is your tracked goal; white squares are ways in and out.</p><div class="row">${guideBtns()}</div><h3>Planes visited</h3>${planes}`);
+  panel('Map',`<canvas id="mapc"></canvas><p class="dim">${esc(M.def.n)}, explored areas.${WORLD.sky()?` It is ${WORLD.clockName()}${({clear:'',mist:', misty',rain:', raining',storm:', storming',gale:', a gale blowing',pages:', and pages are falling'})[WORLD.weather().k]||''}.`:' No sky reaches here.'} The white dot is you; the square is your tracked goal; white squares are ways in and out.</p><div class="row">${guideBtns()}</div><h3>Planes visited</h3>${planes}`);
   const c=$('mapc'),sc=Math.max(3,Math.min(7,Math.floor(1100/(M.w+M.h)))),w=(M.w+M.h)*sc/2+8,h=(M.w+M.h)*sc/4+8;c.width=w*2;c.height=h*2;const g=c.getContext('2d');g.scale(2,2);
   const pt=(x,y)=>[(x-y)*sc/2+M.h*sc/2+4,(x+y)*sc/4+4];
   for(let y=0;y<M.h;y++)for(let x=0;x<M.w;x++){if(!M.seen[y*M.w+x])continue;const t=M.t[y*M.w+x];if(t.void)continue;const [sx,sy]=pt(x,y);
@@ -855,7 +855,7 @@ function openMap(){const planes=(S.visited||[]).map(k=>`<div class="plane ${k===
 let shopWho='quillon';
 function openShop(who){shopWho=who||shopWho;const list=(SHOP[shopWho]||SHOP.quillon).concat(REACT.extraStock(shopWho));const buy=list.filter((v,i,a)=>a.indexOf(v)===i&&ITEMS[v]).map(i=>{const it=ITEMS[i],pr=REACT.price(it,shopWho);return `<button class="item" data-buy="${i}" ${S.chits<pr?'disabled':''}><span>${esc(it.n)}</span><small>${pr} chits</small></button>`}).join('');
   const sell=S.inv.map((x,k)=>{const it=ITEMS[x.id];if(!it.v||it.slot==='key')return '';return `<button class="item" data-sell="${k}"><span>${esc(it.n)}${x.q>1?' ×'+x.q:''}</span><small>sell ${Math.ceil(it.v/2)}</small></button>`}).join('');
-  panel(shopWho==='oddny'?'The Second Wind — Bar':'Quillon Brass — Unlikely Things',`<p class="dim">You have ${S.chits} chits.${REACT.priceNote(shopWho)}</p><h3>Buy</h3><div class="inv">${buy}</div><h3>Sell</h3><div class="inv">${sell||'<p class="dim">Nothing worth selling.</p>'}</div>`)}
+  panel(shopWho==='oddny'?'The Second Wind: Bar':'Quillon Brass: Unlikely Things',`<p class="dim">You have ${S.chits} chits.${REACT.priceNote(shopWho)}</p><h3>Buy</h3><div class="inv">${buy}</div><h3>Sell</h3><div class="inv">${sell||'<p class="dim">Nothing worth selling.</p>'}</div>`)}
 function openRest(e){if(S.combat)return;MODE='panel';S.rest={map:M.id,x:PL.x,y:PL.y};S.atShrine=1;
   panel(e.n||'Shrine',`<p><em>You sit by the small flame. The wind drops. For a while nothing wants anything from you.</em></p><div class="row"><button data-act="rest">Rest (restore HP & Will, clear Entropy, save)</button></div><p class="dim">If you come apart, you will be rewritten here.</p>`)}
 function doRest(){S.pc.hp=maxHP();S.pc.will=maxWill();S.ent=0;S.pc.tmp={};PL.st={};PL.sv={};saveSlot('auto');sfx('rest');closePanel();toast('You rest. Saved.');hud();
@@ -915,10 +915,10 @@ function pages(list,done){MODE='pages';const el=$('pages');el.hidden=false;let i
   const show=()=>{el.innerHTML=`<div class="pg">${fmt(list[i])}<small>Tap to continue</small></div>`;requestAnimationFrame(()=>el.firstChild.classList.add('in'))};show();
   el.onclick=()=>{sfx('page');i++;if(i>=list.length){el.hidden=true;el.onclick=null;done&&done()}else show()}}
 function showEnding(k){S.ended=1;MODE='pages';sfx('end');music('ending');
-  if(k==='erased'){pages([`*The last time you come apart, nothing writes you again.*`,`*In the Ossuary yard, the stone that said ${S.pc.name.toUpperCase()} — DIED TOMORROW is, in the morning, simply correct.*`,`**THE END** — Coherence lost.`],toTitle);return}
+  if(k==='erased'){pages([`*The last time you come apart, nothing writes you again.*`,`*In the Ossuary yard, the stone that said ${S.pc.name.toUpperCase()} DIED TOMORROW is, in the morning, simply correct.*`,`**THE END**. Coherence lost.`],toTitle);return}
   const E=ENDINGS[k],epi=typeof buildEpilogue==='function'?buildEpilogue(k):[];
   try{const m=saveMeta();delete m.auto;localStorage.setItem(SK+'meta',JSON.stringify(m));localStorage.removeItem(SK+'slotauto')}catch(e){}
-  pages([...E.t,...(epi.length?epi:['*The city goes on, as cities do.*']),`**${E.n}**\n\n*${S.pc.name}, ${RACES[S.pc.race].n} ${CLASSES[S.pc.cls].n}, level ${S.pc.lvl} — ${DIFF[S.diff].n}.*\n\nThank you for playing Saltmarrow.`],toTitle)}
+  pages([...E.t,...(epi.length?epi:['*The city goes on, as cities do.*']),`**${E.n}**\n\n*${S.pc.name}, ${RACES[S.pc.race].n} ${CLASSES[S.pc.cls].n}, level ${S.pc.lvl}, ${DIFF[S.diff].n}.*\n\nThank you for playing Saltmarrow.`],toTitle)}
 function toTitle(){S=null;M=null;PL=null;MODE='title';$('hud').hidden=true;$('bar').hidden=true;$('cbar').hidden=true;$('panel').hidden=true;$('track').hidden=true;MINI.hidden=true;showTitle()}
 
 // ---------- title ----------
@@ -942,7 +942,7 @@ function renderCC(){const el=$('cc'),s=CC.step;el.hidden=false;let h=`<div class
     <div class="desc"><p>${esc(RACES[CC.race].d)}</p><p class="stats">${Object.entries(RACES[CC.race].mods).map(([k,v])=>STATN[k]+' '+(v>0?'+':'')+v).join(' · ')||'No attribute changes'}${RACES[CC.race].ac?' · +2 armour':''}</p><p class="dim">${esc(RACES[CC.race].perk)}</p></div>`;
   if(s===2){const c=CLASSES[CC.cls];h+=`<h2>Choose your calling</h2><div class="choices">${Object.entries(CLASSES).map(([k,c])=>`<button data-cc-cls="${k}" class="${CC.cls===k?'sel':''}">${c.n}</button>`).join('')}</div>
     <div class="desc"><p>${esc(c.d)}</p><p class="dim">${esc(c.tip)}</p><p class="stats">Hit die d${c.hd} · Prime: ${STATN[c.prime]} · Skills: ${c.sk.map(x=>SKILLS[x].n).join(', ')}</p>
-    ${c.ab.map(a=>`<p><b>${esc(ABIL[a].n)}</b>${c.start.includes(a)?' <small>(known)</small>':' <small>(learnable from level '+ABIL[a].lvl+')</small>'} — ${esc(ABIL[a].d(1))}</p>`).join('')}</div>`}
+    ${c.ab.map(a=>`<p><b>${esc(ABIL[a].n)}</b>${c.start.includes(a)?' <small>(known)</small>':' <small>(learnable from level '+ABIL[a].lvl+')</small>'}: ${esc(ABIL[a].d(1))}</p>`).join('')}</div>`}
   if(s===3){const b=BACKGROUNDS[CC.bg];h+=`<h2>What do you remember?</h2><p class="dim">Your past. Or the past you were given.</p><div class="choices">${Object.entries(BACKGROUNDS).map(([k,b])=>`<button data-cc-bg="${k}" class="${CC.bg===k?'sel':''}">${b.n}</button>`).join('')}</div>
     <div class="desc"><p>${esc(b.d)}</p><p class="stats">${Object.entries(b.sk).map(([k,v])=>SKILLS[k].n+' +'+v).join(' · ')}${b.item?' · starts with '+ITEMS[b.item].n:''}${b.chits?' · +'+b.chits+' chits':''}</p><p class="dim">Some people will recognise what you were. Some doors open for it.</p></div>`}
   if(s===4){const tot=STATS.reduce((a,k)=>a+CC.base[k],0);h+=`<h2>Roll your abilities</h2><p class="dim">Roll as often as you like. Move points between attributes with − and +. Race modifiers are included in the final column. ${esc(CLASSES[CC.cls].n)}s rely on ${STATN[CLASSES[CC.cls].prime]}.</p>
@@ -974,7 +974,7 @@ function startGame(){const c=CLASSES[CC.cls],base={};for(const k of STATS)base[k
   if(bg.item){const it=ITEMS[bg.item];if(it.slot==='trinket')S.eq.t1=bg.item;else S.inv.push({id:bg.item,q:1})}
   S.inv.push({id:'letter',q:1});S.pc.hp=maxHP();S.pc.will=maxWill();
   $('cc').hidden=true;$('title').hidden=true;CC=null;
-  pages([`*For three years you have dreamt of a city inside the ribs of a god.*\n\n*Every night the same: white arches over black roofs, lamps that whisper, and a voice under water saying your name — backwards, patiently, as if teaching it to you.*`,
+  pages([`*For three years you have dreamt of a city inside the ribs of a god.*\n\n*Every night the same: white arches over black roofs, lamps that whisper, and a voice under water saying your name, backwards, patiently, as if teaching it to you.*`,
     `*You remember your life before the dream, clearly. ${esc(bg.d.split('.')[0])}. You remember it the way you remember a painting.*`,
     `*Then the letter came. No sender. Grey ink.*\n\n**"Come to the Ossuary of the Ribs. Your stone is ready."**`,
     `*You sold what you owned for passage. Now the ferry bumps against the dock of Saltmarrow. The wind smells of salt and old candles, and far above you, pale as moons, the ribs of Aum the Drowned curve across the sky.*`,

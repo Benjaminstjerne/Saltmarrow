@@ -33,10 +33,10 @@ REACT.FACTION={
     lo:["That's the one. Don't make eye contact. It's on file.","You are in arrears, you know. With interest.","The Tallymen have your name. Underlined. Twice."]},
   choir:{hi:["Sleep well, sibling. The sea is over you.","The Deacon says you will drown beautifully. It's a compliment.","We sang for you last night. You didn't hear. That's how it should be."],
     lo:["You woke the drowned. You will not be sung for.","The Choir does not forget a wrong note.","Go away. The sea is listening."]},
-  unwritten:{hi:["Psst — the cat's still out of the bag. Thanks to you.","Calla says you're an improvisation. Highest praise.","We wrote your name on the Ledger door. Upside down. In soup."],
+  unwritten:{hi:["Psst, the cat's still out of the bag. Thanks to you.","Calla says you're an improvisation. Highest praise.","We wrote your name on the Ledger door. Upside down. In soup."],
     lo:["You're a full stop, friend. We don't like full stops.","The Unwritten don't owe you a word.","Don't heckle us. We heckle."]}};
 REACT.GREET={hi:["You're {name}, aren't you? The one everyone's talking about.","{Name}! Mind if I shake your hand? I'll wash it after. Kidding.","My kids play at being you now."],
-  dread:["Please — I haven't done anything.","*steps out of your way without looking at you*","You're the one with the blade. Aren't you."]};
+  dread:["Please, I haven't done anything.","*steps out of your way without looking at you*","You're the one with the blade. Aren't you."]};
 const FK_F={ledger:'ledger',choir:'choir',drowned:'choir',unwritten:'unwritten'};
 REACT.bark=e=>{const fk=e.def&&e.def.fk;if(fk==='forgotten'||fk==='drowned')return null;const pool=[];
   const f=FK_F[fk];if(f){const r=REACT.r(f);if(r>=3)pool.push(...REACT.FACTION[f].hi);else if(r<=-2)pool.push(...REACT.FACTION[f].lo)}
@@ -61,10 +61,10 @@ DLG.r_tobin={start:{t:`*Tobin is out on the steps with a ball made of knotted ne
 
 "Watch!" *He throws. He catches.* "Mum says I'm not to be a nuisance to you. Am I being a nuisance?" *He throws.* "I'm going to be a fisherman. Or a god. Haven't decided."`,o:[{t:`*Catch the ball when he throws it to you.*`,go:'catch'},{t:`*Leave him to it.*`,go:'END'}]},
   catch:{t:`*You catch it. He whoops as though you had done a miracle, which, you suppose, is fair.*`,xp:10,o:[{t:`*Throw it back.*`,go:'END'}]}};
-DLG.r_gravecandles={start:{t:`*Someone has lit candles on every grave in the row. The names on the stones are back — grey and faint, as if written in ash, but there. A child is tracing one with her finger, reading it out loud, very slowly.*`,o:[{t:`*Read one of the names with her.*`,xp:10,go:'END'},{t:`*Leave them to it.*`,go:'END'}]}};
+DLG.r_gravecandles={start:{t:`*Someone has lit candles on every grave in the row. The names on the stones are back: grey and faint, as if written in ash, but there. A child is tracing one with her finger, reading it out loud, very slowly.*`,o:[{t:`*Read one of the names with her.*`,xp:10,go:'END'},{t:`*Leave them to it.*`,go:'END'}]}};
 DLG.r_wanted={start:{t:()=>`*A notice nailed to the post, in the Ledger's careful hand:*
 
-**ARREARS — NOTICE OF INTEREST**
+**ARREARS: NOTICE OF INTEREST**
 *The party known as ${S.pc.name} is hereby informed that their account is IN DEFAULT. Interest accrues by the hour. Settlement is expected. Settlement is always expected.*
 
 *Someone has drawn a small, rude moth in the corner.*`,o:[{t:`*Tear it down.*`,do:()=>{hideEnt('r_wanted');rep('unwritten',1)},go:'END'},{t:`*Leave it.*`,go:'END'}]}};
@@ -73,7 +73,7 @@ DLG.r_scrawl={start:{t:()=>`*Fresh chalk on the old wall, big letters, very plea
 **${S.pc.name.toUpperCase()} WAS HERE. ${S.pc.name.toUpperCase()} IS STILL HERE. THE LEDGER CAN'T COUNT TO ${S.pc.name.toUpperCase()}.**
 
 *Underneath, smaller: "meeting thursday, bring soup".*`,o:[{t:`*Add a flourish.*`,xp:10,go:'END'},{t:`*Leave it.*`,go:'END'}]}};
-DLG.r_toast={start:{t:()=>{const L=[];if(fl('watcher_dead'))L.push('THE EYE — CLOSED');if(fl('salt_peace'))L.push('THE SALT-DEAD — SLEEPING');if(qs('kesh')===100)L.push('KESH\'S BOY — WELL');if(qs('ink')===100)L.push('THE NAMES — BACK');if(fl('nobody_peace'))L.push('THE KNIGHT — AT REST');if(fl('sgt_home'))L.push('THE SERGEANT — HOME');
+DLG.r_toast={start:{t:()=>{const L=[];if(fl('watcher_dead'))L.push('THE EYE: CLOSED');if(fl('salt_peace'))L.push('THE SALT-DEAD: SLEEPING');if(qs('kesh')===100)L.push('KESH\'S BOY: WELL');if(qs('ink')===100)L.push('THE NAMES: BACK');if(fl('nobody_peace'))L.push('THE KNIGHT: AT REST');if(fl('sgt_home'))L.push('THE SERGEANT: HOME');
   return `*A board outside the Second Wind, chalked in Oddny's square hand:*
 
 **TONIGHT'S TOASTS**
@@ -83,7 +83,7 @@ ${L.map(s=>'*'+s+'*').join('\n')}
 DLG.r_browoffer={start:{t:()=>`*At the foot of the Brow, where the eye used to look down, someone has left offerings: stubs of candle, a fish-hook, a child's drawing of a big eye with an X through it. And a shell with a name scratched on it.*
 
 *The name is yours. Spelled slightly wrong.*`,o:[{t:`*Leave them be.*`,xp:10,go:'END'}]}};
-DLG.r_lance={start:{t:`*Sir Nobody's lance stands planted in the shallows where he fought, pennant hanging limp. Something has been written on the pennant since — in the Hush's own fading ink — and it is slowly becoming more legible every day.*
+DLG.r_lance={start:{t:`*Sir Nobody's lance stands planted in the shallows where he fought, pennant hanging limp. Something has been written on the pennant since, in the Hush's own fading ink, and it is slowly becoming more legible every day.*
 
 *It is the beginning of a story.*`,o:[{t:`*Read what there is of it.*`,xp:10,go:'END'},{t:`*Leave it.*`,go:'END'}]}};
 DLG.r_sleepers={start:{t:`*Three of the salt-dead lie curled together against the crystal, breathing in long, slow, salt-crackling breaths. One of them has its thumb in its mouth. None of them wake as you pass.*`,o:[{t:`*Tread softly.*`,go:'END'}]}};
