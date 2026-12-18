@@ -40,4 +40,15 @@ On iPhone, use Share → Add to Home Screen for full screen.
 - `js/dlg_city.js`: city characters, factions and city side quests
 - `js/dlg_deep.js`: the catacombs and the Hush
 - `js/dlg_shore.js`: the Skull-Shore, the four ways in, faction endings and epilogues
+- `js/splat.js`: a small software renderer for the large set pieces
+- `js/big.js`: set pieces (ships, the wreck, the Rift, the Brow, the leviathan, tentacles)
+- `js/props2.js`, `js/props3.js`: prop variety for the harbour, the shore, the Hush, the catacombs and the Choir
+- `js/design.js`, `js/landmarks.js`, `js/clarity.js`: signature details, the story's landmarks, legible objects
+- `js/minigame.js`: the stare, echo and higher-or-lower games
+- `js/combat.js`: enemy intents, guards, weaknesses, combos, boss phases
+- `js/dlg_parley.js`: parley, the ways out of a fight
+- `js/reactions.js`: reputation, news and a world that remembers
+- `js/content.js`: side content, puzzles and tavern games
+- `js/world.js`: day and night, weather, birds and small lives
+- `js/edges.js`: the smoothed edges of each map
 - `js/game.js`: the engine (rendering, lighting, movement, combat, dialogue, UI, saves)

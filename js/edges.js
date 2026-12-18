@@ -1,4 +1,4 @@
-// ---------------------------------------------------------------- the edge of the world, drawn as one line
+// ===== EDGES: the edge of the world, drawn as one line =====
 // The ground ends tile by tile, so its front lip is a staircase of 16px faces. Here the lip of every map is
 // traced into chains, single-tile dents are filled, corners are rounded and the whole line is given a slow,
 // uneven wander. Each face then draws its cliff / fall / mist from that smoothed line instead of the tile edge.

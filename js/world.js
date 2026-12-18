@@ -91,7 +91,6 @@ WORLD._bl={};WORLD.blob=(k,v)=>{const key=k+v;if(WORLD._bl[key])return WORLD._bl
 // lightning: drawn after the light pass, over everything
 WORLD.drawFlash=()=>{if(WORLD.flash>0){cx.fillStyle=`rgba(255,255,255,${Math.min(0.55,WORLD.flash).toFixed(3)})`;cx.fillRect(0,0,W,H)}};
 // ---- small lives: gulls, crows, crabs, rats, cats, moths, fish ----
-const CRIT={gull:{h:10},crow:{h:9},crab:{h:3},rat:{h:3},cat:{h:7},moth:{h:0},fish:{h:0},bat:{h:0}};
 WORLD.critKinds=()=>{const T0=WORLD.time(),id=M.id,day=T0.dl>0.25,nt=T0.dl<0.15,out=[];
   if(id==='shore'){if(day){out.push(['gull',['sand','wetsand','bone','deck'],5]);out.push(['crab',['wetsand','sand'],3])}else out.push(['crab',['wetsand'],4]);out.push(['fish',['water'],2])}
   if(id==='saltmarrow'){if(day)out.push(['gull',['plank','cobble','deck'],4]);if(!day)out.push(['rat',['cobble','ash','dirt'],4]);out.push(['cat',['cobble','plank'],1]);out.push(['fish',['water'],2])}

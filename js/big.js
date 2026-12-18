@@ -27,6 +27,14 @@ function bigGet(o,part,t){// cached canvas for a piece part (live pieces redraw 
     c=K.make(o,part,t);c._f=f;return ART.put(key,c)}
   return ART.cache[key]||ART.put(key,K.make(o,part,0))}
 
+// build every set piece of the map just entered, one part at a time, while the title banner is up,
+// so nothing has to be built mid-walk when it first comes into view
+function bigWarm(){if(!M)return;const id=M.id,q=[];
+  for(const o of M.def.big||[]){const K=BIG[o.k];if(!K||K.live)continue;
+    for(const pp of K.parts(o)){if(K.anim)for(let f=0;f<K.anim.n;f++)q.push([o,pp.part,f/K.anim.fps]);else q.push([o,pp.part,0])}}
+  const step=()=>{if(!M||M.id!==id||!q.length)return;const [o,part,t]=q.shift();try{bigGet(o,part,t)}catch(e){}setTimeout(step,12)};
+  setTimeout(step,30)}
+
 // ---------------------------------------------------------------- SHIPS
 // A hull is modelled as a real surface: stations along the keel, each a U-shaped section,
 // planked, waled and pierced with gunports. The same builder serves the moored ships and the wreck.
@@ -418,12 +426,17 @@ BIG.heart={anim:{n:8,fps:7},
 BIG.tentacle={anim:{n:10,fps:6},
   parts(o){return [{part:0,blk:[[o.x,o.y]]}]},
   make(o,part,f){f=Math.floor(f||0);const sc=(o.s||1),ph=f/10*Math.PI*2,sd=(o.seed||0);
-    return splatCanvas(256,440,128,330,S=>{S.ground=false;
+    return splatCanvas(256,440,128,330,S=>{S.ground=true;
       const N=70,pts=[];let x=0.5,y=0.5;for(let i=0;i<=N;i++){const s=i/N;
         const bend=Math.sin(ph+s*4.5+sd)*0.035*s+Math.sin(ph*2-s*7+sd)*0.012;x+=bend*1.4+0.006*Math.cos(sd);y+=bend*0.5-0.004;
-        const curl=s>0.7?Math.pow((s-0.7)/0.3,1.5):0;const z=(-120+s*250)*sc-curl*curl*70*sc;
-        pts.push([x+curl*0.5*Math.cos(ph*0.5+sd),y-curl*0.35,z,Math.max(1,(11*Math.pow(1-s,0.9)+1.2)*sc)])}
+        const curl=s>0.7?Math.pow((s-0.7)/0.3,1.5):0;const z=(-6+s*140)*sc-curl*curl*42*sc;
+        const flare=1+1.1*Math.exp(-s*16);/* it widens into the floor like a root */
+        pts.push([x+curl*0.5*Math.cos(ph*0.5+sd),y-curl*0.35,z,Math.max(1,(7.5*Math.pow(1-s,0.9)+1.2)*sc*flare)])}
       S.limb(pts,MAT.gut,{id:1});
+      /* where it breaks through: a swollen collar of flesh, the floor torn up and pushed aside */
+      for(let k=0;k<14;k++){const a=k/14*Math.PI*2+sd,R=(0.62+0.18*Math.sin(k*2.3+sd))*sc,r=(6+3*Math.abs(Math.sin(k*1.7+sd)))*sc*(1+0.05*Math.sin(ph+k));
+        S.sphere(0.5+Math.cos(a)*R,0.5+Math.sin(a)*R,0,r,MAT.gut,{id:200+k,sq:0.55,rough:0.35,seed:k+sd})}
+      for(let k=0;k<9;k++){const a=k/9*Math.PI*2+sd*1.3+0.4,R=(1.15+0.3*Math.sin(k*3.1+sd))*sc;S.sphere(0.5+Math.cos(a)*R,0.5+Math.sin(a)*R,0,(2+2.2*Math.abs(Math.cos(k*2.1+sd)))*sc,MAT.rock,{id:220+k,sq:0.6,rough:0.8,seed:k*3+sd})}
       // suckers along the inner curve
       for(let i=4;i<N-2;i+=2){const p=pts[i],r=p[3];S.sphere(p[0]+r/22*0.35,p[1]+r/22*0.75,p[2]-r*0.15,Math.max(1,r*0.32),MAT.ivory,{id:2+i})}
     })}

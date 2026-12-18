@@ -1,4 +1,4 @@
-// ===== SALTMARROW engine v2 =====
+// ===== ENGINE: rendering, lighting, movement, combat, dialogue, UI, saves =====
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S=null, M=null, PL=null, MODE='title';
@@ -500,7 +500,7 @@ function enterMap(id,atId){M=buildMap(id);S.map=id;refreshConds();let x,y;
   if(atId==='@'||!atId){x=S.px;y=S.py}else{const a=M.ents.find(e=>e.id===atId)||MAPS[id].ents.find(d=>d.id===atId);if(a){[x,y]=freeNear(a.x,a.y)}}
   if(x!=null&&blocked(x,y)&&!(PL&&PL.x===x&&PL.y===y)){for(let r=1;r<8&&blocked(x,y);r++){const f=freeNear(x,y);if(!blocked(f[0],f[1])){[x,y]=f;break}}}// save made before a map changed shape
   if(x==null||blocked(x,y)&&!(PL&&PL.x===x&&PL.y===y)){if(M.start){[x,y]=[M.start.x,M.start.y]}else{const p=M.ents.find(e=>e.kind==='portal');[x,y]=p?freeNear(p.x,p.y):[1,1]}}
-  PL=null;placePlayer(x,y);spawnParts();S.combat=null;FX.length=0;bubbles.length=0;onEnterMap(id);hud();music(M.def.music);updateTrack()}
+  PL=null;placePlayer(x,y);spawnParts();S.combat=null;FX.length=0;bubbles.length=0;onEnterMap(id);hud();music(M.def.music);updateTrack();bigWarm()}
 function freeNear(x,y){for(let r=1;r<5;r++)for(const [dx,dy] of [[0,1],[1,0],[1,1],[-1,1],[1,-1],[0,-1],[-1,0],[-1,-1]]){const nx=x+dx*r,ny=y+dy*r;if(!blocked(nx,ny))return [nx,ny]}return [x,y]}
 function onEnterMap(id){if(!S.visited)S.visited=[];const first=!S.visited.includes(id);if(first)S.visited.push(id);
   if(first){if(id==='hush'){sq('main',45);lore('hush');banter("Oh. Oh, it's grey. Everything's grey. I'd write a poem about it but I think it's already been forgotten.")}

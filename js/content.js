@@ -1,13 +1,22 @@
-// ===== NEW CONTENT (phase 3): a murder at the well, a breath in a jar, two puzzles, games in taverns and on piers, drowned coins, secrets =====
-// Additive only: new quests, items, entities (new ids), dialogues and lore. Nothing existing is changed.
+// ===== SIDE CONTENT: a murder at the well, a breath in a jar, two puzzles, games in taverns and on piers, drowned coins, secrets =====
+// Quests, items, entities, dialogues and lore that hang off the main story. Every entity has its own id, so saves stay valid.
 
 // ---------------- minigames: the Ninefold Seal, fishing, knucklebones ----------------
 (function(){const {plate,open,finish,say,loop,dith,at,note,thud,scrape,vn,H_,snd}=MG._h;
 // ---- LIGHTS: nine skulls; waking one wakes its neighbours ----
 MG.kinds.lights=o=>{const P=plate(100,100),g=P.g;let st=[1,1,1,1,1,1,1,1,1],moves=0,fl_=new Array(9).fill(0),won=false;
-  const press=i=>{const x=i%3,y=(i/3)|0;for(const [dx,dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>2||Y>2)continue;st[Y*3+X]^=1;fl_[Y*3+X]=1}};
-  do{st=[1,1,1,1,1,1,1,1,1];for(let k=0;k<5+((Math.random()*3)|0);k++)press((Math.random()*9)|0)}while(st.every(v=>v));fl_.fill(0);
-  open(o.title||'The Ninefold Seal',P);say(o.text||'Wake each sleeper. But every skull you wake wakes its neighbours too.','MOVES 0');
+  /* the seal follows the difficulty: how far it is scrambled, how many moves the candles allow, and on Godlike a skull wakes its corners too */
+  const dc=(S&&DF().dc)||0,king=dc>=2,NB=king?[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]:[[0,0],[1,0],[-1,0],[0,1],[0,-1]];
+  const mask=i=>{let m=0;const x=i%3,y=(i/3)|0;for(const [dx,dy] of NB){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<3&&Y<3)m|=1<<(Y*3+X)}return m};
+  const M9=[...Array(9)].map((_,i)=>mask(i)),bits=v=>{let n=0;while(v){n+=v&1;v>>=1}return n};
+  const press=i=>{for(let k=0;k<9;k++)if(M9[i]>>k&1){st[k]^=1;fl_[k]=1}};
+  /* fewest presses that wake every skull from a given state (the set of dark skulls) */
+  const best=dark=>{let b=99;for(let s=0;s<512;s++){let m=0;for(let i=0;i<9;i++)if(s>>i&1)m^=M9[i];if(m===dark)b=Math.min(b,bits(s))}return b};
+  const want=dc<=-3?[2,3]:dc<=0?[5,6]:dc===1?[6,7]:[5,7],slack=dc<=-3?99:dc<=0?4:2;let opt=0;
+  for(let tries=0;tries<400;tries++){const s=(Math.random()*512)|0;let m=0;for(let i=0;i<9;i++)if(s>>i&1)m^=M9[i];if(!m)continue;const b=best(m);if(b>=want[0]&&b<=want[1]){opt=b;st=[...Array(9)].map((_,k)=>m>>k&1?0:1);break}}
+  if(!opt){st=[0,1,0,1,1,1,0,1,0];opt=best(0b101000101)}
+  const limit=slack>50?0:opt+slack,ml=()=>'MOVES '+moves+(limit?' / '+limit:'');fl_.fill(0);
+  open(o.title||'The Ninefold Seal',P);say(o.text||(king?'Wake each sleeper. Every skull you wake wakes every skull that touches it, corners too.':'Wake each sleeper. But every skull you wake wakes its neighbours too.')+(limit?' The candles will only take '+limit+' lightings.':''),ml());
   const wall=new Float32Array(100*100);for(let y=0;y<100;y++)for(let x=0;x<100;x++){const row=(y/12)|0,off=row%2?6:0,m=(y%12===0)||((x+off)%16===0);wall[y*100+x]=m?10:22+vn(x/5,y/4,2)*20+H_(x,y,3)*6}
   const id=g.createImageData(100,100),d=id.data;
   loop((dt,t)=>{for(let i=0;i<9;i++)fl_[i]=Math.max(0,fl_[i]-dt*3);
@@ -24,8 +33,9 @@ MG.kinds.lights=o=>{const P=plate(100,100),g=P.g;let st=[1,1,1,1,1,1,1,1,1],move
         v+=fl_[k]*60}
       const j=(y*100+x)*4;d[j]=d[j+1]=d[j+2]=Math.max(0,Math.min(255,v));d[j+3]=255}
     g.putImageData(id,0,0);dith(P)});
-  P.c.onpointerdown=e=>{e.preventDefault();if(won||root_())return;const [px,py]=at(P,e);const ci=Math.floor((px-5)/31),cj=Math.floor((py-5)/31);if(ci<0||cj<0||ci>2||cj>2)return;press(cj*3+ci);moves++;scrape();note(220+st.filter(v=>v).length*40);say(null,'MOVES '+moves);
-    if(st.every(v=>v)){won=true;say(o.win||'All nine are awake. Something behind the wall unlatches.');finish(true)}}};
+  P.c.onpointerdown=e=>{e.preventDefault();if(won||root_())return;const [px,py]=at(P,e);const ci=Math.floor((px-5)/31),cj=Math.floor((py-5)/31);if(ci<0||cj<0||ci>2||cj>2)return;press(cj*3+ci);moves++;scrape();note(220+st.filter(v=>v).length*40);say(null,ml());
+    if(st.every(v=>v)){won=true;say(o.win||'All nine are awake. Something behind the wall unlatches.');finish(true)}
+    else if(limit&&moves>=limit){won=true;thud();say('The candles gutter out, all at once. The skulls close their eyes. You may try again.');finish(false)}}};
 const root_=()=>!document.getElementById('mg')||document.getElementById('mg')._end;
 // ---- FISH: watch the float; ignore nibbles; strike on the bite ----
 MG.kinds.fish=o=>{const P=plate(128,72),g=P.g;let T0=0,phase='wait',nextEv=2+Math.random()*3,dip=0,bite=0,done_=false,ring=0,nibs=0;
@@ -283,21 +293,24 @@ DLG.c_seal={entry:()=>fl('seal_open')?'open_':'start',
 *Behind the wall, faintly, you can hear something waiting to be found.*`,
   o:[{t:`*Light the candles.*`,do:()=>setTimeout(()=>MG.play('lights',{},ok=>{if(ok){sf('seal_open');give('ninering');xp(150);lore('ossuary');setTimeout(()=>{openDlg('c_seal',M.ents.find(e=>e.id==='nineseal'));showNode('won')},900)}}),80),go:'END'},{t:`*Leave it.*`,go:'END'}]},
  won:{t:`*With the last candle, all nine skulls are awake. There is a click behind the wall, and the central skull's jaw drops open. Inside, on a tongue of yellowed bone, lies a ring of nine tiny skulls — each one, you notice, with its eyes open.*`,o:[{t:`*Take the ring.*`,go:'END'}]}};
+/* the orrery's verse: on Novice the answer is simply the one left out; above that every constellation is named
+   and the answer is the one nothing in the verse points at; on Hard and Godlike a sixth constellation joins in */
+const ORRERY_VERSE=()=>{const dc=DF().dc;
+  if(dc<0)return `**THE FISH SWIMS WEST OF THE LAMP.**\n**THE LAMP HANGS OVER THE HOOK.**\n**THE HOOK IS CAUGHT IN THE EYE.**\n**TURN TO THE ONE THE OTHERS FORGOT.**`;
+  if(dc===0)return `**THE LAMP HANGS OVER THE HOOK.**\n**THE HAND HOLDS UP THE LAMP.**\n**THE FISH SWIMS INTO THE EYE.**\n**THE HOOK IS CAUGHT IN THE FISH.**\n**THE EYE WATCHES THE LAMP.**\n**TURN TO THE ONE THAT NOTHING POINTS AT.**`;
+  return `**THE EYE WATCHES THE CROWN.**\n**THE HOOK IS CAUGHT IN THE FISH.**\n**THE CROWN SITS ON THE LAMP.**\n**THE HAND HOLDS UP THE HOOK.**\n**THE LAMP HANGS OVER THE EYE.**\n**THE FISH SWIMS UNDER THE CROWN.**\n**THE EYE ONCE FED THE HAND — OR SO THE HAND SAYS; THE HAND LIES.**\n**TURN TO THE ONE THAT NOTHING POINTS AT.**`};
 DLG.c_orrery={entry:()=>fl('orrery_open')?'open_':'start',
  open_:{t:`*The Drowned Orrery's disc stands turned to the Hand. Even by day, faint lines of stars glimmer in it now.*`,o:[{t:`*Leave.*`,go:'END'}]},
- start:{t:()=>WORLD.time().night?`*At night the great stone disc is alive with pale points of light — five constellations drawn in drowned silver, and a ring you can turn by hand. Around the rim, a verse is cut:*
+ start:{t:()=>WORLD.time().night?`*At night the great stone disc is alive with pale points of light — ${DF().dc>=1?'six':'five'} constellations drawn in drowned silver, and a ring you can turn by hand. Around the rim, a verse is cut:*
 
-**THE FISH SWIMS WEST OF THE LAMP.**
-**THE LAMP HANGS OVER THE HOOK.**
-**THE HOOK IS CAUGHT IN THE EYE.**
-**TURN TO THE ONE THE OTHERS FORGOT.**`:`*A tall disc of sea-worn stone, carved with five sets of tiny holes. In daylight it is just stone. Barnacles have grown in some of the holes.*
+${ORRERY_VERSE()}`:`*A tall disc of sea-worn stone, carved with five sets of tiny holes. In daylight it is just stone. Barnacles have grown in some of the holes.*
 
 *There is a ring around the rim that might turn — but whatever it is meant to show, it does not show it by day.*`,
   on:()=>lore('orrery'),
   o:[{t:`*Turn the ring to the Fish.*`,if:()=>WORLD.time().night,go:'wrong'},{t:`*Turn it to the Lamp.*`,if:()=>WORLD.time().night,go:'wrong'},{t:`*Turn it to the Hook.*`,if:()=>WORLD.time().night,go:'wrong'},
-     {t:`*Turn it to the Eye.*`,if:()=>WORLD.time().night,go:'wrong'},{t:`*Turn it to the Hand.*`,if:()=>WORLD.time().night,go:'right'},{t:`*Come back after dark.*`,if:()=>!WORLD.time().night,go:'END'},{t:`*Leave.*`,go:'END'}]},
+     {t:`*Turn it to the Eye.*`,if:()=>WORLD.time().night,go:'wrong'},{t:`*Turn it to the Crown.*`,if:()=>WORLD.time().night&&DF().dc>=1,go:'wrong'},{t:`*Turn it to the Hand.*`,if:()=>WORLD.time().night,go:'right'},{t:`*Come back after dark.*`,if:()=>!WORLD.time().night,go:'END'},{t:`*Leave.*`,go:'END'}]},
  wrong:{t:`*The ring grinds round. The stars on the disc dim, one by one, as if embarrassed for you, then brighten again.*`,o:[{t:`*Try again.*`,go:'start'},{t:`*Leave.*`,go:'END'}]},
- right:{t:`*You turn the ring to a constellation none of the verse mentions — five stars in the shape of an open hand. The disc shudders. All the other stars go out, and the Hand burns white, pointing up the beach at the dark shape of the god's Brow.*
+ right:{t:`*You turn the ring to the one constellation nothing in the verse points at — five stars in the shape of an open hand. The disc shudders. All the other stars go out, and the Hand burns white, pointing up the beach at the dark shape of the god's Brow.*
 
 *A drawer slides out of the stone at knee height. In it, wrapped in oilcloth, a lens of smoky crystal.*`,on:()=>{sf('orrery_open');give('starlens')},xp:200,o:[{t:`*Take the lens.*`,go:'END'}]}};
 

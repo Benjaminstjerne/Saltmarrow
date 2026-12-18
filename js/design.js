@@ -1,4 +1,4 @@
-// ===== DESIGN PASS: things the words promise, made to stand on the map =====
+// ===== SIGNATURE DETAILS: things the words promise, made to stand on the map =====
 // The Second Wind's bar is the hull of an upturned boat. Benedek's half-finished saints all share one face.
 (function(){
 const Pf=g=>(x,y,w,h,v)=>{g.fillStyle=gr(v);g.fillRect(Math.round(x),Math.round(y),w,h)};

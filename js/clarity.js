@@ -1,7 +1,6 @@
-// ===== CLARITY PASS: every object should look like what its name says =====
+// ===== LEGIBLE OBJECTS: every object looks like what its name says =====
 // Props and things that read as smudges at phone size are redrawn larger, with a dark outline and one clear
-// silhouette; things that borrowed another thing's picture (a shoe drawn as a sack, a ferry drawn as a stair,
-// murals drawn as notes) get their own.
+// silhouette; things with a picture of their own (a shoe, a ferry, a drawn door, the murals) are drawn here.
 (function(){
 const P_=g=>(x,y,w,h,v)=>{g.fillStyle=gr(v);g.fillRect(Math.round(x),Math.round(y),w,h)};
 const sh=(g,cx,cy,rx,ry,a)=>{g.fillStyle=`rgba(0,0,0,${a||0.4})`;g.beginPath();g.ellipse(cx,cy,rx,ry,0,0,7);g.fill()};
